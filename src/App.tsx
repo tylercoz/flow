@@ -93,7 +93,6 @@ function Layout() {
       <header className="app-header">
         <ProjectControls />
         <LevelControls />
-        <Breadcrumb />
         <HistoryControls />
         <button type="button" onClick={() => setTypesOpen(true)}>
           Types
@@ -147,6 +146,9 @@ function Layout() {
         />
         <Sidebar item={placement} diagram={diagram} deleteFlow={deleteFlow} width={sidebarWidth} onFind={startFind} />
       </main>
+      <footer className="app-footer">
+        <Breadcrumb />
+      </footer>
       <ConfirmDialog deleteFlow={deleteFlow} />
       {typesOpen && <TypesDialog onClose={() => setTypesOpen(false)} />}
       {exceptionsOpen && <ExceptionsDialog onClose={() => setExceptionsOpen(false)} />}
