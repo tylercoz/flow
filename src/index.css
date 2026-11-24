@@ -169,10 +169,10 @@ textarea:focus {
 
 /* Fills the React Flow node so a user-set size applies to the visible box, not just its wrapper. */
 .component-node {
-  /* Side boxes shrink to their longest port name, but never below a width that keeps an empty list in
-     proportion; the name box takes the rest. */
+  /* The name box spans the top; the input and output lists sit below it, side by side and touching. */
   display: grid;
-  grid-template-columns: minmax(40px, auto) 1fr minmax(40px, auto);
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr auto;
   box-sizing: border-box;
   /* Grows across the flex wrapper and stretches to its height, so the box always matches the resize frame. */
   flex: 1;
@@ -260,9 +260,8 @@ textarea:focus {
   padding: 12px 16px 28px;
   text-align: center;
   white-space: pre-wrap;
-  /* The dividers belong to the name box so both show whatever the side lists hold. */
-  border: solid var(--border);
-  border-width: 0 1.5px;
+  grid-area: 1 / 1 / 2 / 3;
+  border-bottom: 1.5px solid var(--border);
 }
 .component-ports {
   margin: 0;
@@ -274,9 +273,12 @@ textarea:focus {
 /* Padding sits on the rows, not the list, so each separator line spans the column's full width. */
 /* A tint over the surface keeps the text readable in both themes. */
 .input-ports {
+  grid-area: 2 / 1;
   background: color-mix(in srgb, var(--input) 30%, var(--surface));
 }
 .output-ports {
+  grid-area: 2 / 2;
+  border-left: 1.5px solid var(--border);
   background: color-mix(in srgb, var(--output) 30%, var(--surface));
 }
 /* Positioned so each port's Handle centers on its own row's outer edge. */
