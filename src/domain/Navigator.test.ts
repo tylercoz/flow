@@ -71,6 +71,31 @@ describe('Navigator', () => {
     expect(() => nav.navigateTo(-1)).toThrow(RangeError)
   })
 
+  it('back goes out one level and forward re-enters it', () => {
+    const { nav, a, b, root } = setup()
+    nav.open(a.id)
+    nav.open(b.id)
+    nav.back()
+    nav.back()
+    expect(nav.current).toBe(root)
+    expect(nav.canGoBack).toBe(false)
+    nav.forward()
+    expect(nav.path).toEqual([a.id])
+    nav.forward()
+    expect(nav.path).toEqual([a.id, b.id])
+    expect(nav.canGoForward).toBe(false)
+  })
+
+  it('opening a different component clears forward', () => {
+    const { nav, a, workspace } = setup()
+    const c = workspace.createPlacedResource(workspace.root, { kind: 'component', name: 'C' }, { x: 0, y: 0 })
+    nav.open(a.id)
+    nav.back()
+    expect(nav.canGoForward).toBe(true)
+    nav.open(c.id)
+    expect(nav.canGoForward).toBe(false)
+  })
+
   describe('reconcile', () => {
     // Swapping the root mimics Workspace.replaceContent building a new tree.
     function swappable() {

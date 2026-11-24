@@ -9,6 +9,8 @@ import type { Workspace } from './Workspace'
 export class Navigator implements ObservableStore {
   private readonly signal = new ChangeSignal()
   private _path: readonly string[] = []
+  // Placement ids to re-enter, nearest first, left by going out of components. Any other move clears it.
+  private _forward: readonly string[] = []
   // The top-level Diagram the path starts from.
   private rootId: string
   private readonly workspace: Pick<Workspace, 'root' | 'diagrams'>
@@ -36,17 +38,20 @@ export class Navigator implements ObservableStore {
     if (!this.workspace.diagrams.some((d) => d.diagram.id === id)) throw new DomainError('MISSING_DIAGRAM', 'The diagram no longer exists.')
     this.rootId = id
     this._path = []
+    this._forward = []
     this.signal.notify()
   }
 
   // Jumps to a Level in one notification, so the view never renders a path that belongs to another Diagram.
   goTo(rootId: string, path: readonly string[]): void {
-    const previous = { rootId: this.rootId, path: this._path }
+    const previous = { rootId: this.rootId, path: this._path, forward: this._forward }
     this.rootId = rootId
     this._path = path
+    this._forward = []
     if (!this.workspace.diagrams.some((d) => d.diagram.id === rootId) || !this.resolvePath()) {
       this.rootId = previous.rootId
       this._path = previous.path
+      this._forward = previous.forward
       throw new DomainError('NOT_IN_DIAGRAM', 'That location no longer exists.')
     }
     this.signal.notify()
@@ -77,8 +82,32 @@ export class Navigator implements ObservableStore {
     if (!current.resourceOf(placementId)?.definition) {
       throw new DomainError('NOT_A_COMPONENT', 'Only a component can be opened.')
     }
+    // Re-entering the component just left keeps the rest of the forward trail.
+    this._forward = this._forward[0] === placementId ? this._forward.slice(1) : []
     this._path = [...this._path, placementId]
     this.signal.notify()
+  }
+  get canGoBack(): boolean {
+    return this._path.length > 0
+  }
+  get canGoForward(): boolean {
+    return this._forward.length > 0
+  }
+  // Goes out one level.
+  back(): void {
+    if (this.canGoBack) this.navigateTo(this._path.length - 1)
+  }
+  // Goes back into the component last left. A component deleted since then drops the trail.
+  forward(): void {
+    const next = this._forward[0]
+    if (next === undefined) return
+    try {
+      this.open(next)
+    } catch (e) {
+      if (!(e instanceof DomainError)) throw e
+      this._forward = []
+      this.signal.notify()
+    }
   }
 
   // Called after the Workspace content is replaced; falls back to the first Diagram if the viewed one or a path id is gone.
@@ -96,6 +125,7 @@ export class Navigator implements ObservableStore {
       throw new RangeError(`Index ${index} is outside the path.`)
     }
     if (index === this._path.length) return
+    this._forward = [...this._path.slice(index), ...this._forward]
     this._path = this._path.slice(0, index)
     this.signal.notify()
   }

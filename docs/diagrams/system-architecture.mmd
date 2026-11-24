@@ -5,6 +5,7 @@ flowchart TD
         App
         DeleteFlow
         Breadcrumb
+        LevelControls
         DiagramTabs["DiagramTabs: switch, add, rename, delete a diagram"]
         ProjectControls["ProjectControls: New, Open, Save, title, Ctrl+S, unsaved-changes warning"]
         ProjectDialog["ProjectDialog: name, description, dates"]
@@ -86,6 +87,8 @@ flowchart TD
     AppProvider --> App
     App -->|owns one instance| DeleteFlow
     App --> Breadcrumb
+    App --> LevelControls
+    LevelControls -->|"back, forward"| Navigator
     App --> DiagramTabs
     DiagramTabs -->|"addDiagram, renameDiagram, removeDiagram"| Workspace
     DiagramTabs -->|openDiagram| Navigator

@@ -6,6 +6,7 @@ import { ConfirmDialog } from './view/ConfirmDialog'
 import { DeleteFlow } from './view/DeleteFlow'
 import { DiagramTabs } from './view/DiagramTabs'
 import { ProjectControls } from './view/ProjectControls'
+import { LevelControls } from './view/LevelControls'
 import { HistoryControls } from './view/HistoryControls'
 import { PlacementFinder } from './view/PlacementFinder'
 import { Sidebar } from './view/Sidebar'
@@ -91,6 +92,7 @@ function Layout() {
     <div className="app">
       <header className="app-header">
         <ProjectControls />
+        <LevelControls />
         <Breadcrumb />
         <HistoryControls />
         <button type="button" onClick={() => setTypesOpen(true)}>
