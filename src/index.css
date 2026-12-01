@@ -214,6 +214,33 @@ textarea:focus {
   box-shadow: none;
   border-color: transparent;
 }
+.placement-node.diamond-node {
+  position: relative;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+.diamond-shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.diamond-shape polygon {
+  fill: var(--surface);
+  stroke: var(--border);
+  stroke-width: 1.5px;
+  transition: stroke 0.15s;
+}
+.placement-node.diamond-node:hover .diamond-shape polygon,
+.react-flow__node.selected .diamond-node .diamond-shape polygon {
+  stroke: var(--accent);
+}
+.diamond-node .placement-text {
+  position: relative;
+}
 .placement-node:hover,
 .react-flow__node.selected .placement-node {
   border-color: var(--accent);

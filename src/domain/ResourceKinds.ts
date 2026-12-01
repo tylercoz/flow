@@ -1,4 +1,4 @@
-export type ResourceKind = 'database' | 'repository' | 'artifact' | 'user' | 'input-object' | 'component' | 'text'
+export type ResourceKind = 'database' | 'repository' | 'artifact' | 'user' | 'input-object' | 'component' | 'text' | 'box' | 'diamond'
 export type FixedHandleKind = Exclude<ResourceKind, 'component'>
 export type HandleRole = 'source' | 'target'
 
@@ -13,6 +13,8 @@ export const RESOURCE_KINDS: Record<ResourceKind, { readonly typed: boolean }> =
   user: { typed: false },
   'input-object': { typed: true },
   text: { typed: false },
+  box: { typed: false },
+  diamond: { typed: false },
 }
 // A component has no entry: its handles are its ports, which the caller supplies.
 export const FIXED_HANDLES: Record<FixedHandleKind, { readonly source: readonly string[]; readonly target: readonly string[] }> = {
@@ -21,6 +23,8 @@ export const FIXED_HANDLES: Record<FixedHandleKind, { readonly source: readonly 
   artifact: { source: SIDE_PORTS, target: SIDE_PORTS },
   user: { source: SIDE_PORTS, target: SIDE_PORTS },
   'input-object': { source: SIDE_PORTS, target: SIDE_PORTS },
+  box: { source: SIDE_PORTS, target: SIDE_PORTS },
+  diamond: { source: SIDE_PORTS, target: SIDE_PORTS },
   // A label, not a node in the flow, so no Link can end on it.
   text: { source: [], target: [] },
 }

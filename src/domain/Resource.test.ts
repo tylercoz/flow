@@ -5,7 +5,7 @@ import { ResourceRegistry } from './ResourceRegistry'
 import { Workspace } from './Workspace'
 import { RESOURCE_KINDS, SIDE_PORTS, handleIds, isResourceKind, kindInvariantError, type ResourceKind } from './ResourceKinds'
 
-const KINDS: ResourceKind[] = ['database', 'repository', 'artifact', 'user', 'input-object', 'component']
+const KINDS: ResourceKind[] = ['database', 'repository', 'artifact', 'user', 'input-object', 'component', 'box', 'diamond']
 const make = (id: string, kind: ResourceKind, onChange = () => {}) =>
   new Resource(id, kind, id, RESOURCE_KINDS[kind].typed ? 't1' : null, null, onChange)
 
@@ -16,7 +16,7 @@ describe('ResourceKinds', () => {
   })
 
   it('gives every non-component kind the four sides in both roles', () => {
-    for (const kind of ['database', 'artifact', 'user', 'input-object'] as const) {
+    for (const kind of ['database', 'artifact', 'user', 'input-object', 'box', 'diamond'] as const) {
       expect(handleIds(kind, null, 'source')).toEqual(SIDE_PORTS)
       expect(handleIds(kind, null, 'target')).toEqual(SIDE_PORTS)
     }

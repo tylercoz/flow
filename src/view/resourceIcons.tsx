@@ -54,6 +54,16 @@ const ICONS: Record<ResourceKind, ReactElement> = {
       <path d="M5 6V4h14v2M12 4v16M9 20h6" />
     </svg>
   ),
+  box: (
+    <svg {...SVG_PROPS}>
+      <path d="M4 6h16v12H4z" />
+    </svg>
+  ),
+  diamond: (
+    <svg {...SVG_PROPS}>
+      <path d="M12 3l9 9-9 9-9-9z" />
+    </svg>
+  ),
   'input-object': (
     <svg {...SVG_PROPS}>
       <path d="M4 5h16v14H4zM8 10h8M8 14h5" />

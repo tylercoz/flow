@@ -15,6 +15,8 @@ export const KIND_LABELS: Record<ResourceKind, string> = {
   'input-object': 'Input object',
   component: 'Component',
   text: 'Text',
+  box: 'Box',
+  diamond: 'Diamond',
 }
 
 type Props = { kind: ResourceKind; diagram: Diagram; position: Position; onClose: () => void }
