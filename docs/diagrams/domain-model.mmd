@@ -96,9 +96,13 @@ classDiagram
         id
         viewport
         placements
+        shapes  %% owned by this Diagram alone
         links
         placement(id)
+        shape(id)
         resourceOf(placementId)
+        addShape(kind, name, position)
+        removeShape(id)  %% NOT_IN_DIAGRAM; drops its Links
         setViewport(v)
         addPlacement(resourceId, position)
         removePlacement(id)
@@ -107,7 +111,7 @@ classDiagram
         attachPortOwner(owner)  %% the component whose ports are nodes here
         dropLinksOfNodes(ids)
         countPlacementsOf(resourceId)
-        addAll(placements, links)
+        addAll(placements, links, shapes)
         addLink(sourceId, targetId, sourcePortId, targetPortId)
         removeLink(id)
     }
@@ -148,6 +152,16 @@ classDiagram
         position
         size
     }
+    class Shape {
+        id
+        kind: ShapeKind, box or diamond
+        name
+        position
+        size
+        setName(name)
+        setBounds(p, size)
+        setPosition(p)
+    }
     class DiagramGraph {
         <<module>>
         Diagram id to child Diagram ids
@@ -183,7 +197,7 @@ classDiagram
     }
     class ResourceKind {
         <<type>>
-        database, repository, artifact, user, input-object, component, text, box or diamond
+        database, repository, artifact, user, input-object, component or text
     }
     class ResourceRegistry {
         all
@@ -282,6 +296,7 @@ classDiagram
     class Fragment {
         <<plain data>>
         placements: list of PlacementDto
+        shapes: list of ShapeDto
         links: list of LinkDto
     }
     Workspace ..> Fragment : copy returns, paste reads with fresh ids and throws MISSING_RESOURCE first
@@ -308,6 +323,8 @@ classDiagram
     Workspace *-- Diagram : one or more top-level diagrams, each named
     Diagram *-- Link
     Diagram *-- Placement
+    Diagram *-- Shape : a Link may end on a Shape, which has the four side handles
+    Shape *-- NodeBounds
     Diagram --> LinkRules : addLink calls checkLink
     Diagram --> ResourceRegistry : reads kind through ResourceLookup
     Placement *-- NodeBounds

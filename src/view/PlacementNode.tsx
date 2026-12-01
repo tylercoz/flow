@@ -14,8 +14,6 @@ const DRAG_THRESHOLD_PX = 4
 
 // Smaller than a component's box: a non-component Resource has no port lists to fit.
 const MIN_SIZE = { width: 120, height: 48 }
-// A diamond's text area is about half its box, so it needs more room than a rectangle.
-const DIAMOND_MIN_SIZE = { width: 140, height: 80 }
 
 export const SIDE_POSITIONS: Record<(typeof SIDE_PORTS)[number], Position> = {
   top: Position.Top,
@@ -31,8 +29,7 @@ export function PlacementNode({ id, selected, width, height }: NodeProps) {
   const placement = diagram.placement(id)
   const resource = diagram.resourceOf(id)
   const isComponent = !!resource?.definition
-  const nonComponentMin = resource?.kind === 'diamond' ? DIAMOND_MIN_SIZE : MIN_SIZE
-  const base = isComponent ? NODE_SIZE : nonComponentMin
+  const base = isComponent ? NODE_SIZE : MIN_SIZE
 
   // The node has a width and height only while NodeResizer drags it, so the box follows the drag and
   // otherwise keeps the stored size as a floor it can grow past when ports are added.
@@ -45,7 +42,7 @@ export function PlacementNode({ id, selected, width, height }: NodeProps) {
   // the name change between resizes and a fixed minimum let the user shrink the box past its content.
   const box = useRef<HTMLDivElement>(null)
   const [measured, setMeasured] = useState(NODE_SIZE)
-  const minSize = isComponent ? measured : nonComponentMin
+  const minSize = isComponent ? measured : MIN_SIZE
   const onResizeStart = () => {
     if (isComponent && box.current) setMeasured(measureMinSize(box.current))
   }
@@ -78,17 +75,10 @@ function ResourceBody({ id, resource, style }: { id: string; resource: Resource;
   const controller = useRenameController()
   useStore(controller)
   const isText = resource.kind === 'text'
-  const isDiamond = resource.kind === 'diamond'
   const typeName = resource.typeId ? workspace.types.find((t) => t.id === resource.typeId)?.name : undefined
   return (
-    <div style={style} className={isText ? 'placement-node text-node' : isDiamond ? 'placement-node diamond-node' : 'placement-node'} onDoubleClick={() => controller.start(id)}>
-      {/* The outline is a polygon because a clip-path would also clip the border and the handles. */}
-      {isDiamond && (
-        <svg className="diamond-shape" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-          <polygon points="50,0 100,50 50,100 0,50" vectorEffect="non-scaling-stroke" />
-        </svg>
-      )}
-      {!isText && !isDiamond && <ResourceIcon kind={resource.kind} />}
+    <div style={style} className={isText ? 'placement-node text-node' : 'placement-node'} onDoubleClick={() => controller.start(id)}>
+      {!isText && <ResourceIcon kind={resource.kind} />}
       <div className="placement-text">
         {controller.editingId === id ? (
           <RenameInput target={resource} controller={controller} />

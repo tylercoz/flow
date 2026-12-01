@@ -23,7 +23,9 @@ import { LinkEdge } from './LinkEdge'
 import { PlacementNode } from './PlacementNode'
 import { PortNode } from './PortNode'
 import { RenameContext } from './RenameInput'
-import { KIND_LABELS, ResourcePicker } from './ResourcePicker'
+import { KIND_LABELS, ResourcePicker, SHAPE_LABELS } from './ResourcePicker'
+import { SHAPE_KINDS } from '../domain/Shape'
+import { ShapeNode } from './ShapeNode'
 import { ResourceIcon } from './resourceIcons'
 import { RESOURCE_KINDS, type ResourceKind } from '../domain/ResourceKinds'
 import { toEdges, toNodes } from './DiagramProjector'
@@ -49,11 +51,11 @@ function centreOf(el: HTMLElement | null): { x: number; y: number } | null {
 // Where the top-left of Placements moved into a component lands on its Level, clear of the input port column.
 const MOVE_ORIGIN = { x: 160, y: 0 }
 // Must be module-level: a new object per render would make React Flow remount every node.
-const nodeTypes = { placement: PlacementNode, port: PortNode }
+const nodeTypes = { placement: PlacementNode, port: PortNode, shape: ShapeNode }
 const edgeTypes = { link: LinkEdge }
 
-/** The single selected Placement or Link of the current Level, or null. */
-type CanvasSelection = { kind: 'placement' | 'link'; id: string } | null
+/** The single selected Placement, Shape or Link of the current Level, or null. */
+type CanvasSelection = { kind: 'placement' | 'shape' | 'link'; id: string } | null
 
 interface CanvasViewProps {
   /** Shared with ConfirmDialog; deletions from the Delete key go through it. */
@@ -167,7 +169,7 @@ function Level({ gridMode, onGridModeChange, diagram, notifier, clipboard, delet
       notifier.post('delete', e.message, 'transient')
       return false
     }
-    gone.filter((n) => n.type !== 'port').forEach((n) => deleteFlow.request(diagram, { kind: 'placement', id: n.id }))
+    gone.filter((n) => n.type !== 'port').forEach((n) => deleteFlow.request(diagram, { kind: n.type === 'shape' ? 'shape' : 'placement', id: n.id }))
     // Edges attached to a deleted node are handled by the cascade, and must survive a pending confirmation.
     goneEdges
       .filter((e) => !goneIds.has(e.source) && !goneIds.has(e.target))
@@ -178,7 +180,7 @@ function Level({ gridMode, onGridModeChange, diagram, notifier, clipboard, delet
   // A port node keeps its position on the component, so it moves on every Level that shows that component.
   const savePosition = (n: Node) => {
     if (n.type === 'port') owner?.setPortPlacementPosition(n.id, n.position)
-    else diagram.placement(n.id)?.setPosition(n.position)
+    else (diagram.placement(n.id) ?? diagram.shape(n.id))?.setPosition(n.position)
   }
   // Drops land on the component under the pointer, not on one the dragged boxes merely overlap, so repositioning
   // a node next to a component never moves it by accident.
@@ -190,7 +192,8 @@ function Level({ gridMode, onGridModeChange, diagram, notifier, clipboard, delet
       .map((el) => el.closest<HTMLElement>('.react-flow__node')?.dataset.id)
       .find((id) => id && !movedIds.has(id) && diagram.resourceOf(id)?.definition)
   }
-  const placementIds = (moved: Node[]) => new Set(moved.filter((n) => n.type === 'placement').map((n) => n.id))
+  // Placements and Shapes can both be dropped into a component; port nodes belong to this Level.
+  const placementIds = (moved: Node[]) => new Set(moved.filter((n) => n.type === 'placement' || n.type === 'shape').map((n) => n.id))
   // The class only restyles the node (see index.css); it is applied to local React Flow state, not the model.
   const [dropTarget, setDropTarget] = useState<string | undefined>()
   const hoverComponent = (e: ReactMouseEvent | MouseEvent | TouchEvent, moved: Node[]) => {
@@ -240,13 +243,14 @@ function Level({ gridMode, onGridModeChange, diagram, notifier, clipboard, delet
         // One group, so a selection of Placements and port nodes is one undo step.
         history.beginGroup()
         try {
-          const added = copied.fragment.placements.length > 0 ? workspace.paste(diagram, copied.fragment, offset) : { placements: [], links: [] }
+          const { placements, shapes } = copied.fragment
+          const added = placements.length + shapes.length > 0 ? workspace.paste(diagram, copied.fragment, offset) : { placements: [], shapes: [], links: [] }
           // Port nodes copied on another Level have no port here to show, so they are left out.
           const ported =
             owner && copied.fromDiagramId === diagram.id
               ? owner.addPortPlacements(copied.portNodes.map((n) => ({ portId: n.portId, position: { x: n.position.x + offset.x, y: n.position.y + offset.y } })))
               : []
-          setPendingFocus(new Set([...added.placements, ...added.links, ...ported].map((x) => x.id)))
+          setPendingFocus(new Set([...added.placements, ...added.shapes, ...added.links, ...ported].map((x) => x.id)))
         } catch (err) {
           if (!(err instanceof DomainError)) throw err
           notifier.post('paste', err.message, 'transient')
@@ -263,11 +267,11 @@ function Level({ gridMode, onGridModeChange, diagram, notifier, clipboard, delet
         const screen = cursor.current ?? centreOf(canvas.current)
         if (!screen) return
         const { fragment, portNodes, sizes } = copied
-        paste(copied, offsetToCenter({ placements: [...fragment.placements, ...portNodes] }, screenToFlowPosition(screen), sizes))
+        paste(copied, offsetToCenter({ placements: [...fragment.placements, ...fragment.shapes, ...portNodes] }, screenToFlowPosition(screen), sizes))
         return
       }
       const selected = nodes.filter((n) => n.selected)
-      const ids = new Set(selected.filter((n) => n.type === 'placement').map((n) => n.id))
+      const ids = new Set(selected.filter((n) => n.type === 'placement' || n.type === 'shape').map((n) => n.id))
       const portNodes = selected.flatMap((n): CopiedPortNode[] => {
         const portId = n.type === 'port' ? owner?.portPlacement(n.id)?.portId : undefined
         return portId ? [{ id: n.id, portId, position: { x: n.position.x, y: n.position.y } }] : []
@@ -353,7 +357,7 @@ function Level({ gridMode, onGridModeChange, diagram, notifier, clipboard, delet
             // A port node has nothing to inspect: it is edited on its component.
             if (n.length + e.length !== 1 || n[0]?.type === 'port') return onSelectionChange(null)
             onSelectionChange(
-              n.length ? { kind: 'placement', id: n[0].id } : { kind: 'link', id: e[0].id },
+              n.length ? { kind: n[0].type === 'shape' ? 'shape' : 'placement', id: n[0].id } : { kind: 'link', id: e[0].id },
             )
           }}
           // Double-click renames a Placement or Link, so it must not also zoom.
@@ -384,6 +388,20 @@ function Level({ gridMode, onGridModeChange, diagram, notifier, clipboard, delet
                 }}
               >
                 <ResourceIcon kind={kind} /> {KIND_LABELS[kind]}
+              </button>
+            ))}
+            {/* A Shape has nothing to pick or choose, so it is created in place and named right away. */}
+            {SHAPE_KINDS.map((kind) => (
+              <button
+                type="button"
+                role="menuitem"
+                key={kind}
+                onClick={() => {
+                  rename.start(diagram.addShape(kind, '', menu.point).id)
+                  setMenu(null)
+                }}
+              >
+                <ResourceIcon kind={kind} /> {SHAPE_LABELS[kind]}
               </button>
             ))}
           </div>

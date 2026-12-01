@@ -15,7 +15,13 @@ export function toNodes(diagram: Diagram, owner: ComponentDefinition | null = nu
     // PlacementNode resolves its Resource itself, so nothing is copied here.
     data: {},
   }))
-  return [...placements, ...(owner ? toPortNodes(owner) : [])]
+  const shapes: Node[] = diagram.shapes.map((s) => ({
+    id: s.id,
+    type: 'shape',
+    position: { x: s.position.x, y: s.position.y },
+    data: {},
+  }))
+  return [...placements, ...shapes, ...(owner ? toPortNodes(owner) : [])]
 }
 // Default slots for a port node the user has not moved: inputs and variables on the left, outputs on the right, one row per port.
 const OUTPUT_COLUMN_X = 480

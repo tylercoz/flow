@@ -2,7 +2,9 @@ import { useState } from 'react'
 import type { Diagram } from '../domain/Diagram'
 import type { Placement } from '../domain/Placement'
 import type { DeleteFlow } from './DeleteFlow'
+import { Shape } from '../domain/Shape'
 import { Inspector } from './Inspector'
+import { ShapeInspector } from './ShapeInspector'
 import { ResourcesPanel } from './ResourcesPanel'
 const TABS = [
   { id: 'details', label: 'Details' },
@@ -10,8 +12,8 @@ const TABS = [
 ] as const
 type TabId = (typeof TABS)[number]['id']
 type Props = {
-  /** The selected Placement, if any. */
-  item: Placement | undefined
+  /** The selected Placement or Shape, if any. */
+  item: Placement | Shape | undefined
   diagram: Diagram
   deleteFlow: DeleteFlow
   /** Width in px; owned by App so it survives selection changes. */
@@ -42,6 +44,8 @@ export function Sidebar({ item, diagram, deleteFlow, width, onFind }: Props) {
       <div className="sidebar-panel" role="tabpanel" id="sidebar-panel" aria-labelledby={`sidebar-tab-${tab}`}>
         {tab === 'resources' ? (
           <ResourcesPanel onFind={onFind} />
+        ) : item instanceof Shape ? (
+          <ShapeInspector key={item.id} item={item} diagram={diagram} deleteFlow={deleteFlow} />
         ) : item ? (
           <Inspector key={item.id} item={item} diagram={diagram} deleteFlow={deleteFlow} />
         ) : (

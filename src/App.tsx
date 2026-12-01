@@ -85,8 +85,8 @@ function Layout() {
   const diagram = navigator.current
   // Resolve the live item every render; a stale id (deleted item, other Level) means no selection.
   const live = selection?.diagramId === diagram.id ? selection : undefined
-  const placement = live ? diagram.placement(live.id) : undefined
-  if (selection && !placement) setSelection(null)
+  const selected = live ? (diagram.placement(live.id) ?? diagram.shape(live.id)) : undefined
+  if (selection && !selected) setSelection(null)
 
   return (
     <div className="app">
@@ -112,8 +112,8 @@ function Layout() {
             deleteFlow={deleteFlow}
             reveal={reveal}
             onRevealed={() => setReveal(null)}
-            // Links carry only a label, edited on the canvas, so only Placements get an Inspector.
-            onSelectionChange={(s) => setSelection(s?.kind === 'placement' ? { diagramId: navigator.current.id, id: s.id } : null)}
+            // Links carry only a label, edited on the canvas, so only Placements and Shapes get an Inspector.
+            onSelectionChange={(s) => setSelection(s && s.kind !== 'link' ? { diagramId: navigator.current.id, id: s.id } : null)}
           />
           {find && findResource && findLocations.length > 0 && (
             <PlacementFinder
@@ -144,7 +144,7 @@ function Layout() {
           onPointerCancel={endResize}
           onKeyDown={resizeByKey}
         />
-        <Sidebar item={placement} diagram={diagram} deleteFlow={deleteFlow} width={sidebarWidth} onFind={startFind} />
+        <Sidebar item={selected} diagram={diagram} deleteFlow={deleteFlow} width={sidebarWidth} onFind={startFind} />
       </main>
       <footer className="app-footer">
         <Breadcrumb />

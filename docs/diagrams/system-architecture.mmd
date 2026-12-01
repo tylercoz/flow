@@ -27,6 +27,8 @@ flowchart TD
         DiagramProjector
         PlacementNode["PlacementNode: component or other kind"]
         PortNode["PortNode: one port of the open component"]
+        ShapeNode["ShapeNode: box or diamond owned by the open Level"]
+        ShapeInspector
         ResourcePicker
         resourceIcons["resourceIcons: ResourceIcon per ResourceKind"]
         LinkEdge
@@ -144,6 +146,11 @@ flowchart TD
     Level -->|"dragging over a component node enlarges it and blurs the rest (CSS class); drag stop over it: moveIntoComponent in one History group, rejection to Notifier"| Workspace
     CanvasView -->|"nodeTypes 'placement' and 'port' (module-level)"| PlacementNode
     CanvasView -->|"nodeTypes 'port': only on a component's Level"| PortNode
+    CanvasView -->|"nodeTypes 'shape'; context menu creates one in place with addShape"| ShapeNode
+    ShapeNode -->|"reads shape(id) live; setBounds on resize; Rename via RenameController"| Diagram
+    ShapeNode -->|"shares SIDE_POSITIONS"| PlacementNode
+    Sidebar -->|Details tab, a selected Shape| ShapeInspector
+    ShapeInspector -->|"setName; request: shape"| DeleteFlow
     PortNode -->|"reads the port live via navigator.currentComponent; Handles per side"| Navigator
     PortNode -->|"shares SIDE_POSITIONS"| PlacementNode
     DiagramProjector -->|"toNodes(diagram, owner): one port node per port, stored or default position"| Navigator

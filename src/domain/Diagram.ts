@@ -6,7 +6,8 @@ import type { Position } from './NodeBounds'
 import { portNodeHandleIds, type PortRole } from './Port'
 import { Placement } from './Placement'
 import type { Resource } from './Resource'
-import type { HandleRole } from './ResourceKinds'
+import { SIDE_PORTS, type HandleRole } from './ResourceKinds'
+import { Shape, type ShapeKind } from './Shape'
 import { DEFAULT_VIEWPORT, type Viewport } from './Viewport'
 
 // Supplied by the Workspace so every Diagram shares one id source, one change signal and one cycle rule.
@@ -28,6 +29,7 @@ export class Diagram {
   private _viewport: Viewport
   private _links: Link[]
   private _placements: Placement[]
+  private _shapes: Shape[]
   // Null for the root, which has no ports. Set once by the ComponentDefinition that owns this Diagram.
   private portOwner: PortOwner | null = null
 
@@ -38,12 +40,14 @@ export class Diagram {
     viewport: Viewport = DEFAULT_VIEWPORT,
     links: readonly Link[] = [],
     placements: readonly Placement[] = [],
+    shapes: readonly Shape[] = [],
   ) {
     this.id = id
     this.ctx = ctx
     this._viewport = { ...viewport }
     this._links = [...links]
     this._placements = [...placements]
+    this._shapes = [...shapes]
   }
 
   get viewport(): Readonly<Viewport> {
@@ -56,10 +60,16 @@ export class Diagram {
     return this._placements
   }
 
+  get shapes(): readonly Shape[] {
+    return this._shapes
+  }
   placement(id: string): Placement | undefined {
     return this._placements.find((p) => p.id === id)
   }
 
+  shape(id: string): Shape | undefined {
+    return this._shapes.find((s) => s.id === id)
+  }
   resourceOf(placementId: string): Resource | undefined {
     const placement = this.placement(placementId)
     return placement && this.ctx.resources.get(placement.resourceId)
@@ -84,6 +94,18 @@ export class Diagram {
     return placement
   }
 
+  addShape(kind: ShapeKind, name: string, position: Position): Shape {
+    const shape = new Shape(this.ctx.ids.next(), kind, name, position, this.ctx.onChange)
+    this._shapes.push(shape)
+    this.ctx.onChange()
+    return shape
+  }
+  // A Shape belongs to this Diagram alone, so nothing else needs pruning.
+  removeShape(id: string): void {
+    if (!this.shape(id)) throw new DomainError('NOT_IN_DIAGRAM', 'Shape is not in this diagram.')
+    this.dropNode(id)
+    this.ctx.onChange()
+  }
   // The Placement and its Links go; the Resource goes too when this was its last Placement.
   removePlacement(id: string): void {
     if (!this.placement(id)) throw new DomainError('NOT_IN_DIAGRAM', 'Placement is not in this diagram.')
@@ -114,8 +136,9 @@ export class Diagram {
   }
 
   // One change for the whole batch, so a paste is a single undo step.
-  addAll(placements: readonly Placement[], links: readonly Link[]): void {
+  addAll(placements: readonly Placement[], links: readonly Link[], shapes: readonly Shape[] = []): void {
     this._placements.push(...placements)
+    this._shapes.push(...shapes)
     this._links.push(...links)
     this.ctx.onChange()
   }
@@ -143,15 +166,17 @@ export class Diagram {
   dropLinksOfNodes(ids: ReadonlySet<string>): void {
     this._links = this._links.filter((l) => !ids.has(l.sourceId) && !ids.has(l.targetId))
   }
-  // A node id is a Placement id or a port id of the owning component; undefined when it is neither.
+  // A node id is a Placement id, a Shape id or a port id of the owning component; undefined when it is none of them.
   private handlesOf(nodeId: string, role: HandleRole): readonly string[] | undefined {
     const resource = this.resourceOf(nodeId)
     if (resource) return resource.handleIds(role)
+    if (this.shape(nodeId)) return SIDE_PORTS
     const portRole = this.portOwner?.portRole(nodeId)
     return portRole && portNodeHandleIds(portRole, role)
   }
   private dropNode(id: string): void {
     this._placements = this._placements.filter((p) => p.id !== id)
+    this._shapes = this._shapes.filter((s) => s.id !== id)
     this._links = this._links.filter((l) => !touches(l, id))
   }
 }

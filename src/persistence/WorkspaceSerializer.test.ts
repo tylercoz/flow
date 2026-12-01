@@ -5,10 +5,11 @@ import { PersistenceError } from './PersistenceError'
 import { WorkspaceSerializer } from './WorkspaceSerializer'
 
 const serializer = new WorkspaceSerializer()
-const diagram = (id: string, placements: unknown[] = [], links: unknown[] = []) => ({
+const diagram = (id: string, placements: unknown[] = [], links: unknown[] = [], shapes: unknown[] = []) => ({
   id,
   viewport: { x: 0, y: 0, zoom: 1 },
   placements,
+  shapes,
   links,
 })
 const placement = (id: string, resourceId: string) => ({ id, resourceId, position: { x: 1, y: 2 } })
@@ -112,6 +113,26 @@ describe('WorkspaceSerializer', () => {
     const host = componentResource('h', {}, diagram('h-d', [placement('inner', 's')]))
     const raw = valid(diagram('r', [placement('p1', 's'), placement('p2', 'h')]), [shared, host, componentResource('unplaced')])
     expect(serializer.deserialize(JSON.parse(JSON.stringify(raw)))).toEqual(raw)
+  })
+
+  describe('shapes', () => {
+    const shape = (id: string, over: Record<string, unknown> = {}) => ({ id, kind: 'box', name: id, position: { x: 1, y: 2 }, ...over })
+    const withShapes = (shapes: unknown[], links: unknown[] = []) => valid(diagram('root', [], links, shapes))
+    it('round-trips shapes and Links that end on them', () => {
+      const link = { id: 'l', name: '', sourceId: 'a', targetId: 'b', sourcePortId: 'right', targetPortId: 'left' }
+      const raw = withShapes([shape('a'), shape('b', { kind: 'diamond', size: { width: 150, height: 90 } })], [link])
+      expect(serializer.deserialize(raw)).toEqual(raw)
+    })
+    it('loads a Diagram saved without shapes', () => {
+      const old = { ...diagram('root'), shapes: undefined }
+      expect(serializer.deserialize(valid(old as unknown as ReturnType<typeof diagram>)).diagrams[0].diagram.shapes).toEqual([])
+    })
+    it('rejects an unknown kind, a duplicate node id and a Link to a missing side', () => {
+      expect(() => serializer.deserialize(withShapes([shape('a', { kind: 'circle' })]))).toThrow(PersistenceError)
+      expect(() => serializer.deserialize(withShapes([shape('a'), shape('a')]))).toThrow(/Duplicate node id/)
+      const bad = { id: 'l', name: '', sourceId: 'a', targetId: 'a2', sourcePortId: 'middle', targetPortId: 'left' }
+      expect(() => serializer.deserialize(withShapes([shape('a'), shape('a2')], [bad]))).toThrow(PersistenceError)
+    })
   })
 
   it('drops unknown extra fields', () => {

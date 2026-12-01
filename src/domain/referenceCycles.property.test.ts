@@ -39,7 +39,7 @@ describe('reference cycles', () => {
         // The Picker filter and the mutators share one rule.
         expect(workspace.wouldCreateCycle(target, resource.id)).toBe(expectCycle)
 
-        const fragment: Fragment = { placements: [{ id: 'fragment-placement', resourceId: resource.id, position }], links: [] }
+        const fragment: Fragment = { placements: [{ id: 'fragment-placement', resourceId: resource.id, position }], shapes: [], links: [] }
         const before = workspace.capture()
         const version = workspace.getVersion()
         const cycle = expect.objectContaining({ code: 'REFERENCE_CYCLE' })

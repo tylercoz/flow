@@ -3,7 +3,7 @@ import type { Diagram } from '../domain/Diagram'
 import type { ObservableStore } from '../domain/ObservableStore'
 import type { ResourceImpact, Workspace } from '../domain/Workspace'
 
-export type DeleteTarget = { kind: 'link' | 'placement' | 'resource'; id: string }
+export type DeleteTarget = { kind: 'link' | 'placement' | 'shape' | 'resource'; id: string }
 
 export type PendingDelete = { readonly counts: ResourceImpact; run(): void }
 
@@ -34,6 +34,9 @@ export class DeleteFlow implements ObservableStore {
       case 'placement':
         // The Resource goes with its last Placement; the Placement is one node, so no confirmation.
         diagram.removePlacement(target.id)
+        return
+      case 'shape':
+        diagram.removeShape(target.id)
         return
       case 'resource': {
         const counts = this.workspace.resourceImpact(target.id)

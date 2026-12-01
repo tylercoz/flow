@@ -5,7 +5,7 @@ import { handleIds, SIDE_PORTS, type ResourceKind } from './ResourceKinds'
 const ports = { inputs: [{ id: 'in1' }], outputs: [{ id: 'out1' }] }
 const sourceOf = (kind: ResourceKind) => handleIds(kind, kind === 'component' ? ports : null, 'source')
 const targetOf = (kind: ResourceKind) => handleIds(kind, kind === 'component' ? ports : null, 'target')
-const sided: ResourceKind[] = ['database', 'user', 'artifact', 'input-object', 'box', 'diamond']
+const sided: ResourceKind[] = ['database', 'user', 'artifact', 'input-object']
 
 describe('checkLink', () => {
   it('accepts a Component output to a Component input', () => {

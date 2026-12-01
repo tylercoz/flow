@@ -5,6 +5,7 @@ import type { EnvironmentVariable } from './EnvironmentVariable'
 import type { ExceptionType } from './ExceptionType'
 import type { LocalVariable } from './LocalVariable'
 import type { ResourceKind } from './ResourceKinds'
+import type { ShapeKind } from './Shape'
 import type { Viewport } from './Viewport'
 
 // Plain data only, so persistence can depend on the domain without the reverse.
@@ -42,6 +43,14 @@ export type PlacementDto = {
   size?: Size
 }
 
+// A Shape lives in one Diagram and has no Resource behind it.
+export type ShapeDto = {
+  id: string
+  kind: ShapeKind
+  name: string
+  position: Position
+  size?: Size
+}
 export type ResourceDto = {
   id: string
   kind: ResourceKind
@@ -58,6 +67,8 @@ export type DiagramDto = {
   id: string
   viewport: Viewport
   placements: PlacementDto[]
+  // Optional so data saved before shapes existed still loads.
+  shapes?: ShapeDto[]
   links: LinkDto[]
 }
 
@@ -80,5 +91,5 @@ export type WorkspaceSnapshot = {
   // At least one; the first is the one shown on start.
   diagrams: NamedDiagramDto[]
 }
-// Detached copy of Placements and the Links between them, as produced by Workspace.copy.
-export type Fragment = { placements: PlacementDto[]; links: LinkDto[] }
+// Detached copy of Placements, Shapes and the Links between them, as produced by Workspace.copy.
+export type Fragment = { placements: PlacementDto[]; shapes: ShapeDto[]; links: LinkDto[] }

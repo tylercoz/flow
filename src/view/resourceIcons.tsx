@@ -1,5 +1,6 @@
 import type { ReactElement, SVGProps } from 'react'
 import type { ResourceKind } from '../domain/ResourceKinds'
+import type { ShapeKind } from '../domain/Shape'
 
 const SVG_PROPS: SVGProps<SVGSVGElement> = {
   viewBox: '0 0 24 24',
@@ -14,7 +15,7 @@ const SVG_PROPS: SVGProps<SVGSVGElement> = {
 }
 
 // Icons are decorative; the adjacent text names the kind, so they are hidden from assistive tech.
-const ICONS: Record<ResourceKind, ReactElement> = {
+const ICONS: Record<ResourceKind | ShapeKind, ReactElement> = {
   database: (
     <svg {...SVG_PROPS}>
       <ellipse cx="12" cy="5.5" rx="7" ry="2.5" />
@@ -71,6 +72,6 @@ const ICONS: Record<ResourceKind, ReactElement> = {
   ),
 }
 
-export function ResourceIcon({ kind }: { kind: ResourceKind }): ReactElement {
+export function ResourceIcon({ kind }: { kind: ResourceKind | ShapeKind }): ReactElement {
   return ICONS[kind]
 }

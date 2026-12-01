@@ -14,11 +14,12 @@ import { Placement } from './Placement'
 import type { NewPort } from './Port'
 import { Resource } from './Resource'
 import { RESOURCE_KINDS, type ResourceKind } from './ResourceKinds'
+import type { Shape } from './Shape'
 import { ResourceRegistry } from './ResourceRegistry'
 import type { ObservableStore } from './ObservableStore'
 import type { Viewport } from './Viewport'
 import type { Fragment, NamedDiagramDto, ProjectDto, ResourceDto, WorkspaceSnapshot } from './WorkspaceSnapshot'
-import { buildDiagram, buildLink, buildResource, diagramToDto, resourceToDto, withFreshIds } from './WorkspaceSnapshotMapper'
+import { buildDiagram, buildLink, buildResource, buildShape, diagramToDto, resourceToDto, withFreshIds } from './WorkspaceSnapshotMapper'
 
 export type ResourceImpact = {
   placements: number
@@ -100,7 +101,7 @@ export class Workspace implements ObservableStore {
   // What removeDiagram will delete, so the UI can warn first.
   diagramImpact(id: string): { nodes: number; links: number } {
     const { diagram } = this.topDiagram(id)
-    return { nodes: diagram.placements.length, links: diagram.links.length }
+    return { nodes: diagram.placements.length + diagram.shapes.length, links: diagram.links.length }
   }
   // Resources placed nowhere else are deleted with it, as when a component's contents go.
   removeDiagram(id: string): void {
@@ -155,18 +156,19 @@ export class Workspace implements ObservableStore {
     this._exceptions.replace(s.exceptions)
     this._environmentVariables.replace(s.environmentVariables)
   }
-  // Copies the chosen Placements and the Links between them; Resources are never copied.
+  // Copies the chosen Placements and Shapes and the Links between them; Resources are never copied.
   copy(diagram: Diagram, nodeIds: ReadonlySet<string>): Fragment {
     const dto = diagramToDto(diagram, false)
     return {
       placements: dto.placements.filter((p) => nodeIds.has(p.id)),
+      shapes: (dto.shapes ?? []).filter((s) => nodeIds.has(s.id)),
       // A Link to a node outside the copy would dangle.
       links: dto.links.filter((l) => nodeIds.has(l.sourceId) && nodeIds.has(l.targetId)),
     }
   }
-  // Placement and Link ids are regenerated so a fragment can be pasted any number of times, in any Diagram.
+  // Node and Link ids are regenerated so a fragment can be pasted any number of times, in any Diagram.
   // Placements keep their resourceId and port ids: a paste never creates a Resource.
-  paste(diagram: Diagram, fragment: Fragment, offset: Position): { placements: Placement[]; links: Link[] } {
+  paste(diagram: Diagram, fragment: Fragment, offset: Position): { placements: Placement[]; shapes: Shape[]; links: Link[] } {
     // Checked before any change, so a rejected paste leaves no partial state.
     const resourceIds = new Set(fragment.placements.map((p) => p.resourceId))
     for (const id of resourceIds) {
@@ -178,10 +180,11 @@ export class Workspace implements ObservableStore {
     const fresh = withFreshIds(fragment, this.ctx.ids)
     const shift = (p: Position): Position => ({ x: p.x + offset.x, y: p.y + offset.y })
     const placements = fresh.placements.map((p) => new Placement(p.id, p.resourceId, shift(p.position), this.ctx.onChange, p.size))
-    // Bend points are absolute, so they shift with the Placements or the pasted Link would stay anchored to the old spot.
+    const shapes = fresh.shapes.map((s) => buildShape({ ...s, position: shift(s.position) }, this.ctx))
+    // Bend points are absolute, so they shift with the nodes or the pasted Link would stay anchored to the old spot.
     const links = fresh.links.map((l) => buildLink({ ...l, waypoints: l.waypoints?.map(shift) }, this.ctx))
-    diagram.addAll(placements, links)
-    return { placements, links }
+    diagram.addAll(placements, links, shapes)
+    return { placements, shapes, links }
   }
   // Moves Placements into a component's own Level, keeping their layout and the Links between them. Links to
   // Placements left behind are dropped, since a Link cannot cross Levels. The Resources are kept, not recreated.
@@ -190,13 +193,14 @@ export class Workspace implements ObservableStore {
     const inner = from.resourceOf(componentPlacementId)?.definition?.diagram
     if (!inner) throw new DomainError('INVALID_RESOURCE', 'Placements can only be moved into a component.')
     // A component dropped on itself has nowhere to go, so it stays where it is.
-    const moving = new Set([...nodeIds].filter((id) => id !== componentPlacementId && from.placement(id)))
+    const moving = new Set([...nodeIds].filter((id) => id !== componentPlacementId && (from.placement(id) || from.shape(id))))
     if (moving.size === 0) return []
     const fragment = this.copy(from, moving)
-    const left = Math.min(...fragment.placements.map((p) => p.position.x))
-    const top = Math.min(...fragment.placements.map((p) => p.position.y))
+    const nodes = [...fragment.placements, ...fragment.shapes]
+    const left = Math.min(...nodes.map((n) => n.position.x))
+    const top = Math.min(...nodes.map((n) => n.position.y))
     const { placements } = this.paste(inner, fragment, { x: origin.x - left, y: origin.y - top })
-    moving.forEach((id) => from.removePlacement(id))
+    moving.forEach((id) => (from.shape(id) ? from.removeShape(id) : from.removePlacement(id)))
     return placements
   }
   get types(): readonly DataType[] {
@@ -298,7 +302,7 @@ export class Workspace implements ObservableStore {
       { placements: 0, links: 0 },
     )
     const inner = resource.definition?.diagram
-    return inner ? { ...impact, contents: { nodes: inner.placements.length, links: inner.links.length } } : impact
+    return inner ? { ...impact, contents: { nodes: inner.placements.length + inner.shapes.length, links: inner.links.length } } : impact
   }
   // Cascade Delete in one notification, so History records a single undo step.
   removeResource(id: string): void {

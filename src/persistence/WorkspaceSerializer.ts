@@ -5,9 +5,10 @@ import type { LocalVariable } from '../domain/LocalVariable'
 import { findCycle } from '../domain/DiagramGraph'
 import { checkLink } from '../domain/LinkRules'
 import { portNodeHandleIds, type Port, type PortRole } from '../domain/Port'
-import { handleIds, isResourceKind, kindInvariantError } from '../domain/ResourceKinds'
+import { handleIds, isResourceKind, kindInvariantError, SIDE_PORTS } from '../domain/ResourceKinds'
+import { isShapeKind } from '../domain/Shape'
 import type { Workspace } from '../domain/Workspace'
-import type { ComponentDto, DiagramDto, LinkDto, PlacementDto, PortPlacementDto, ProjectDto, ResourceDto, WorkspaceSnapshot } from '../domain/WorkspaceSnapshot'
+import type { ComponentDto, DiagramDto, LinkDto, PlacementDto, PortPlacementDto, ProjectDto, ResourceDto, ShapeDto, WorkspaceSnapshot } from '../domain/WorkspaceSnapshot'
 import { PersistenceError } from './PersistenceError'
 
 type Obj = Record<string, unknown>
@@ -32,13 +33,13 @@ export class WorkspaceSerializer {
       parseType(v, `environmentVariables[${i}]`),
     )
     const typeIds = new Set(types.map((t) => t.id))
-    // First pass: Diagrams may place Resources defined later in the list, so shapes come before any Diagram.
+    // First pass: Diagrams may place Resources defined later in the list, so their link ends come before any Diagram.
     const headers = asArray(obj.resources, 'resources').map((r, i) => parseHeader(r, `resources[${i}]`, typeIds))
-    const shapes = new Map<string, End>()
+    const resourceEnds = new Map<string, End>()
     for (const h of headers) {
-      if (shapes.has(h.id)) throw new PersistenceError(`Duplicate resource id ${h.id}`)
+      if (resourceEnds.has(h.id)) throw new PersistenceError(`Duplicate resource id ${h.id}`)
       const ports = h.component
-      shapes.set(h.id, { source: handleIds(h.kind, ports, 'source'), target: handleIds(h.kind, ports, 'target') })
+      resourceEnds.set(h.id, { source: handleIds(h.kind, ports, 'source'), target: handleIds(h.kind, ports, 'target') })
     }
     const resources: ResourceDto[] = headers.map((h) => ({
       id: h.id,
@@ -55,13 +56,13 @@ export class WorkspaceSerializer {
         exceptionIds: h.component.exceptionIds,
         environmentVariableIds: h.component.environmentVariableIds,
         localVariables: h.component.localVariables,
-        diagram: parseDiagram(h.component.rawDiagram, `resources[${h.id}].diagram`, shapes, portEnds(h.component)),
+        diagram: parseDiagram(h.component.rawDiagram, `resources[${h.id}].diagram`, resourceEnds, portEnds(h.component)),
       },
     }))
     // The root belongs to no component, so no port id is a node there.
     const diagrams = asArray(obj.diagrams, 'diagrams').map((d, i) => {
       const o = asObject(d, `diagrams[${i}]`)
-      return { name: asString(o.name, `diagrams[${i}].name`), diagram: parseDiagram(o.diagram, `diagrams[${i}].diagram`, shapes, new Map()) }
+      return { name: asString(o.name, `diagrams[${i}].name`), diagram: parseDiagram(o.diagram, `diagrams[${i}].diagram`, resourceEnds, new Map()) }
     })
     if (diagrams.length === 0) throw new PersistenceError('A project needs at least one diagram')
     const diagramIds = new Set<string>()
@@ -215,13 +216,13 @@ function parseHeader(v: unknown, path: string, typeIds: ReadonlySet<string>): Re
   return { id, kind, name: asString(o.name, `${path}.name`), typeId, ...(remote !== undefined && { remote }), ...(format !== undefined && { format }), component }
 }
 
-function parsePlacement(v: unknown, path: string, shapes: ReadonlyMap<string, End>): PlacementDto {
+function parsePlacement(v: unknown, path: string, resourceEnds: ReadonlyMap<string, End>): PlacementDto {
   const o = asObject(v, path)
   const pos = asObject(o.position, `${path}.position`)
   const size = o.size === undefined ? undefined : asObject(o.size, `${path}.size`)
   const resourceId = asString(o.resourceId, `${path}.resourceId`)
   const id = asString(o.id, `${path}.id`)
-  if (!shapes.has(resourceId)) throw new PersistenceError(`Placement ${id} uses unknown resource ${resourceId}`)
+  if (!resourceEnds.has(resourceId)) throw new PersistenceError(`Placement ${id} uses unknown resource ${resourceId}`)
   return {
     id,
     resourceId,
@@ -270,18 +271,37 @@ function portEnds(c: Pick<ComponentDto, 'inputs' | 'outputs' | 'portNodes' | 'en
     inputs.has(portId) ? 'input' : variables.has(portId) ? 'environment' : locals.has(portId) ? 'local' : 'output'
   return new Map(c.portNodes.map((n) => [n.id, end(roleOf(n.portId))] as const))
 }
-function parseDiagram(v: unknown, path: string, shapes: ReadonlyMap<string, End>, ports: ReadonlyMap<string, End>): DiagramDto {
+function parseShape(v: unknown, path: string): ShapeDto {
+  const o = asObject(v, path)
+  const pos = asObject(o.position, `${path}.position`)
+  const size = o.size === undefined ? undefined : asObject(o.size, `${path}.size`)
+  if (!isShapeKind(o.kind)) throw malformed(`${path}.kind`)
+  return {
+    id: asString(o.id, `${path}.id`),
+    kind: o.kind,
+    name: asString(o.name, `${path}.name`),
+    position: { x: asNumber(pos.x, `${path}.position.x`), y: asNumber(pos.y, `${path}.position.y`) },
+    ...(size && { size: { width: asNumber(size.width, `${path}.size.width`), height: asNumber(size.height, `${path}.size.height`) } }),
+  }
+}
+function parseDiagram(v: unknown, path: string, resourceEnds: ReadonlyMap<string, End>, ports: ReadonlyMap<string, End>): DiagramDto {
   const o = asObject(v, path)
   const vp = asObject(o.viewport, `${path}.viewport`)
   const placements = asArray(o.placements, `${path}.placements`).map((p, i) =>
-    parsePlacement(p, `${path}.placements[${i}]`, shapes),
+    parsePlacement(p, `${path}.placements[${i}]`, resourceEnds),
   )
+  // Absent in data saved before shapes existed.
+  const shapes = asArray(o.shapes ?? [], `${path}.shapes`).map((s, i) => parseShape(s, `${path}.shapes[${i}]`))
   const links = asArray(o.links, `${path}.links`).map((l, i) => parseLink(l, `${path}.links[${i}]`))
-  // Link ends are Placement ids, resolved to the shape of the Resource each Placement references, or port ids of the owning component.
+  // Link ends are Placement ids, resolved to the handles of the Resource each Placement references, Shape ids, or port ids of the owning component.
   const ends = new Map<string, End>(ports)
   for (const p of placements) {
     if (ends.has(p.id)) throw new PersistenceError(`Duplicate node id ${p.id}`)
-    ends.set(p.id, shapes.get(p.resourceId)!)
+    ends.set(p.id, resourceEnds.get(p.resourceId)!)
+  }
+  for (const s of shapes) {
+    if (ends.has(s.id)) throw new PersistenceError(`Duplicate node id ${s.id}`)
+    ends.set(s.id, { source: SIDE_PORTS, target: SIDE_PORTS })
   }
   for (const link of links) {
     // Both endpoints must be in this same Diagram, matching the domain's addLink rule.
@@ -300,6 +320,7 @@ function parseDiagram(v: unknown, path: string, shapes: ReadonlyMap<string, End>
       zoom: asNumber(vp.zoom, `${path}.viewport.zoom`),
     },
     placements,
+    shapes,
     links,
   }
 }

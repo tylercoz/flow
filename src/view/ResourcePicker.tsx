@@ -3,6 +3,7 @@ import { DomainError } from '../domain/DomainError'
 import type { Diagram } from '../domain/Diagram'
 import type { Position } from '../domain/NodeBounds'
 import { RESOURCE_KINDS, type ResourceKind } from '../domain/ResourceKinds'
+import type { ShapeKind } from '../domain/Shape'
 import { useApp } from './AppProvider'
 import { ResourceIcon } from './resourceIcons'
 import { useStore } from './useStore'
@@ -15,10 +16,9 @@ export const KIND_LABELS: Record<ResourceKind, string> = {
   'input-object': 'Input object',
   component: 'Component',
   text: 'Text',
-  box: 'Box',
-  diamond: 'Diamond',
 }
 
+export const SHAPE_LABELS: Record<ShapeKind, string> = { box: 'Box', diamond: 'Diamond' }
 type Props = { kind: ResourceKind; diagram: Diagram; position: Position; onClose: () => void }
 
 export function ResourcePicker({ kind, diagram, position, onClose }: Props) {
