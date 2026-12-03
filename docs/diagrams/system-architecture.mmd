@@ -43,6 +43,7 @@ flowchart TD
         useStore
         HistoryControls
         FocusGroup
+        useEscapeKey["useEscapeKey: Escape closes a dialog"]
         shortcutAction["shortcutAction, isTextInput"]
         clipboardShortcut["clipboardShortcut: clipboardAction, DUPLICATE_OFFSET"]
         pasteOffset["pasteOffset: offsetToCenter"]
@@ -124,6 +125,12 @@ flowchart TD
     HistoryControls -->|"undo, redo; useStore"| History
     HistoryControls -->|classifies key events| shortcutAction
     Inspector --> FocusGroup
+    ConfigEntriesDialog --> useEscapeKey
+    ComponentDefinitionDialog --> useEscapeKey
+    CatalogDialog --> useEscapeKey
+    ProjectDialog --> useEscapeKey
+    ConfirmDialog --> useEscapeKey
+    ResourcePicker --> useEscapeKey
     Inspector -->|"Edit button, configuration"| ConfigEntriesDialog
     ConfigEntriesDialog --> FocusGroup
     ConfigEntriesDialog -->|setConfigEntries| Workspace

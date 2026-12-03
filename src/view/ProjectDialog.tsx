@@ -1,5 +1,6 @@
 import { useApp } from './AppProvider'
 import { FocusGroup } from './FocusGroup'
+import { useEscapeKey } from './useEscapeKey'
 import { useStore } from './useStore'
 
 const formatTime = (iso: string) => {
@@ -10,6 +11,7 @@ const formatTime = (iso: string) => {
 export function ProjectDialog({ onClose }: { onClose: () => void }) {
   const { workspace } = useApp()
   useStore(workspace)
+  useEscapeKey(onClose)
   const { name, description, createdAt, updatedAt } = workspace.project
   return (
     <div className="dialog-backdrop">

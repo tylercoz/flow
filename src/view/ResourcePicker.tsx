@@ -6,6 +6,7 @@ import { RESOURCE_KINDS, type ResourceKind } from '../domain/ResourceKinds'
 import type { ShapeKind } from '../domain/Shape'
 import { useApp } from './AppProvider'
 import { ResourceIcon } from './resourceIcons'
+import { useEscapeKey } from './useEscapeKey'
 import { useStore } from './useStore'
 
 export const KIND_LABELS: Record<ResourceKind, string> = {
@@ -25,6 +26,7 @@ type Props = { kind: ResourceKind; diagram: Diagram; position: Position; onClose
 export function ResourcePicker({ kind, diagram, position, onClose }: Props) {
   const { workspace, notifier } = useApp()
   useStore(workspace)
+  useEscapeKey(onClose)
   const [name, setName] = useState('')
   const [typeId, setTypeId] = useState('')
   const typed = RESOURCE_KINDS[kind].typed

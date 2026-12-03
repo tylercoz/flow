@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { FocusGroup } from './FocusGroup'
+import { useEscapeKey } from './useEscapeKey'
 
 interface CatalogDialogProps {
   title: string
@@ -17,6 +18,8 @@ interface CatalogDialogProps {
 export function CatalogDialog({ title, noun, entries, usage, onAdd, onRename, onRemove, onClose }: CatalogDialogProps) {
   // The entry awaiting confirmation, with how many Components lose it.
   const [pending, setPending] = useState<{ id: string; uses: number } | null>(null)
+  // Escape backs out of the nested confirmation first, then closes the dialog.
+  useEscapeKey(() => (pending ? setPending(null) : onClose()))
   const label = noun[0].toUpperCase() + noun.slice(1)
   const titleId = `confirm-${noun.replace(' ', '-')}-title`
   // Removing an unused entry loses nothing, so only used ones need a confirmation.

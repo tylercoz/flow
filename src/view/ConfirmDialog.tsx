@@ -1,10 +1,12 @@
 import type { DeleteFlow } from './DeleteFlow'
+import { useEscapeKey } from './useEscapeKey'
 import { useStore } from './useStore'
 
 const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`
 
 export function ConfirmDialog({ deleteFlow }: { deleteFlow: DeleteFlow }) {
   const { pending } = useStore(deleteFlow)
+  useEscapeKey(() => deleteFlow.cancel())
   if (!pending) return null
   const { counts } = pending
   return (

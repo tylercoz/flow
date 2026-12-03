@@ -1,11 +1,13 @@
 import type { NewConfigEntry } from '../domain/ConfigEntry'
 import { useApp } from './AppProvider'
 import { FocusGroup } from './FocusGroup'
+import { useEscapeKey } from './useEscapeKey'
 import { useStore } from './useStore'
 
 export function ConfigEntriesDialog({ resourceId, onClose }: { resourceId: string; onClose: () => void }) {
   const { workspace } = useApp()
   useStore(workspace)
+  useEscapeKey(onClose)
   const resource = workspace.resources.get(resourceId)
   // A removed Resource (e.g. via undo) leaves nothing to edit.
   if (!resource?.entries) return null

@@ -3,6 +3,7 @@ import type { NewPort, Port } from '../domain/Port'
 import { useApp } from './AppProvider'
 import { FocusGroup } from './FocusGroup'
 import { IdListEditor } from './IdListEditor'
+import { useEscapeKey } from './useEscapeKey'
 import { useStore } from './useStore'
 
 const TABS = [
@@ -18,6 +19,7 @@ type TabId = (typeof TABS)[number]['id']
 export function ComponentDefinitionDialog({ resourceId, onClose }: { resourceId: string; onClose: () => void }) {
   const { workspace } = useApp()
   useStore(workspace)
+  useEscapeKey(onClose)
   const [tab, setTab] = useState<TabId>('inputs')
   const resource = workspace.resources.get(resourceId)
   const definition = resource?.definition
