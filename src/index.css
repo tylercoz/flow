@@ -209,6 +209,11 @@ textarea:focus {
   box-shadow: var(--shadow);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
+/* Pinned to the title line; the entries below would otherwise pull a centered icon down the node. */
+.placement-node > svg {
+  align-self: flex-start;
+  margin-top: 4px;
+}
 .placement-node.text-node {
   background: transparent;
   box-shadow: none;
@@ -285,6 +290,49 @@ textarea:focus {
   white-space: nowrap;
   font-size: 0.85em;
   opacity: 0.7;
+}
+/* Each entry is one line, so a long value is cut instead of resizing the node. */
+.placement-entries {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85em;
+}
+.placement-entries li {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.entry-key {
+  /* Shrinks only after the value is used up, so a short value never cuts its key. */
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.entry-value {
+  flex: 0 100 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.7;
+}
+.entry-more {
+  opacity: 0.7;
+}
+.config-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.config-entry .field-row {
+  margin-bottom: 0;
 }
 .component-body {
   position: relative;

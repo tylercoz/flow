@@ -65,6 +65,7 @@ export function resourceToDto(r: Resource, includeViewports: boolean): ResourceD
     typeId: r.typeId,
     ...(r.remote !== null && { remote: r.remote }),
     ...(r.format !== null && { format: r.format }),
+    ...(r.entries !== null && { entries: r.entries.map((e) => ({ ...e })) }),
     component: d && {
       inputs: d.inputs.map((p) => ({ ...p })),
       outputs: d.outputs.map((p) => ({ ...p })),
@@ -81,7 +82,7 @@ export function resourceToDto(r: Resource, includeViewports: boolean): ResourceD
 export function buildResource(dto: ResourceDto, ctx: DiagramContext, viewports?: ReadonlyMap<string, Viewport>): Resource {
   const c = dto.component
   const definition = c && new ComponentDefinition(buildDiagram(c.diagram, ctx, viewports), ctx.onChange, ctx.ids, c)
-  return new Resource(dto.id, dto.kind, dto.name, dto.typeId, definition, ctx.onChange, dto.remote ?? null, dto.format ?? null)
+  return new Resource(dto.id, dto.kind, dto.name, dto.typeId, definition, ctx.onChange, dto.remote ?? null, dto.format ?? null, dto.entries)
 }
 
 // Port ids are kept: they belong to the Resource and stay valid in any Diagram holding a Placement of it.

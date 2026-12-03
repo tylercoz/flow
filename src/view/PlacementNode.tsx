@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type RefObject } from 'react'
+import { useEffect, useRef, type MouseEvent, type PointerEvent, type RefObject } from 'react'
 import { NodeResizer, Handle, Position, useUpdateNodeInternals, type NodeProps, type ResizeParams } from '@xyflow/react'
 import type { Resource } from '../domain/Resource'
 import { SIDE_PORTS } from '../domain/ResourceKinds'
 import { useApp } from './AppProvider'
+import { CONFIG_PREVIEW_LIMIT } from './configPreview'
 import { NODE_SIZE } from './nodeSize'
 import { PortList } from './PortList'
 import { RenameInput, useRenameController } from './RenameInput'
 import { ResourceIcon } from './resourceIcons'
+import { useMinContentSize } from './useMinContentSize'
 import { useStore } from './useStore'
 
 // Pointer travel above this between press and release means the user dragged the node.
@@ -38,14 +40,9 @@ export function PlacementNode({ id, selected, width, height }: NodeProps) {
     minHeight: Math.max(base.height, height ?? placement?.size?.height ?? 0),
   }
 
-  // The smallest box that still fits the ports and name. Measured when a resize starts, because ports and
-  // the name change between resizes and a fixed minimum let the user shrink the box past its content.
-  const box = useRef<HTMLDivElement>(null)
-  const [measured, setMeasured] = useState(NODE_SIZE)
-  const minSize = isComponent ? measured : MIN_SIZE
-  const onResizeStart = () => {
-    if (isComponent && box.current) setMeasured(measureMinSize(box.current))
-  }
+  // The smallest box that still fits the content. Measured when a resize starts, because content changes
+  // between resizes and a fixed minimum lets the user shrink the box past it.
+  const { ref: box, minSize, measure: onResizeStart } = useMinContentSize(base)
   const onResizeEnd = (_: unknown, { x, y, width, height }: ResizeParams) =>
     navigator.current.placement(id)?.setBounds({ x, y }, { width, height })
 
@@ -62,7 +59,7 @@ export function PlacementNode({ id, selected, width, height }: NodeProps) {
       {resource?.definition ? (
         <ComponentBody id={id} selected={!!selected} resource={resource} box={box} style={floor} />
       ) : (
-        resource && <ResourceBody id={id} resource={resource} style={floor} />
+        resource && <ResourceBody id={id} resource={resource} box={box} style={floor} />
       )}
     </>
   )
@@ -70,14 +67,21 @@ export function PlacementNode({ id, selected, width, height }: NodeProps) {
 
 type BodyStyle = { minWidth: number; minHeight: number }
 
-function ResourceBody({ id, resource, style }: { id: string; resource: Resource; style: BodyStyle }) {
+interface ResourceBodyProps {
+  id: string
+  resource: Resource
+  box: RefObject<HTMLDivElement | null>
+  style: BodyStyle
+}
+
+function ResourceBody({ id, resource, box, style }: ResourceBodyProps) {
   const { workspace } = useApp()
   const controller = useRenameController()
   useStore(controller)
   const isText = resource.kind === 'text'
   const typeName = resource.typeId ? workspace.types.find((t) => t.id === resource.typeId)?.name : undefined
   return (
-    <div style={style} className={isText ? 'placement-node text-node' : 'placement-node'} onDoubleClick={() => controller.start(id)}>
+    <div ref={box} style={style} className={isText ? 'placement-node text-node' : 'placement-node'} onDoubleClick={() => controller.start(id)}>
       {!isText && <ResourceIcon kind={resource.kind} />}
       <div className="placement-text">
         {controller.editingId === id ? (
@@ -87,9 +91,20 @@ function ResourceBody({ id, resource, style }: { id: string; resource: Resource;
         )}
         {(typeName || resource.format) && (
           <div className="placement-meta">
-            <span className="placement-type">{typeName}</span>
+            {typeName && <span className="placement-type">{typeName}</span>}
             {resource.format && <span className="placement-format">{resource.format}</span>}
           </div>
+        )}
+        {resource.entries && resource.entries.length > 0 && (
+          <ul className="placement-entries">
+            {resource.entries.slice(0, CONFIG_PREVIEW_LIMIT).map((e) => (
+              <li key={e.id} title={e.note || undefined}>
+                <span className="entry-key">{e.key}</span>
+                {e.value && <span className="entry-value">{e.value}</span>}
+              </li>
+            ))}
+            {resource.entries.length > CONFIG_PREVIEW_LIMIT && <li className="entry-more">+{resource.entries.length - CONFIG_PREVIEW_LIMIT} more</li>}
+          </ul>
         )}
       </div>
       {(isText ? [] : SIDE_PORTS).map((side) => (
@@ -164,15 +179,4 @@ function ComponentBody({ id, selected, resource, box, style }: ComponentBodyProp
       <PortList ports={outputs} field="outputs" onChange={(next) => workspace.setPorts(resource.id, 'outputs', next)} />
     </div>
   )
-}
-
-// Lays the box out at its min-content size, reads it, and restores it in the same task, so nothing is painted.
-// offsetWidth/offsetHeight ignore the viewport's zoom transform, so the result is already in flow units.
-// The stored-size floor is lifted too, or the result would be the current size rather than the content's.
-function measureMinSize(el: HTMLElement): { width: number; height: number } {
-  const { flex, width, height, minWidth, minHeight } = el.style
-  Object.assign(el.style, { flex: 'none', width: 'min-content', height: 'min-content', minWidth: '0', minHeight: '0' })
-  const size = { width: Math.max(NODE_SIZE.width, el.offsetWidth), height: Math.max(NODE_SIZE.height, el.offsetHeight) }
-  Object.assign(el.style, { flex, width, height, minWidth, minHeight })
-  return size
 }

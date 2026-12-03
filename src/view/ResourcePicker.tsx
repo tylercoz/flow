@@ -16,6 +16,7 @@ export const KIND_LABELS: Record<ResourceKind, string> = {
   'input-object': 'Input object',
   component: 'Component',
   text: 'Text',
+  configuration: 'Configuration',
 }
 
 export const SHAPE_LABELS: Record<ShapeKind, string> = { box: 'Box', diamond: 'Diamond' }

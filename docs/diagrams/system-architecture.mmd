@@ -43,6 +43,8 @@ flowchart TD
         shortcutAction["shortcutAction, isTextInput"]
         clipboardShortcut["clipboardShortcut: clipboardAction, DUPLICATE_OFFSET"]
         pasteOffset["pasteOffset: offsetToCenter"]
+        useMinContentSize["useMinContentSize: measures min-content size when a resize starts"]
+        nodeSize["nodeSize: NODE_SIZE"]
     end
     subgraph Domain[Domain, no React]
         Workspace --> Diagram
@@ -164,6 +166,8 @@ flowchart TD
     PlacementNode -->|"non-component Handles: read, write or top, right, bottom, left"| ResourceKinds
     PlacementNode -->|"resolves Resource with diagram.resourceOf; useApp"| AppProvider
     PlacementNode -->|"resize: placement(id).setBounds"| Diagram
+    PlacementNode -->|"resize start: measure min-content size, floor per kind"| useMinContentSize
+    useMinContentSize -->|"component floor"| nodeSize
     CanvasView -->|"onConnect: addLink with handle ids; errors to Notifier"| Diagram
     CanvasView -->|"drag: placement(id).setPosition"| Diagram
     CanvasView -->|"edgeTypes (module-level)"| LinkEdge

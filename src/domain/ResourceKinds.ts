@@ -1,4 +1,4 @@
-export type ResourceKind = 'database' | 'repository' | 'artifact' | 'user' | 'input-object' | 'component' | 'text'
+export type ResourceKind = 'database' | 'repository' | 'artifact' | 'user' | 'input-object' | 'component' | 'text' | 'configuration'
 export type FixedHandleKind = Exclude<ResourceKind, 'component'>
 export type HandleRole = 'source' | 'target'
 
@@ -9,6 +9,7 @@ export const RESOURCE_KINDS: Record<ResourceKind, { readonly typed: boolean }> =
   component: { typed: false },
   artifact: { typed: true }, // artifact and input-object carry a Data Type
   database: { typed: false },
+  configuration: { typed: false }, // its entries carry the Data Types, not the Resource
   repository: { typed: false },
   user: { typed: false },
   'input-object': { typed: true },
@@ -17,6 +18,7 @@ export const RESOURCE_KINDS: Record<ResourceKind, { readonly typed: boolean }> =
 // A component has no entry: its handles are its ports, which the caller supplies.
 export const FIXED_HANDLES: Record<FixedHandleKind, { readonly source: readonly string[]; readonly target: readonly string[] }> = {
   database: { source: SIDE_PORTS, target: SIDE_PORTS },
+  configuration: { source: SIDE_PORTS, target: SIDE_PORTS },
   repository: { source: SIDE_PORTS, target: SIDE_PORTS },
   artifact: { source: SIDE_PORTS, target: SIDE_PORTS },
   user: { source: SIDE_PORTS, target: SIDE_PORTS },
@@ -45,6 +47,8 @@ export function kindInvariantError(kind: ResourceKind, typeId: string | null, ha
   return null
 }
 
+// Free-text file format, e.g. PDF for an artifact or .env for a configuration.
+export const hasFormat = (kind: ResourceKind): boolean => kind === 'artifact' || kind === 'configuration'
 // Own-property check so inherited keys such as "toString" are not treated as kinds.
 export const isResourceKind = (v: unknown): v is ResourceKind =>
   typeof v === 'string' && Object.prototype.hasOwnProperty.call(RESOURCE_KINDS, v)

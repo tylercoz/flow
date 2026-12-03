@@ -1,3 +1,4 @@
+import type { ConfigEntry } from '../domain/ConfigEntry'
 import type { DataType } from '../domain/DataType'
 import type { EnvironmentVariable } from '../domain/EnvironmentVariable'
 import type { ExceptionType } from '../domain/ExceptionType'
@@ -5,7 +6,7 @@ import type { LocalVariable } from '../domain/LocalVariable'
 import { findCycle } from '../domain/DiagramGraph'
 import { checkLink } from '../domain/LinkRules'
 import { portNodeHandleIds, type Port, type PortRole } from '../domain/Port'
-import { handleIds, isResourceKind, kindInvariantError, SIDE_PORTS } from '../domain/ResourceKinds'
+import { handleIds, hasFormat, isResourceKind, kindInvariantError, SIDE_PORTS } from '../domain/ResourceKinds'
 import { isShapeKind } from '../domain/Shape'
 import type { Workspace } from '../domain/Workspace'
 import type { ComponentDto, DiagramDto, LinkDto, PlacementDto, PortPlacementDto, ProjectDto, ResourceDto, ShapeDto, WorkspaceSnapshot } from '../domain/WorkspaceSnapshot'
@@ -48,6 +49,7 @@ export class WorkspaceSerializer {
       typeId: h.typeId,
       ...(h.remote !== undefined && { remote: h.remote }),
       ...(h.format !== undefined && { format: h.format }),
+      ...(h.entries !== undefined && { entries: h.entries }),
       component: h.component && {
         inputs: h.component.inputs,
         outputs: h.component.outputs,
@@ -197,8 +199,10 @@ function parseHeader(v: unknown, path: string, typeIds: ReadonlySet<string>): Re
   // A remote on any other kind would be silently dropped on load, so refuse it.
   if (o.remote !== undefined && kind !== 'repository') throw new PersistenceError(`Resource ${id}: A ${kind} resource cannot have a remote.`)
   const remote = o.remote === undefined ? undefined : asString(o.remote, `${path}.remote`)
-  if (o.format !== undefined && kind !== 'artifact') throw new PersistenceError(`Resource ${id}: A ${kind} resource cannot have a format.`)
+  if (o.format !== undefined && !hasFormat(kind)) throw new PersistenceError(`Resource ${id}: A ${kind} resource cannot have a format.`)
   const format = o.format === undefined ? undefined : asString(o.format, `${path}.format`)
+  if (o.entries !== undefined && kind !== 'configuration') throw new PersistenceError(`Resource ${id}: A ${kind} resource cannot have entries.`)
+  const entries = o.entries === undefined ? undefined : asArray(o.entries, `${path}.entries`).map((e, i) => parseEntry(e, `${path}.entries[${i}]`, typeIds))
   let component: ResourceHeader['component'] = null
   if (o.component !== null) {
     const c = asObject(o.component, `${path}.component`)
@@ -213,7 +217,7 @@ function parseHeader(v: unknown, path: string, typeIds: ReadonlySet<string>): Re
       rawDiagram: c.diagram,
     }
   }
-  return { id, kind, name: asString(o.name, `${path}.name`), typeId, ...(remote !== undefined && { remote }), ...(format !== undefined && { format }), component }
+  return { id, kind, name: asString(o.name, `${path}.name`), typeId, ...(remote !== undefined && { remote }), ...(format !== undefined && { format }), ...(entries !== undefined && { entries }), component }
 }
 
 function parsePlacement(v: unknown, path: string, resourceEnds: ReadonlyMap<string, End>): PlacementDto {
@@ -231,6 +235,12 @@ function parsePlacement(v: unknown, path: string, resourceEnds: ReadonlyMap<stri
   }
 }
 
+function parseEntry(v: unknown, path: string, typeIds: ReadonlySet<string>): ConfigEntry {
+  const o = asObject(v, path)
+  const typeId = o.typeId === null ? null : asString(o.typeId, `${path}.typeId`)
+  if (typeId !== null && !typeIds.has(typeId)) throw new PersistenceError(`Entry uses unknown type ${typeId}`)
+  return { id: asString(o.id, `${path}.id`), key: asString(o.key, `${path}.key`), value: asString(o.value, `${path}.value`), typeId, note: asString(o.note, `${path}.note`) }
+}
 function parseLocalVariables(c: Obj, path: string): LocalVariable[] {
   return asArray(c.localVariables, `${path}.localVariables`).map((v, i) => parseType(v, `${path}.localVariables[${i}]`))
 }

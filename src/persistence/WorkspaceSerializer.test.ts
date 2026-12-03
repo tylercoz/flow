@@ -332,6 +332,14 @@ describe('WorkspaceSerializer', () => {
       const bad = withResources(diagram('r'), { resources: [{ ...resources[0], format: 'PDF' }] })
       expect(() => serializer.deserialize(bad)).toThrow(PersistenceError)
     })
+    it('round-trips configuration entries and rejects entries on another kind or with an unknown type', () => {
+      const entry = { id: 'e1', key: 'PORT', value: '80', typeId: 't1', note: 'http' }
+      const config = { id: 'r4', kind: 'configuration', name: 'App', typeId: null, format: '.env', entries: [entry], component: null }
+      const raw = withResources(diagram('r'), { resources: [config] })
+      expect(serializer.deserialize(JSON.parse(JSON.stringify(raw)))).toEqual(raw)
+      expect(() => serializer.deserialize(withResources(diagram('r'), { resources: [{ ...resources[0], entries: [entry] }] }))).toThrow(PersistenceError)
+      expect(() => serializer.deserialize(withResources(diagram('r'), { resources: [{ ...config, entries: [{ ...entry, typeId: 'nope' }] }] }))).toThrow(PersistenceError)
+    })
     it('round-trips resources, placements with a size, and a link between placements', () => {
       const out = componentResource('c', { outputs: [port('o')] })
       const link = { id: 'l', name: '', sourceId: 'pc', targetId: 'p1', sourcePortId: 'o', targetPortId: 'left' }

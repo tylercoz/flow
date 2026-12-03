@@ -1,4 +1,5 @@
 import type { Position, Size } from './NodeBounds'
+import type { ConfigEntry } from './ConfigEntry'
 import type { DataType } from './DataType'
 import type { Port } from './Port'
 import type { EnvironmentVariable } from './EnvironmentVariable'
@@ -58,8 +59,10 @@ export type ResourceDto = {
   typeId: string | null
   // Only a repository has one. Optional so data saved before it existed still loads.
   remote?: string
-  // Only an artifact has one. Optional so data saved before it existed still loads.
+  // Only an artifact or configuration has one. Optional so data saved before it existed still loads.
   format?: string
+  // Only a configuration has them. Optional so data saved before it existed still loads.
+  entries?: ConfigEntry[]
   component: ComponentDto | null
 }
 

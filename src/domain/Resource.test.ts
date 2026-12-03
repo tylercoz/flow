@@ -75,6 +75,18 @@ describe('Resource', () => {
     expect(db.format).toBeNull()
     expect(() => db.setFormat('PDF')).toThrow(DomainError)
   })
+  it('only a configuration has entries and, like an artifact, a format', () => {
+    const onChange = vi.fn()
+    const config = new Resource('c', 'configuration', 'C', null, null, onChange)
+    expect(config.format).toBe('')
+    expect(config.entries).toEqual([])
+    config.setEntries([{ id: 'e1', key: 'PORT', value: '80', typeId: null, note: 'http' }])
+    expect(config.entries).toEqual([{ id: 'e1', key: 'PORT', value: '80', typeId: null, note: 'http' }])
+    expect(onChange).toHaveBeenCalledTimes(1)
+    const db = new Resource('d', 'database', 'D', null, null, onChange)
+    expect(db.entries).toBeNull()
+    expect(() => db.setEntries([])).toThrow(DomainError)
+  })
   it('setName and setType update the value and call onChange', () => {
     const onChange = vi.fn()
     const r = make('a', 'artifact', onChange)

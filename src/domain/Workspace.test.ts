@@ -37,6 +37,17 @@ function restore() {
 }
 
 describe('Workspace.restore', () => {
+  it('sets configuration entries, assigns ids, rejects unknown types, and keeps a used type from removal', () => {
+    const workspace = Workspace.empty({ next: () => crypto.randomUUID() })
+    const type = workspace.addType('string')
+    const { resourceId } = workspace.createPlacedResource(workspace.root, { kind: 'configuration', name: 'App' }, { x: 0, y: 0 })
+    workspace.setConfigEntries(resourceId, [{ key: 'HOST', value: 'x', typeId: type.id, note: '' }])
+    const [entry] = workspace.resources.get(resourceId)!.entries!
+    expect(entry.id).toBeTruthy()
+    expect(() => workspace.removeType(type.id)).toThrow(expect.objectContaining({ code: 'TYPE_IN_USE' }))
+    expect(() => workspace.setConfigEntries(resourceId, [{ key: 'A', value: '', typeId: 'nope', note: '' }])).toThrow(expect.objectContaining({ code: 'UNKNOWN_TYPE' }))
+    expect(Workspace.restore(workspace.toSnapshot(), { next: () => crypto.randomUUID() }).resources.get(resourceId)!.entries).toEqual([entry])
+  })
   it('keeps stored ids and names', () => {
     const { workspace, a } = restore()
     expect(workspace.root.id).toBe('r')

@@ -1,4 +1,5 @@
 import type { ComponentDefinition } from '../domain/ComponentDefinition'
+import type { ConfigEntry } from '../domain/ConfigEntry'
 import type { NewPort, Port } from '../domain/Port'
 import type { Diagram } from '../domain/Diagram'
 import type { Placement } from '../domain/Placement'
@@ -90,6 +91,38 @@ export function Inspector({ item, diagram, deleteFlow }: InspectorProps) {
           <div>
             <label htmlFor={`${idPrefix}-format`}>Format</label>
             <input id={`${idPrefix}-format`} type="text" value={resource.format} onChange={(e) => resource.setFormat(e.target.value)} />
+          </div>
+        )}
+        {resource.entries && (
+          <div>
+            <label>Entries</label>
+            {resource.entries.map((entry, i) => {
+              const entries = resource.entries ?? []
+              const update = (change: Partial<ConfigEntry>) => workspace.setConfigEntries(resource.id, entries.map((x, j) => (j === i ? { ...x, ...change } : x)))
+              return (
+                <div className="config-entry" key={entry.id}>
+                  <div className="field-row">
+                    <input type="text" aria-label={`Entry ${i + 1} key`} placeholder="Key" value={entry.key} onChange={(e) => update({ key: e.target.value })} />
+                    <input type="text" aria-label={`Entry ${i + 1} value`} placeholder="Value" value={entry.value} onChange={(e) => update({ value: e.target.value })} />
+                    <select aria-label={`Entry ${i + 1} type`} value={entry.typeId ?? ''} onChange={(e) => update({ typeId: e.target.value || null })}>
+                      <option value="">No type</option>
+                      {workspace.types.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name || 'Unnamed type'}
+                        </option>
+                      ))}
+                    </select>
+                    <button type="button" aria-label={`Remove entry ${i + 1}`} onClick={() => workspace.setConfigEntries(resource.id, entries.filter((_, j) => j !== i))}>
+                      ×
+                    </button>
+                  </div>
+                  <input type="text" aria-label={`Entry ${i + 1} note`} placeholder="Note" value={entry.note} onChange={(e) => update({ note: e.target.value })} />
+                </div>
+              )
+            })}
+            <button type="button" onClick={() => workspace.setConfigEntries(resource.id, [...resource.entries!, { key: '', value: '', typeId: null, note: '' }])}>
+              Add entry
+            </button>
           </div>
         )}
         {RESOURCE_KINDS[resource.kind].typed && (

@@ -1,0 +1,166 @@
+{
+  "pbtResults": {
+    "1. Write bug condition exploration test": {
+      "status": "passed",
+      "failingExample": "Counterexample: [{\"width\":0,\"height\":0},{\"width\":0,\"height\":0}] (floor 0×0, element 0×0). measureMinSize returned {width:200,height:100} (NODE_SIZE) instead of {width:0,height:0}.",
+      "lastRunTimestamp": 1796321073643
+    },
+    "2. Write preservation property tests (BEFORE implementing fix)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796321117697
+    },
+    "3.4 Verify bug condition exploration test now passes": {
+      "status": "passed",
+      "lastRunTimestamp": 1796321248999
+    },
+    "3.5 Verify preservation tests still pass": {
+      "status": "passed",
+      "lastRunTimestamp": 1796321274104
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration test": [
+      {
+        "executionId": "af8e4402-2104-4bab-b2ec-a7833038b346",
+        "chatSessionId": "sess_0841ab53-2a15-435d-9d71-4070aafce5bb",
+        "timestamp": 1796321041773
+      },
+      {
+        "executionId": "af8e4402-2104-4bab-b2ec-a7833038b346",
+        "chatSessionId": "sess_0841ab53-2a15-435d-9d71-4070aafce5bb",
+        "timestamp": 1796321046148
+      },
+      {
+        "executionId": "af8e4402-2104-4bab-b2ec-a7833038b346",
+        "chatSessionId": "sess_0841ab53-2a15-435d-9d71-4070aafce5bb",
+        "timestamp": 1796321081533
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "af8e4402-2104-4bab-b2ec-a7833038b346",
+        "chatSessionId": "sess_0841ab53-2a15-435d-9d71-4070aafce5bb",
+        "timestamp": 1796321041815
+      },
+      {
+        "executionId": "af8e4402-2104-4bab-b2ec-a7833038b346",
+        "chatSessionId": "sess_0841ab53-2a15-435d-9d71-4070aafce5bb",
+        "timestamp": 1796321083867
+      },
+      {
+        "executionId": "af8e4402-2104-4bab-b2ec-a7833038b346",
+        "chatSessionId": "sess_0841ab53-2a15-435d-9d71-4070aafce5bb",
+        "timestamp": 1796321125263
+      }
+    ],
+    "3.1 Build `useMinContentSize` and `measureMinSize(el, floor)`": [
+      {
+        "executionId": "af8e4402-2104-4bab-b2ec-a7833038b346",
+        "chatSessionId": "sess_0841ab53-2a15-435d-9d71-4070aafce5bb",
+        "timestamp": 1796321041867
+      },
+      {
+        "executionId": "af8e4402-2104-4bab-b2ec-a7833038b346",
+        "chatSessionId": "sess_0841ab53-2a15-435d-9d71-4070aafce5bb",
+        "timestamp": 1796321127822
+      },
+      {
+        "executionId": "af8e4402-2104-4bab-b2ec-a7833038b346",
+        "chatSessionId": "sess_0841ab53-2a15-435d-9d71-4070aafce5bb",
+        "timestamp": 1796321171968
+      }
+    ],
+    "3.2 Wire `PlacementNode` and `ResourceBody` to the hook": [
+      {
+        "executionId": "af8e4402-2104-4bab-b2ec-a7833038b346",
+        "chatSessionId": "sess_0841ab53-2a15-435d-9d71-4070aafce5bb",
+        "timestamp": 1796321041889
+      },
+      {
+        "executionId": "af8e4402-2104-4bab-b2ec-a7833038b346",
+        "chatSessionId": "sess_0841ab53-2a15-435d-9d71-4070aafce5bb",
+        "timestamp": 1796321174781
+      },
+      {
+        "executionId": "af8e4402-2104-4bab-b2ec-a7833038b346",
+        "chatSessionId": "sess_0841ab53-2a15-435d-9d71-4070aafce5bb",
+        "timestamp": 1796321208738
+      }
+    ],
+    "3.3 Update `docs/diagrams/system-architecture.mmd`": [
+      {
+        "executionId": "af8e4402-2104-4bab-b2ec-a7833038b346",
+        "chatSessionId": "sess_0841ab53-2a15-435d-9d71-4070aafce5bb",
+        "timestamp": 1796321041904
+      },
+      {
+        "executionId": "af8e4402-2104-4bab-b2ec-a7833038b346",
+        "chatSessionId": "sess_0841ab53-2a15-435d-9d71-4070aafce5bb",
+        "timestamp": 1796321211206
+      },
+      {
+        "executionId": "af8e4402-2104-4bab-b2ec-a7833038b346",
+        "chatSessionId": "sess_0841ab53-2a15-435d-9d71-4070aafce5bb",
+        "timestamp": 1796321233368
+      }
+    ],
+    "3.4 Verify bug condition exploration test now passes": [
+      {
+        "executionId": "af8e4402-2104-4bab-b2ec-a7833038b346",
+        "chatSessionId": "sess_0841ab53-2a15-435d-9d71-4070aafce5bb",
+        "timestamp": 1796321041944
+      },
+      {
+        "executionId": "af8e4402-2104-4bab-b2ec-a7833038b346",
+        "chatSessionId": "sess_0841ab53-2a15-435d-9d71-4070aafce5bb",
+        "timestamp": 1796321235868
+      },
+      {
+        "executionId": "af8e4402-2104-4bab-b2ec-a7833038b346",
+        "chatSessionId": "sess_0841ab53-2a15-435d-9d71-4070aafce5bb",
+        "timestamp": 1796321254698
+      }
+    ],
+    "3.5 Verify preservation tests still pass": [
+      {
+        "executionId": "af8e4402-2104-4bab-b2ec-a7833038b346",
+        "chatSessionId": "sess_0841ab53-2a15-435d-9d71-4070aafce5bb",
+        "timestamp": 1796321041960
+      },
+      {
+        "executionId": "af8e4402-2104-4bab-b2ec-a7833038b346",
+        "chatSessionId": "sess_0841ab53-2a15-435d-9d71-4070aafce5bb",
+        "timestamp": 1796321257054
+      },
+      {
+        "executionId": "af8e4402-2104-4bab-b2ec-a7833038b346",
+        "chatSessionId": "sess_0841ab53-2a15-435d-9d71-4070aafce5bb",
+        "timestamp": 1796321279846
+      }
+    ],
+    "4. Checkpoint - Build, test, lint and browser check": [
+      {
+        "executionId": "af8e4402-2104-4bab-b2ec-a7833038b346",
+        "chatSessionId": "sess_0841ab53-2a15-435d-9d71-4070aafce5bb",
+        "timestamp": 1796321041976
+      },
+      {
+        "executionId": "af8e4402-2104-4bab-b2ec-a7833038b346",
+        "chatSessionId": "sess_0841ab53-2a15-435d-9d71-4070aafce5bb",
+        "timestamp": 1796321282367
+      },
+      {
+        "executionId": "af8e4402-2104-4bab-b2ec-a7833038b346",
+        "chatSessionId": "sess_0841ab53-2a15-435d-9d71-4070aafce5bb",
+        "timestamp": 1796321305855
+      }
+    ],
+    "3. Fix for non-component Placement resizing below its content": [
+      {
+        "executionId": "af8e4402-2104-4bab-b2ec-a7833038b346",
+        "chatSessionId": "sess_0841ab53-2a15-435d-9d71-4070aafce5bb",
+        "timestamp": 1796321279890
+      }
+    ]
+  }
+}

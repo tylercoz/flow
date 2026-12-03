@@ -42,6 +42,7 @@ classDiagram
         wouldCreateCycle(target, resourceId)
         createPlacedResource(diagram, spec, position)
         setPorts(resourceId, field, ports)
+        setConfigEntries(resourceId, entries)
         setResourceType(id, typeId)
         resourceImpact(id)
         removeResource(id)
@@ -175,6 +176,7 @@ classDiagram
         SIDE_PORTS
         handleIds(kind, ports, role)  %% a component's ids come from the given ports
         kindInvariantError(kind, typeId, hasDefinition)
+        hasFormat(kind)
         isResourceKind(v)
     }
     class LinkRules {
@@ -187,17 +189,19 @@ classDiagram
         name
         typeId: DataType id or null
         remote: web link, non-null only for repository
-        format: free text, non-null only for artifact
+        format: free text, non-null only for artifact or configuration
+        entries: ConfigEntry list (key, value, typeId, note), non-null only for configuration
         definition: ComponentDefinition, non-null only for component
         setName(name)
         setType(typeId)
         setRemote(remote)
         setFormat(format)
+        setEntries(entries)
         handleIds(role)
     }
     class ResourceKind {
         <<type>>
-        database, repository, artifact, user, input-object, component or text
+        database, repository, artifact, user, input-object, component, text or configuration
     }
     class ResourceRegistry {
         all
@@ -341,7 +345,7 @@ classDiagram
     Diagram --> DomainError : REFERENCE_CYCLE
     Navigator --> DomainError : NOT_A_COMPONENT
     ResourceRegistry *-- Resource
-    Resource ..> DataType : typed kinds refer by id
+    Resource ..> DataType : typed kinds, and each configuration entry, refer by id
     Resource --> DomainError : INVALID_RESOURCE
     Workspace *-- Catalog : one each for types, exceptions, environment variables
     Catalog o-- DataType

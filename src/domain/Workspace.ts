@@ -1,6 +1,7 @@
 import { Catalog } from './Catalog'
 import { ChangeSignal } from './ChangeSignal'
 import { ComponentDefinition } from './ComponentDefinition'
+import type { ConfigEntry, NewConfigEntry } from './ConfigEntry'
 import type { DataType } from './DataType'
 import { Diagram, type DiagramContext } from './Diagram'
 import { reaches, type DiagramGraph } from './DiagramGraph'
@@ -224,7 +225,8 @@ export class Workspace implements ObservableStore {
   }
   private isTypeInUse(id: string): boolean {
     const uses = ({ inputs, outputs }: ComponentDefinition) => [...inputs, ...outputs].some((p) => p.typeId === id)
-    return this._resources.all.some((r) => r.typeId === id) || this.definitions().some(uses)
+    const usedByEntry = (r: Resource) => !!r.entries?.some((e) => e.typeId === id)
+    return this._resources.all.some((r) => r.typeId === id || usedByEntry(r)) || this.definitions().some(uses)
   }
 
   get resources(): ResourceRegistry {
@@ -247,6 +249,14 @@ export class Workspace implements ObservableStore {
     this._resources.add(resource)
     // A new Resource's Diagram is unreachable, so this cannot throw REFERENCE_CYCLE.
     return diagram.addPlacement(resource.id, position)
+  }
+  // Replaces the whole list, like setPorts. Entry ids are kept so the Inspector rows keep their identity while typing.
+  setConfigEntries(resourceId: string, entries: readonly NewConfigEntry[]): void {
+    const resource = this._resources.get(resourceId)
+    if (!resource) throw new DomainError('MISSING_RESOURCE', 'The resource no longer exists.')
+    entries.forEach((e) => e.typeId !== null && this.requireType(e.typeId))
+    const next: ConfigEntry[] = entries.map((e) => ({ ...e, id: e.id ?? this.ctx.ids.next() }))
+    resource.setEntries(next)
   }
   // Prunes Links on removed ports in every Diagram holding a Placement of the Resource; one notification via the definition.
   setPorts(resourceId: string, field: 'inputs' | 'outputs', ports: readonly NewPort[]): void {

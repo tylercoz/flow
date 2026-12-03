@@ -55,6 +55,14 @@ const ICONS: Record<ResourceKind | ShapeKind, ReactElement> = {
       <path d="M5 6V4h14v2M12 4v16M9 20h6" />
     </svg>
   ),
+  // Sliders: two tracks with a knob each.
+  configuration: (
+    <svg {...SVG_PROPS}>
+      <path d="M4 8h16M4 16h16" />
+      <circle cx="9" cy="8" r="2" />
+      <circle cx="15" cy="16" r="2" />
+    </svg>
+  ),
   box: (
     <svg {...SVG_PROPS}>
       <path d="M4 6h16v12H4z" />
