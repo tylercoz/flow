@@ -466,3 +466,52 @@ describe('Workspace configurations', () => {
     expect(outer.configurationIds).toEqual([])
   })
 })
+
+describe('Workspace configuration ports', () => {
+  const setup = () => {
+    const ctx = setupComponents()
+    const placement = ctx.workspace.createPlacedResource(ctx.workspace.root, { kind: 'configuration', name: 'env' }, { x: 0, y: 0 })
+    ctx.workspace.setConfigEntries(placement.resourceId, [
+      { key: 'A', value: '', typeId: null, note: '' },
+      { key: 'B', value: '', typeId: null, note: '' },
+    ])
+    const config = ctx.workspace.resources.get(placement.resourceId)!
+    return { ...ctx, config, entryIds: config.entries!.map((e) => e.id), placement }
+  }
+  const nodeOf = (c: { portPlacements: readonly { id: string; portId: string }[] }, portId: string) => c.portPlacements.find((n) => n.portId === portId)
+  it('gives each entry of a listed configuration a port node that only starts Links', () => {
+    const { outer, config, entryIds } = setup()
+    outer.setConfigurations([config.id])
+    entryIds.forEach((id) => expect(outer.portRole(nodeOf(outer, id)!.id)).toBe('configuration'))
+  })
+  it('adds and removes port nodes as entries change, in one undo step', () => {
+    const { workspace, outer, config, entryIds } = setup()
+    outer.setConfigurations([config.id])
+    const history = new History(workspace, { reconcile: () => {} })
+    history.start()
+    workspace.setConfigEntries(config.id, [{ id: entryIds[0], key: 'A', value: '', typeId: null, note: '' }, { key: 'C', value: '', typeId: null, note: '' }])
+    const live = workspace.componentResources().find((r) => r.definition!.configurationIds.length > 0)!.definition!
+    expect(nodeOf(live, entryIds[1])).toBeUndefined()
+    expect(live.configurationEntries().map((e) => e.key)).toEqual(['A', 'C'])
+    expect(live.portPlacements.filter((n) => live.portRole(n.id) === 'configuration')).toHaveLength(2)
+    history.undo()
+    expect(history.canUndo).toBe(false)
+  })
+  it('removes the port nodes when the configuration is unlisted or deleted', () => {
+    const { workspace, outer, other, config, entryIds, placement } = setup()
+    ;[outer, other].forEach((c) => c.setConfigurations([config.id]))
+    outer.setConfigurations([])
+    expect(nodeOf(outer, entryIds[0])).toBeUndefined()
+    workspace.root.removePlacement(placement.id)
+    expect(other.portPlacements.filter((n) => entryIds.includes(n.portId))).toEqual([])
+  })
+  it('adds the missing nodes when loading a save from before entries were ports', () => {
+    const { workspace, outer, config } = setup()
+    outer.setConfigurations([config.id])
+    const snapshot = workspace.toSnapshot()
+    snapshot.resources.forEach((r) => r.component && (r.component.portNodes = []))
+    const loaded = Workspace.restore(snapshot, { next: () => crypto.randomUUID() })
+    const definition = loaded.componentResources().map((r) => r.definition!).find((d) => d.configurationIds.length > 0)!
+    expect(definition.portPlacements).toHaveLength(2)
+  })
+})

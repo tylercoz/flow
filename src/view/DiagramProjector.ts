@@ -27,16 +27,20 @@ export function toNodes(diagram: Diagram, owner: ComponentDefinition | null = nu
 const OUTPUT_COLUMN_X = 480
 const PORT_ROW_HEIGHT = 72
 function toPortNodes(owner: ComponentDefinition): Node[] {
+  const entries = owner.configurationEntries()
   return owner.portPlacements.map((n) => {
     const role = owner.portRole(n.id)
-    // Environment then local variables stack under the inputs, so no default slot overlaps.
+    // Environment variables, configuration entries then local variables stack under the inputs, so no default slot overlaps.
     const envRows = owner.inputs.length
+    const configRows = envRows + owner.environmentVariableIds.length
     const row =
       role === 'environment'
         ? envRows + owner.environmentVariableIds.indexOf(n.portId)
-        : role === 'local'
-          ? envRows + owner.environmentVariableIds.length + owner.localVariables.findIndex((v) => v.id === n.portId)
-          : (role === 'input' ? owner.inputs : owner.outputs).findIndex((p) => p.id === n.portId)
+        : role === 'configuration'
+          ? configRows + entries.findIndex((e) => e.id === n.portId)
+          : role === 'local'
+            ? configRows + entries.length + owner.localVariables.findIndex((v) => v.id === n.portId)
+            : (role === 'input' ? owner.inputs : owner.outputs).findIndex((p) => p.id === n.portId)
     return {
       // The node id is the Link end, so Links and React Flow events map straight back to the domain.
       id: n.id,

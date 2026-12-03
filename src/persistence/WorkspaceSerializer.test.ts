@@ -173,6 +173,16 @@ describe('WorkspaceSerializer', () => {
     const loaded = serializer.deserialize(raw)
     expect(loaded.resources[0].component?.configurationIds).toEqual([])
   })
+  it('keeps port nodes for the entries of a listed configuration, and accepts a save that lacks them', () => {
+    const config = { ...configResource('cfg'), entries: [{ id: 'e1', key: 'A', value: '', typeId: null, note: '' }] }
+    const withNode = valid(diagram('r'), [componentResource('a', { configurationIds: ['cfg'], portNodes: [{ id: 'n1', portId: 'e1', position: null }] }), config])
+    expect(serializer.deserialize(withNode)).toEqual(withNode)
+    expect(() => serializer.deserialize(valid(diagram('r'), [componentResource('a', { configurationIds: ['cfg'] }), config]))).not.toThrow()
+  })
+  it('rejects a port node for an entry of a configuration the component does not list', () => {
+    const config = { ...configResource('cfg'), entries: [{ id: 'e1', key: 'A', value: '', typeId: null, note: '' }] }
+    expect(() => serializer.deserialize(valid(diagram('r'), [componentResource('a', { portNodes: [{ id: 'n1', portId: 'e1', position: null }] }), config]))).toThrow(PersistenceError)
+  })
   it('rejects a component Resource that names a missing configuration', () => {
     expect(() => serializer.deserialize(valid(diagram('r'), [componentResource('a', { configurationIds: ['ghost'] })]))).toThrow(PersistenceError)
   })

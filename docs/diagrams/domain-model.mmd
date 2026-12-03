@@ -134,7 +134,7 @@ classDiagram
         portPlacements: list of PortPlacement, every port, environment variable and local variable has at least one
         portPlacement(id)
         portOf(nodeId) the Port a node shows
-        portRole(nodeId) input, output, environment, local or undefined
+        portRole(nodeId) input, output, environment, configuration, local or undefined
         setPortPlacementPosition(id, p)
         addPortPlacements(items)  %% one change; refuses an unknown port
         removePortPlacements(ids)  %% one change, drops their Links; refuses to leave a port with no node
@@ -149,7 +149,9 @@ classDiagram
         setEnvironmentVariables(ids)  %% each variable gets a port node that only starts Links
         dropEnvironmentVariable(id)
         configurationIds: ids of configuration Resources
-        setConfigurations(ids)
+        configurationEntries() entries of every listed configuration, read live
+        setConfigurations(ids)  %% each entry gets a port node that only starts Links
+        syncConfigurationPorts()  %% after a listed configuration's entries change
         dropConfiguration(id)  %% called when that Resource is removed
         localVariables: list of LocalVariable, owned by this component
         setLocalVariables(variables)  %% replaces the list; each gets a port node that only starts Links

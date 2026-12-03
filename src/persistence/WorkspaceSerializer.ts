@@ -35,7 +35,8 @@ export class WorkspaceSerializer {
     )
     const typeIds = new Set(types.map((t) => t.id))
     // First pass: Diagrams may place Resources defined later in the list, so their link ends come before any Diagram.
-    const headers = asArray(obj.resources, 'resources').map((r, i) => parseHeader(r, `resources[${i}]`, typeIds))
+    const entryIds = configurationEntryIds(obj.resources)
+    const headers = asArray(obj.resources, 'resources').map((r, i) => parseHeader(r, `resources[${i}]`, typeIds, entryIds))
     const resourceEnds = new Map<string, End>()
     for (const h of headers) {
       if (resourceEnds.has(h.id)) throw new PersistenceError(`Duplicate resource id ${h.id}`)
@@ -59,7 +60,7 @@ export class WorkspaceSerializer {
         environmentVariableIds: h.component.environmentVariableIds,
         configurationIds: h.component.configurationIds,
         localVariables: h.component.localVariables,
-        diagram: parseDiagram(h.component.rawDiagram, `resources[${h.id}].diagram`, resourceEnds, portEnds(h.component)),
+        diagram: parseDiagram(h.component.rawDiagram, `resources[${h.id}].diagram`, resourceEnds, portEnds(h.component, entryIds)),
       },
     }))
     // The root belongs to no component, so no port id is a node there.
@@ -196,7 +197,24 @@ type ResourceHeader = Omit<ResourceDto, 'component'> & {
   component: (Omit<ComponentDto, 'diagram'> & { rawDiagram: unknown }) | null
 }
 
-function parseHeader(v: unknown, path: string, typeIds: ReadonlySet<string>): ResourceHeader {
+// Configuration id -> its entry ids, read ahead of the full parse because a component's port nodes can show another Resource's entries.
+// Lenient on purpose: a malformed configuration is reported by its own parse.
+function configurationEntryIds(resources: unknown): Map<string, string[]> {
+  const found = new Map<string, string[]>()
+  if (!Array.isArray(resources)) return found
+  for (const r of resources as unknown[]) {
+    if (typeof r !== 'object' || r === null) continue
+    const { id, kind, entries } = r as Obj
+    if (typeof id !== 'string' || kind !== 'configuration' || !Array.isArray(entries)) continue
+    found.set(id, (entries as unknown[]).flatMap((e) => (typeof e === 'object' && e !== null && typeof (e as Obj).id === 'string' ? [(e as Obj).id as string] : [])))
+  }
+  return found
+}
+// Entry ids of the configurations a component lists.
+function listedEntryIds(configurationIds: readonly string[], entryIds: ReadonlyMap<string, string[]>): string[] {
+  return configurationIds.flatMap((id) => entryIds.get(id) ?? [])
+}
+function parseHeader(v: unknown, path: string, typeIds: ReadonlySet<string>, entryIds: ReadonlyMap<string, string[]>): ResourceHeader {
   const o = asObject(v, path)
   const kind = o.kind
   if (!isResourceKind(kind)) throw malformed(`${path}.kind`)
@@ -219,7 +237,7 @@ function parseHeader(v: unknown, path: string, typeIds: ReadonlySet<string>): Re
     component = {
       inputs: parsePorts(c, 'inputs', `${path}.component`),
       outputs: parsePorts(c, 'outputs', `${path}.component`),
-      portNodes: parsePortNodes(c, `${path}.component`),
+      portNodes: parsePortNodes(c, `${path}.component`, entryIds),
       notes: asString(c.notes, `${path}.component.notes`),
       exceptionIds: asArray(c.exceptionIds, `${path}.component.exceptionIds`).map((e, i) => asString(e, `${path}.component.exceptionIds[${i}]`)),
       environmentVariableIds: parseEnvironmentVariableIds(c, `${path}.component`),
@@ -265,10 +283,13 @@ function parseEnvironmentVariableIds(c: Obj, path: string): string[] {
 }
 // A node for a port the component lacks could never be shown or removed, and a port with no node could never be
 // linked or have one added by copying, so both are rejected at load.
-function parsePortNodes(c: Obj, path: string): PortPlacementDto[] {
+function parsePortNodes(c: Obj, path: string, entryIds: ReadonlyMap<string, string[]>): PortPlacementDto[] {
   // Environment and local variables are ports too, so each needs a node and no node may show one the component lacks.
+  const entries = listedEntryIds(parseConfigurationIds(c, path), entryIds)
   const ports = new Set(
-    [...parsePorts(c, 'inputs', path), ...parsePorts(c, 'outputs', path)].map((p) => p.id).concat(parseEnvironmentVariableIds(c, path), parseLocalVariables(c, path).map((v) => v.id)),
+    [...parsePorts(c, 'inputs', path), ...parsePorts(c, 'outputs', path)]
+      .map((p) => p.id)
+      .concat(parseEnvironmentVariableIds(c, path), parseLocalVariables(c, path).map((v) => v.id), entries),
   )
   const seen = new Set<string>()
   const nodes = asArray(c.portNodes, `${path}.portNodes`).map((v, i): PortPlacementDto => {
@@ -284,17 +305,20 @@ function parsePortNodes(c: Obj, path: string): PortPlacementDto[] {
     return { id, portId, position: { x: asNumber(p.x, `${at}.position.x`), y: asNumber(p.y, `${at}.position.y`) } }
   })
   const shown = new Set(nodes.map((n) => n.portId))
-  for (const id of ports) if (!shown.has(id)) throw new PersistenceError(`Port ${id} has no node`)
+  // A configuration entry may lack a node: saves from before entries were ports have none, and Workspace adds them on load.
+  const optional = new Set(entries)
+  for (const id of ports) if (!shown.has(id) && !optional.has(id)) throw new PersistenceError(`Port ${id} has no node`)
   return nodes
 }
 // Each Port_Node of a component is a node on its child Diagram, with the handles of its port's role.
-function portEnds(c: Pick<ComponentDto, 'inputs' | 'outputs' | 'portNodes' | 'environmentVariableIds' | 'localVariables'>): Map<string, End> {
+function portEnds(c: Pick<ComponentDto, 'inputs' | 'outputs' | 'portNodes' | 'environmentVariableIds' | 'configurationIds' | 'localVariables'>, entryIds: ReadonlyMap<string, string[]>): Map<string, End> {
   const inputs = new Set(c.inputs.map((p) => p.id))
   const variables = new Set(c.environmentVariableIds)
   const locals = new Set(c.localVariables.map((v) => v.id))
+  const entries = new Set(listedEntryIds(c.configurationIds ?? [], entryIds))
   const end = (role: PortRole): End => ({ source: portNodeHandleIds(role, 'source'), target: portNodeHandleIds(role, 'target') })
   const roleOf = (portId: string): PortRole =>
-    inputs.has(portId) ? 'input' : variables.has(portId) ? 'environment' : locals.has(portId) ? 'local' : 'output'
+    inputs.has(portId) ? 'input' : variables.has(portId) ? 'environment' : locals.has(portId) ? 'local' : entries.has(portId) ? 'configuration' : 'output'
   return new Map(c.portNodes.map((n) => [n.id, end(roleOf(n.portId))] as const))
 }
 function parseShape(v: unknown, path: string): ShapeDto {

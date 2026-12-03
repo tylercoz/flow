@@ -12,11 +12,14 @@ export function PortNode({ id }: NodeProps) {
   const owner = navigator.currentComponent
   const role = owner?.portRole(id)
   const port = owner?.portOf(id)
-  // A variable has no Port or type: an environment variable's name lives in the workspace catalog, a local one's on the component.
+  // A variable has no Port: an environment variable's name lives in the workspace catalog, a local one's on the component, and a configuration entry's key and type on its configuration.
   const catalog = role === 'environment' ? workspace.environmentVariables : role === 'local' ? (owner?.localVariables ?? []) : []
-  const variable = catalog.find((v) => v.id === owner?.portPlacement(id)?.portId)
+  const portId = owner?.portPlacement(id)?.portId
+  const entry = role === 'configuration' ? owner?.configurationEntries().find((e) => e.id === portId) : undefined
+  const variable = entry ? { name: entry.key } : catalog.find((v) => v.id === portId)
   if (!role || !(port || variable)) return null
-  const typeName = port?.typeId ? workspace.types.find((t) => t.id === port.typeId)?.name : undefined
+  const typeId = port?.typeId ?? entry?.typeId
+  const typeName = typeId ? workspace.types.find((t) => t.id === typeId)?.name : undefined
   return (
     <div className={`placement-node port-node ${role}-port-node`}>
       <div className="placement-text">

@@ -82,7 +82,7 @@ describe('Resource', () => {
     expect(config.entries).toEqual([])
     config.setEntries([{ id: 'e1', key: 'PORT', value: '80', typeId: null, note: 'http' }])
     expect(config.entries).toEqual([{ id: 'e1', key: 'PORT', value: '80', typeId: null, note: 'http' }])
-    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange).not.toHaveBeenCalled()
     const db = new Resource('d', 'database', 'D', null, null, onChange)
     expect(db.entries).toBeNull()
     expect(() => db.setEntries([])).toThrow(DomainError)

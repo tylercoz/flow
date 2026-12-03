@@ -1,4 +1,5 @@
-import type { Diagram } from './Diagram'
+import type { ConfigEntry } from './ConfigEntry'
+import type { Diagram, ResourceLookup } from './Diagram'
 import { EditLock } from './EditLock'
 import { DomainError } from './DomainError'
 import type { IdGenerator } from './IdGenerator'
@@ -30,8 +31,18 @@ export class ComponentDefinition {
   private readonly onChange: () => void
 
   private readonly lock: EditLock
-  constructor(diagram: Diagram, onChange: () => void, ids: IdGenerator, initial: Partial<Omit<ComponentDto, 'diagram'>> = {}, lock: EditLock = new EditLock()) {
+  // Read live, so an entry edited on a configuration Resource is seen here without copying.
+  private readonly resources: ResourceLookup
+  constructor(
+    diagram: Diagram,
+    onChange: () => void,
+    ids: IdGenerator,
+    initial: Partial<Omit<ComponentDto, 'diagram'>> = {},
+    lock: EditLock = new EditLock(),
+    resources: ResourceLookup = { get: () => undefined },
+  ) {
     this.lock = lock
+    this.resources = resources
     this.diagram = diagram
     this.ids = ids
     this._inputs = copyPorts(initial.inputs ?? [])
@@ -75,7 +86,11 @@ export class ComponentDefinition {
     this.diagram.dropLinksOfNodes(gone)
   }
   private livePortIds(): Set<string> {
-    return new Set([...this._inputs, ...this._outputs].map((p) => p.id).concat(this._environmentVariableIds, this._localVariables.map((v) => v.id)))
+    return new Set(
+      [...this._inputs, ...this._outputs]
+        .map((p) => p.id)
+        .concat(this._environmentVariableIds, this._localVariables.map((v) => v.id), this.configurationEntries().map((e) => e.id)),
+    )
   }
 
   get portPlacements(): readonly PortPlacement[] {
@@ -97,7 +112,8 @@ export class ComponentDefinition {
     if (this._inputs.some((p) => p.id === portId)) return 'input'
     if (this._outputs.some((p) => p.id === portId)) return 'output'
     if (this._environmentVariableIds.includes(portId ?? '')) return 'environment'
-    return this._localVariables.some((v) => v.id === portId) ? 'local' : undefined
+    if (this._localVariables.some((v) => v.id === portId)) return 'local'
+    return this.configurationEntries().some((e) => e.id === portId) ? 'configuration' : undefined
   }
 
   setPortPlacementPosition(id: string, p: Position): void {
@@ -166,14 +182,24 @@ export class ComponentDefinition {
   get configurationIds(): readonly string[] {
     return this._configurationIds
   }
+  // Every entry of every listed configuration, in listing order; each is a port node that only starts Links.
+  configurationEntries(): ConfigEntry[] {
+    return this._configurationIds.flatMap((id) => this.resources.get(id)?.entries ?? [])
+  }
   setConfigurations(ids: readonly string[]): void {
     this.lock.assertEditable()
     this._configurationIds = [...new Set(ids)]
+    this.syncPortPlacements()
     this.onChange()
   }
   // Does not notify, for the same reason as dropException.
   dropConfiguration(id: string): void {
     this._configurationIds = this._configurationIds.filter((c) => c !== id)
+    this.syncPortPlacements()
+  }
+  // For when a listed configuration's entries change. Does not notify: Workspace.setConfigEntries notifies once.
+  syncConfigurationPorts(): void {
+    this.syncPortPlacements()
   }
   get localVariables(): readonly LocalVariable[] {
     return this._localVariables

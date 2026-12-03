@@ -260,7 +260,7 @@ export class Workspace implements ObservableStore {
     }
     const definition =
       spec.kind === 'component'
-        ? new ComponentDefinition(new Diagram(this.ctx.ids.next(), this.ctx), this.ctx.onChange, this.ctx.ids, {}, this.lock)
+        ? new ComponentDefinition(new Diagram(this.ctx.ids.next(), this.ctx), this.ctx.onChange, this.ctx.ids, {}, this.lock, this._resources)
         : null
     const resource = new Resource(this.ctx.ids.next(), spec.kind, spec.name, typeId, definition, this.ctx.onChange, null, null, [], this.lock)
     this._resources.add(resource)
@@ -275,6 +275,9 @@ export class Workspace implements ObservableStore {
     entries.forEach((e) => e.typeId !== null && this.requireType(e.typeId))
     const next: ConfigEntry[] = entries.map((e) => ({ ...e, id: e.id ?? this.ctx.ids.next() }))
     resource.setEntries(next)
+    // One notification, so History records a single undo step.
+    this.definitions().filter((c) => c.configurationIds.includes(resourceId)).forEach((c) => c.syncConfigurationPorts())
+    this.signal.notify()
   }
   // Prunes Links on removed ports in every Diagram holding a Placement of the Resource; one notification via the definition.
   setPorts(resourceId: string, field: 'inputs' | 'outputs', ports: readonly NewPort[]): void {
@@ -364,6 +367,8 @@ export class Workspace implements ObservableStore {
   private loadResources(dtos: readonly ResourceDto[], viewports?: ReadonlyMap<string, Viewport>): void {
     this._resources.all.slice().forEach((r) => this._resources.remove(r.id))
     dtos.forEach((r) => this._resources.add(buildResource(r, this.ctx, viewports)))
+    // A save from before configuration entries were ports has no nodes for them, so give each one now.
+    this.definitions().forEach((c) => c.syncConfigurationPorts())
   }
 
   get exceptions(): readonly ExceptionType[] {

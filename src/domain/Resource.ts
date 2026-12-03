@@ -86,13 +86,13 @@ export class Resource {
     this.onChange()
   }
   // Workspace.setConfigEntries assigns ids and checks type ids; this class only guards the kind.
+  // Does not notify, because the components listing this configuration must update their port nodes in the same step.
   setEntries(entries: readonly ConfigEntry[]): void {
     this.lock.assertEditable()
     if (this._entries === null) {
       throw new DomainError('INVALID_RESOURCE', `A ${this.kind} resource cannot have entries.`)
     }
     this._entries = entries.map((e) => ({ ...e }))
-    this.onChange()
   }
   // Workspace.setResourceType checks the id against the catalog; this class only guards the kind.
   setType(typeId: string): void {
