@@ -7,7 +7,7 @@ flowchart TD
         Breadcrumb
         LevelControls
         DiagramTabs["DiagramTabs: switch, add, rename, delete a diagram"]
-        ProjectControls["ProjectControls: New, Open, Save, title, Ctrl+S, unsaved-changes warning"]
+        ProjectControls["ProjectControls: title menu with New, Open, Save, Ctrl+S, unsaved-changes warning"]
         ProjectDialog["ProjectDialog: name, description, dates"]
         CanvasView
         PlacementFinder["PlacementFinder: find bar, steps through a Resource's Placements across Levels"]
@@ -19,6 +19,8 @@ flowchart TD
         TypesDialog
         ExceptionsDialog
         EnvironmentVariablesDialog
+        DropdownMenu["DropdownMenu: button with a popup list of actions"]
+        ConfigEntriesDialog["ConfigEntriesDialog: edits a configuration's entries"]
         CatalogDialog["CatalogDialog: shared list dialog"]
         IdListEditor["IdListEditor: chosen ids plus add select"]
         idListEdit["idListEdit: availableEntries"]
@@ -111,14 +113,19 @@ flowchart TD
     Sidebar -->|Resources tab| ResourcesPanel
     ResourcesPanel -->|"resources.all; double-click renames via setName"| Workspace
     App --> ConfirmDialog
-    App -->|Types button in header| TypesDialog
-    App -->|Exceptions button in header| ExceptionsDialog
-    App -->|Environment variables button in header| EnvironmentVariablesDialog
+    App -->|Catalogs menu in header| DropdownMenu
+    ProjectControls -->|"title menu: New, Open, Save, Project details"| DropdownMenu
+    App -->|Types item| TypesDialog
+    App -->|Exceptions item| ExceptionsDialog
+    App -->|Environment Variables item| EnvironmentVariablesDialog
     App --> NotificationBar
     App -->|Undo and Redo buttons in header| HistoryControls
     HistoryControls -->|"undo, redo; useStore"| History
     HistoryControls -->|classifies key events| shortcutAction
     Inspector --> FocusGroup
+    Inspector -->|"Edit button, configuration"| ConfigEntriesDialog
+    ConfigEntriesDialog --> FocusGroup
+    ConfigEntriesDialog -->|setConfigEntries| Workspace
     TypesDialog --> CatalogDialog
     ExceptionsDialog --> CatalogDialog
     EnvironmentVariablesDialog --> CatalogDialog

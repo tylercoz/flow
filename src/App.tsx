@@ -11,6 +11,7 @@ import { HistoryControls } from './view/HistoryControls'
 import { PlacementFinder } from './view/PlacementFinder'
 import { Sidebar } from './view/Sidebar'
 import { locatePlacements } from './domain/PlacementLocator'
+import { DropdownMenu } from './view/DropdownMenu'
 import { EnvironmentVariablesDialog } from './view/EnvironmentVariablesDialog'
 import { ExceptionsDialog } from './view/ExceptionsDialog'
 import { TypesDialog } from './view/TypesDialog'
@@ -94,15 +95,15 @@ function Layout() {
         <ProjectControls />
         <LevelControls />
         <HistoryControls />
-        <button type="button" onClick={() => setTypesOpen(true)}>
-          Types
-        </button>
-        <button type="button" onClick={() => setExceptionsOpen(true)}>
-          Exceptions
-        </button>
-        <button type="button" onClick={() => setEnvironmentVariablesOpen(true)}>
-          Environment variables
-        </button>
+        <DropdownMenu
+          label="Catalogs"
+          align="right"
+          items={[
+            { label: 'Types', onSelect: () => setTypesOpen(true) },
+            { label: 'Exceptions', onSelect: () => setExceptionsOpen(true) },
+            { label: 'Environment Variables', onSelect: () => setEnvironmentVariablesOpen(true) },
+          ]}
+        />
       </header>
       <DiagramTabs />
       <NotificationBar />

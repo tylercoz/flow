@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useApp } from './AppProvider'
+import { DropdownMenu } from './DropdownMenu'
 import { ProjectDialog } from './ProjectDialog'
 import { useStore } from './useStore'
 
@@ -42,19 +43,15 @@ export function ProjectControls() {
 
   return (
     <div className="project-controls">
-      <button type="button" onClick={() => setDialogOpen(true)} title="Project name, description and dates">
-        {dirty ? '• ' : ''}
-        {workspace.project.name || 'Untitled project'}
-      </button>
-      <button type="button" onClick={() => confirmDiscard() && projectFiles.newProject()}>
-        New
-      </button>
-      <button type="button" onClick={() => confirmDiscard() && void projectFiles.open()}>
-        Open
-      </button>
-      <button type="button" title={`Save (${isMac ? '⌘' : 'Ctrl+'}S)`} onClick={() => projectFiles.save()}>
-        Save
-      </button>
+      <DropdownMenu
+        label={`${dirty ? '• ' : ''}${workspace.project.name || 'Untitled project'}`}
+        items={[
+          { label: 'New', onSelect: () => confirmDiscard() && projectFiles.newProject() },
+          { label: 'Open', onSelect: () => confirmDiscard() && void projectFiles.open() },
+          { label: 'Save', title: `Save (${isMac ? '⌘' : 'Ctrl+'}S)`, onSelect: () => projectFiles.save() },
+          { label: 'Project details', title: 'Project name, description and dates', onSelect: () => setDialogOpen(true) },
+        ]}
+      />
       {dialogOpen && <ProjectDialog onClose={() => setDialogOpen(false)} />}
     </div>
   )
