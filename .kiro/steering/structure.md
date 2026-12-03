@@ -25,3 +25,4 @@
 - Prefer the standard library; add a dependency only when it clearly earns its place.
 - Handle errors explicitly; never swallow exceptions silently.
 - Update the diagrams in `docs/diagrams/` when structure changes.
+- Respect old saved data and project files. A change to the snapshot shape must still load older saves: a missing field loads as empty (`[]`, `{}`, `null`, or the type's empty value), and a renamed or restructured field gets a migration. Reject only data that is corrupt, not data that is old. Add a test that loads an older-shape snapshot.

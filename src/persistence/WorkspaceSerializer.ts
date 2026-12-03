@@ -268,7 +268,7 @@ function parseEntry(v: unknown, path: string, typeIds: ReadonlySet<string>): Con
   const o = asObject(v, path)
   const typeId = o.typeId === null ? null : asString(o.typeId, `${path}.typeId`)
   if (typeId !== null && !typeIds.has(typeId)) throw new PersistenceError(`Entry uses unknown type ${typeId}`)
-  return { id: asString(o.id, `${path}.id`), key: asString(o.key, `${path}.key`), value: asString(o.value, `${path}.value`), typeId, note: asString(o.note, `${path}.note`) }
+  return { id: asString(o.id, `${path}.id`), key: asString(o.key, `${path}.key`), typeId, note: asString(o.note, `${path}.note`) }
 }
 function parseLocalVariables(c: Obj, path: string): LocalVariable[] {
   return asArray(c.localVariables, `${path}.localVariables`).map((v, i) => parseType(v, `${path}.localVariables[${i}]`))

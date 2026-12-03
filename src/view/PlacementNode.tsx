@@ -101,7 +101,6 @@ function ResourceBody({ id, resource, box, style }: ResourceBodyProps) {
             {resource.entries.slice(0, CONFIG_PREVIEW_LIMIT).map((e) => (
               <li key={e.id} title={e.note || undefined}>
                 <span className="entry-key">{e.key}</span>
-                {e.value && <span className="entry-value">{e.value}</span>}
               </li>
             ))}
             {resource.entries.length > CONFIG_PREVIEW_LIMIT && <li className="entry-more">+{resource.entries.length - CONFIG_PREVIEW_LIMIT} more</li>}

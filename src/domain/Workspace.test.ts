@@ -42,11 +42,11 @@ describe('Workspace.restore', () => {
     const workspace = Workspace.empty({ next: () => crypto.randomUUID() })
     const type = workspace.addType('string')
     const { resourceId } = workspace.createPlacedResource(workspace.root, { kind: 'configuration', name: 'App' }, { x: 0, y: 0 })
-    workspace.setConfigEntries(resourceId, [{ key: 'HOST', value: 'x', typeId: type.id, note: '' }])
+    workspace.setConfigEntries(resourceId, [{ key: 'HOST', typeId: type.id, note: '' }])
     const [entry] = workspace.resources.get(resourceId)!.entries!
     expect(entry.id).toBeTruthy()
     expect(() => workspace.removeType(type.id)).toThrow(expect.objectContaining({ code: 'TYPE_IN_USE' }))
-    expect(() => workspace.setConfigEntries(resourceId, [{ key: 'A', value: '', typeId: 'nope', note: '' }])).toThrow(expect.objectContaining({ code: 'UNKNOWN_TYPE' }))
+    expect(() => workspace.setConfigEntries(resourceId, [{ key: 'A', typeId: 'nope', note: '' }])).toThrow(expect.objectContaining({ code: 'UNKNOWN_TYPE' }))
     expect(Workspace.restore(workspace.toSnapshot(), { next: () => crypto.randomUUID() }).resources.get(resourceId)!.entries).toEqual([entry])
   })
   it('keeps stored ids and names', () => {
@@ -475,8 +475,8 @@ describe('Workspace configuration ports', () => {
     const ctx = setupComponents()
     const placement = ctx.workspace.createPlacedResource(ctx.workspace.root, { kind: 'configuration', name: 'env' }, { x: 0, y: 0 })
     ctx.workspace.setConfigEntries(placement.resourceId, [
-      { key: 'A', value: '', typeId: null, note: '' },
-      { key: 'B', value: '', typeId: null, note: '' },
+      { key: 'A', typeId: null, note: '' },
+      { key: 'B', typeId: null, note: '' },
     ])
     const config = ctx.workspace.resources.get(placement.resourceId)!
     return { ...ctx, config, entryIds: config.entries!.map((e) => e.id), placement }
@@ -495,7 +495,7 @@ describe('Workspace configuration ports', () => {
     showAllPorts(outer)
     const history = new History(workspace, { reconcile: () => {} })
     history.start()
-    workspace.setConfigEntries(config.id, [{ id: entryIds[0], key: 'A', value: '', typeId: null, note: '' }, { key: 'C', value: '', typeId: null, note: '' }])
+    workspace.setConfigEntries(config.id, [{ id: entryIds[0], key: 'A', typeId: null, note: '' }, { key: 'C', typeId: null, note: '' }])
     const live = workspace.componentResources().find((r) => r.definition!.configurationIds.length > 0)!.definition!
     expect(nodeOf(live, entryIds[1])).toBeUndefined()
     expect(live.configurationEntries().map((e) => e.key)).toEqual(['A', 'C'])

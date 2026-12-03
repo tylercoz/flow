@@ -48,22 +48,22 @@ export function ComponentDefinitionDialog({ resourceId, onClose }: { resourceId:
             </select>
             {field === 'inputs' && (
               <>
-                <label>
+                <label className="port-flag" title="Accepts multiple links">
                   <input type="checkbox" aria-label={`${noun} ${i + 1} accepts multiple`} checked={!!port.multiple} onChange={(e) => update(i, { multiple: e.target.checked || undefined })} />
-                  …
+                  Multiple
                 </label>
-                <label>
+                <label className="port-flag" title="Link is not required">
                   <input type="checkbox" aria-label={`${noun} ${i + 1} optional`} checked={!!port.optional} onChange={(e) => update(i, { optional: e.target.checked || undefined })} />
-                  ?
+                  Optional
                 </label>
               </>
             )}
-            <button type="button" aria-label={`Remove ${noun} ${i + 1}`} onClick={() => set(current.filter((_, j) => j !== i))}>
+            <button type="button" className="remove-row" aria-label={`Remove ${noun} ${i + 1}`} onClick={() => set(current.filter((_, j) => j !== i))}>
               ×
             </button>
           </div>
         ))}
-        <button type="button" onClick={() => set([...current, { name: '', typeId: null }])}>
+        <button type="button" className="add-row" onClick={() => set([...current, { name: '', typeId: null }])}>
           Add {noun}
         </button>
       </>

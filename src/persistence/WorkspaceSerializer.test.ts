@@ -174,13 +174,13 @@ describe('WorkspaceSerializer', () => {
     expect(loaded.resources[0].component?.configurationIds).toEqual([])
   })
   it('keeps port nodes for the entries of a listed configuration, and accepts a save that lacks them', () => {
-    const config = { ...configResource('cfg'), entries: [{ id: 'e1', key: 'A', value: '', typeId: null, note: '' }] }
+    const config = { ...configResource('cfg'), entries: [{ id: 'e1', key: 'A', typeId: null, note: '' }] }
     const withNode = valid(diagram('r'), [componentResource('a', { configurationIds: ['cfg'], portNodes: [{ id: 'n1', portId: 'e1', position: null }] }), config])
     expect(serializer.deserialize(withNode)).toEqual(withNode)
     expect(() => serializer.deserialize(valid(diagram('r'), [componentResource('a', { configurationIds: ['cfg'] }), config]))).not.toThrow()
   })
   it('rejects a port node for an entry of a configuration the component does not list', () => {
-    const config = { ...configResource('cfg'), entries: [{ id: 'e1', key: 'A', value: '', typeId: null, note: '' }] }
+    const config = { ...configResource('cfg'), entries: [{ id: 'e1', key: 'A', typeId: null, note: '' }] }
     expect(() => serializer.deserialize(valid(diagram('r'), [componentResource('a', { portNodes: [{ id: 'n1', portId: 'e1', position: null }] }), config]))).toThrow(PersistenceError)
   })
   it('rejects a component Resource that names a missing configuration', () => {
@@ -373,12 +373,18 @@ describe('WorkspaceSerializer', () => {
       expect(() => serializer.deserialize(bad)).toThrow(PersistenceError)
     })
     it('round-trips configuration entries and rejects entries on another kind or with an unknown type', () => {
-      const entry = { id: 'e1', key: 'PORT', value: '80', typeId: 't1', note: 'http' }
+      const entry = { id: 'e1', key: 'PORT', typeId: 't1', note: 'http' }
       const config = { id: 'r4', kind: 'configuration', name: 'App', typeId: null, format: '.env', entries: [entry], component: null }
       const raw = withResources(diagram('r'), { resources: [config] })
       expect(serializer.deserialize(JSON.parse(JSON.stringify(raw)))).toEqual(raw)
       expect(() => serializer.deserialize(withResources(diagram('r'), { resources: [{ ...resources[0], entries: [entry] }] }))).toThrow(PersistenceError)
       expect(() => serializer.deserialize(withResources(diagram('r'), { resources: [{ ...config, entries: [{ ...entry, typeId: 'nope' }] }] }))).toThrow(PersistenceError)
+    })
+    it('loads an older snapshot whose configuration entries still carry a value, and drops it', () => {
+      const entry = { id: 'e1', key: 'PORT', typeId: null, note: 'http' }
+      const config = { id: 'r4', kind: 'configuration', name: 'App', typeId: null, format: '.env', entries: [entry], component: null }
+      const old = withResources(diagram('r'), { resources: [{ ...config, entries: [{ ...entry, value: '80' }] }] })
+      expect(serializer.deserialize(JSON.parse(JSON.stringify(old)))).toEqual(withResources(diagram('r'), { resources: [config] }))
     })
     it('round-trips resources, placements with a size, and a link between placements', () => {
       const out = componentResource('c', { outputs: [port('o')] })

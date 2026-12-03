@@ -341,33 +341,15 @@ textarea:focus {
   min-width: 0;
 }
 .entry-key {
-  /* Shrinks only after the value is used up, so a short value never cuts its key. */
-  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.entry-value {
-  flex: 0 100 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  opacity: 0.7;
 }
 .entry-more {
   opacity: 0.7;
 }
-.config-entry {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 8px;
-}
-.config-entry .field-row {
-  margin-bottom: 0;
-}
+
 .component-body {
   position: relative;
   display: flex;
@@ -821,6 +803,96 @@ form.dialog-fields button[type='submit'] {
   flex-direction: column;
   gap: 6px;
   min-height: 160px;
+}
+/* Name takes the spare width; the type select keeps a fixed share so rows line up. */
+.dialog-panel .field-row {
+  align-items: center;
+}
+.dialog-panel .field-row > input[type='text'] {
+  flex: 2;
+}
+.dialog-panel .field-row > select {
+  flex: 1;
+}
+/* Toggle chip. The dialog is rendered inside .inspector, whose label rule (uppercase, small, bold, bottom margin) is
+   reset here; the .dialog prefix outranks it. */
+.dialog .port-flag {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  padding: 6px 10px;
+  font-size: inherit;
+  font-weight: normal;
+  letter-spacing: normal;
+  text-transform: none;
+  line-height: 1.2;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.15s, color 0.15s;
+}
+.dialog .port-flag:hover,
+.dialog .port-flag:has(input:checked) {
+  color: var(--text);
+  border-color: var(--accent);
+}
+.dialog .port-flag:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* The chip shows focus itself, so the text-field focus glow on the checkbox is removed. */
+.dialog .port-flag input,
+.dialog .port-flag input:focus {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+  accent-color: var(--accent);
+}
+.remove-row {
+  flex: none;
+  width: 34px;
+  padding: 6px 0;
+  color: var(--muted);
+}
+.remove-row:hover:not(:disabled) {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+/* Outranks `.dialog .field-row`, which zeroes the margin. Top alignment keeps key and value from stretching with a tall note. */
+.dialog .field-row.config-entry {
+  align-items: flex-start;
+  margin-bottom: 6px;
+}
+/* The key is short, so it gets a fixed share and the note takes the spare width. */
+.dialog .config-entry input {
+  flex: 0 1 11em;
+}
+/* The note grows with its text up to the cap, then scrolls. Browsers without field-sizing keep one scrolling line. */
+.config-entry textarea {
+  flex: 1;
+  min-width: 0;
+  field-sizing: content;
+  max-height: 8em;
+  resize: none;
+}
+.add-row {
+  margin-top: 4px;
+  color: var(--muted);
+  background: transparent;
+  border-style: dashed;
+}
+.add-row:hover:not(:disabled) {
+  color: var(--accent);
 }
 .dropdown {
   position: relative;
