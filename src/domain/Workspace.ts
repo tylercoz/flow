@@ -6,6 +6,7 @@ import type { DataType } from './DataType'
 import { Diagram, type DiagramContext } from './Diagram'
 import { reaches, type DiagramGraph } from './DiagramGraph'
 import { DomainError } from './DomainError'
+import { EditLock } from './EditLock'
 import type { EnvironmentVariable } from './EnvironmentVariable'
 import type { ExceptionType } from './ExceptionType'
 import type { IdGenerator } from './IdGenerator'
@@ -33,6 +34,8 @@ export type ResourceImpact = {
 export type TopDiagram = { name: string; readonly diagram: Diagram }
 export class Workspace implements ObservableStore {
   private readonly signal = new ChangeSignal()
+  // Locked while a read-only view is open; every mutator of this Workspace's objects checks it first.
+  readonly lock = new EditLock()
   // One context for every Diagram, so restored and new content share the id source, signal and cycle rule.
   private readonly ctx: DiagramContext
   private readonly _resources = new ResourceRegistry()
@@ -54,6 +57,7 @@ export class Workspace implements ObservableStore {
     this.ctx = {
       ids,
       onChange: () => this.signal.notify(),
+      lock: this.lock,
       resources: this._resources,
       wouldCreateCycle: (target, resourceId) => this.wouldCreateCycle(target, resourceId),
       pruneOrphans: () => this.pruneOrphans(),
@@ -78,10 +82,12 @@ export class Workspace implements ObservableStore {
     return this._project
   }
   setProjectName(name: string): void {
+    this.lock.assertEditable()
     this._project.name = name
     this.signal.notify()
   }
   setProjectDescription(description: string): void {
+    this.lock.assertEditable()
     this._project.description = description
     this.signal.notify()
   }
@@ -90,12 +96,14 @@ export class Workspace implements ObservableStore {
     this._project.updatedAt = at
   }
   addDiagram(name: string): Diagram {
+    this.lock.assertEditable()
     const diagram = new Diagram(this.ctx.ids.next(), this.ctx)
     this._diagrams.push({ name, diagram })
     this.signal.notify()
     return diagram
   }
   renameDiagram(id: string, name: string): void {
+    this.lock.assertEditable()
     this.topDiagram(id).name = name
     this.signal.notify()
   }
@@ -106,6 +114,7 @@ export class Workspace implements ObservableStore {
   }
   // Resources placed nowhere else are deleted with it, as when a component's contents go.
   removeDiagram(id: string): void {
+    this.lock.assertEditable()
     const target = this.topDiagram(id)
     if (this._diagrams.length === 1) throw new DomainError('LAST_DIAGRAM', 'A project needs at least one diagram.')
     this._diagrams = this._diagrams.filter((d) => d !== target)
@@ -137,6 +146,7 @@ export class Workspace implements ObservableStore {
   }
   // Keeps current viewports so undo does not move the canvas; only this class's own capture() output is accepted.
   replaceContent(snapshot: string): void {
+    this.lock.assertEditable()
     const parsed = JSON.parse(snapshot) as WorkspaceSnapshot
     const viewports = new Map<string, Viewport>(this.allDiagrams().map((d) => [d.id, { ...d.viewport }]))
     this.apply(parsed, viewports)
@@ -146,6 +156,7 @@ export class Workspace implements ObservableStore {
   }
   // Replaces everything, including the stored viewports and timestamps; the caller resets History and Navigator.
   load(snapshot: WorkspaceSnapshot): void {
+    this.lock.assertEditable()
     this.apply(snapshot)
     this._project = { ...snapshot.project }
     this.signal.notify()
@@ -170,6 +181,7 @@ export class Workspace implements ObservableStore {
   // Node and Link ids are regenerated so a fragment can be pasted any number of times, in any Diagram.
   // Placements keep their resourceId and port ids: a paste never creates a Resource.
   paste(diagram: Diagram, fragment: Fragment, offset: Position): { placements: Placement[]; shapes: Shape[]; links: Link[] } {
+    this.lock.assertEditable()
     // Checked before any change, so a rejected paste leaves no partial state.
     const resourceIds = new Set(fragment.placements.map((p) => p.resourceId))
     for (const id of resourceIds) {
@@ -180,7 +192,7 @@ export class Workspace implements ObservableStore {
     }
     const fresh = withFreshIds(fragment, this.ctx.ids)
     const shift = (p: Position): Position => ({ x: p.x + offset.x, y: p.y + offset.y })
-    const placements = fresh.placements.map((p) => new Placement(p.id, p.resourceId, shift(p.position), this.ctx.onChange, p.size))
+    const placements = fresh.placements.map((p) => new Placement(p.id, p.resourceId, shift(p.position), this.ctx.onChange, p.size, this.lock))
     const shapes = fresh.shapes.map((s) => buildShape({ ...s, position: shift(s.position) }, this.ctx))
     // Bend points are absolute, so they shift with the nodes or the pasted Link would stay anchored to the old spot.
     const links = fresh.links.map((l) => buildLink({ ...l, waypoints: l.waypoints?.map(shift) }, this.ctx))
@@ -191,6 +203,7 @@ export class Workspace implements ObservableStore {
   // Placements left behind are dropped, since a Link cannot cross Levels. The Resources are kept, not recreated.
   // A rejected move (the component contains itself) changes nothing, because paste validates before mutating.
   moveIntoComponent(from: Diagram, nodeIds: ReadonlySet<string>, componentPlacementId: string, origin: Position): Placement[] {
+    this.lock.assertEditable()
     const inner = from.resourceOf(componentPlacementId)?.definition?.diagram
     if (!inner) throw new DomainError('INVALID_RESOURCE', 'Placements can only be moved into a component.')
     // A component dropped on itself has nowhere to go, so it stays where it is.
@@ -208,13 +221,16 @@ export class Workspace implements ObservableStore {
     return this._types.all
   }
   addType(name: string): DataType {
+    this.lock.assertEditable()
     return this.commit(this._types.add(name))
   }
   renameType(id: string, name: string): void {
+    this.lock.assertEditable()
     this.commit(this._types.rename(id, name))
   }
   // Refuses instead of untyping ports, so a stray click cannot silently discard type information.
   removeType(id: string): void {
+    this.lock.assertEditable()
     if (this.isTypeInUse(id)) throw new DomainError('TYPE_IN_USE', 'This type is used by a port or resource.')
     this.commit(this._types.remove(id))
   }
@@ -234,6 +250,7 @@ export class Workspace implements ObservableStore {
   }
   // Validates before mutating; the Resource and its Placement share one notification, so creation is one undo step.
   createPlacedResource(diagram: Diagram, spec: { kind: ResourceKind; name: string; typeId?: string }, position: Position): Placement {
+    this.lock.assertEditable()
     let typeId: string | null = null
     if (RESOURCE_KINDS[spec.kind].typed) {
       if (this._types.all.length === 0) throw new DomainError('NO_TYPES', 'Add a Data Type first.')
@@ -243,15 +260,16 @@ export class Workspace implements ObservableStore {
     }
     const definition =
       spec.kind === 'component'
-        ? new ComponentDefinition(new Diagram(this.ctx.ids.next(), this.ctx), this.ctx.onChange, this.ctx.ids)
+        ? new ComponentDefinition(new Diagram(this.ctx.ids.next(), this.ctx), this.ctx.onChange, this.ctx.ids, {}, this.lock)
         : null
-    const resource = new Resource(this.ctx.ids.next(), spec.kind, spec.name, typeId, definition, this.ctx.onChange)
+    const resource = new Resource(this.ctx.ids.next(), spec.kind, spec.name, typeId, definition, this.ctx.onChange, null, null, [], this.lock)
     this._resources.add(resource)
     // A new Resource's Diagram is unreachable, so this cannot throw REFERENCE_CYCLE.
     return diagram.addPlacement(resource.id, position)
   }
   // Replaces the whole list, like setPorts. Entry ids are kept so the Inspector rows keep their identity while typing.
   setConfigEntries(resourceId: string, entries: readonly NewConfigEntry[]): void {
+    this.lock.assertEditable()
     const resource = this._resources.get(resourceId)
     if (!resource) throw new DomainError('MISSING_RESOURCE', 'The resource no longer exists.')
     entries.forEach((e) => e.typeId !== null && this.requireType(e.typeId))
@@ -260,6 +278,7 @@ export class Workspace implements ObservableStore {
   }
   // Prunes Links on removed ports in every Diagram holding a Placement of the Resource; one notification via the definition.
   setPorts(resourceId: string, field: 'inputs' | 'outputs', ports: readonly NewPort[]): void {
+    this.lock.assertEditable()
     const resource = this._resources.get(resourceId)
     if (!resource) throw new DomainError('MISSING_RESOURCE', 'The resource no longer exists.')
     if (!resource.definition) throw new DomainError('INVALID_RESOURCE', 'Only a component has ports.')
@@ -295,6 +314,7 @@ export class Workspace implements ObservableStore {
     return this.componentResources().flatMap((r) => (r.definition ? [r.definition] : []))
   }
   setResourceType(id: string, typeId: string): void {
+    this.lock.assertEditable()
     const resource = this._resources.get(id)
     if (!resource) throw new DomainError('MISSING_RESOURCE', 'The resource no longer exists.')
     this.requireType(typeId)
@@ -316,6 +336,7 @@ export class Workspace implements ObservableStore {
   }
   // Cascade Delete in one notification, so History records a single undo step.
   removeResource(id: string): void {
+    this.lock.assertEditable()
     if (!this._resources.get(id)) throw new DomainError('MISSING_RESOURCE', 'The resource no longer exists.')
     this.allDiagrams().forEach((d) => d.dropPlacementsOf(id))
     this._resources.remove(id)
@@ -344,9 +365,11 @@ export class Workspace implements ObservableStore {
     return this._exceptions.all
   }
   addException(name: string): ExceptionType {
+    this.lock.assertEditable()
     return this.commit(this._exceptions.add(name))
   }
   renameException(id: string, name: string): void {
+    this.lock.assertEditable()
     this.commit(this._exceptions.rename(id, name))
   }
   // How many Components can return this exception, so the UI can warn before removal.
@@ -355,6 +378,7 @@ export class Workspace implements ObservableStore {
   }
   // Removes the exception from every component in one notification, so History records a single undo step.
   removeException(id: string): void {
+    this.lock.assertEditable()
     this.definitions().forEach((c) => c.dropException(id))
     this.commit(this._exceptions.remove(id))
   }
@@ -362,9 +386,11 @@ export class Workspace implements ObservableStore {
     return this._environmentVariables.all
   }
   addEnvironmentVariable(name: string): EnvironmentVariable {
+    this.lock.assertEditable()
     return this.commit(this._environmentVariables.add(name))
   }
   renameEnvironmentVariable(id: string, name: string): void {
+    this.lock.assertEditable()
     this.commit(this._environmentVariables.rename(id, name))
   }
   // How many Components rely on this variable, so the UI can warn before removal.
@@ -373,6 +399,7 @@ export class Workspace implements ObservableStore {
   }
   // Removes the variable from every component in one notification, so History records a single undo step.
   removeEnvironmentVariable(id: string): void {
+    this.lock.assertEditable()
     this.definitions().forEach((c) => c.dropEnvironmentVariable(id))
     this.commit(this._environmentVariables.remove(id))
   }

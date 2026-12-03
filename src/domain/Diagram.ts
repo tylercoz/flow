@@ -1,4 +1,5 @@
 import { DomainError } from './DomainError'
+import type { EditLock } from './EditLock'
 import type { IdGenerator } from './IdGenerator'
 import { Link } from './Link'
 import { checkLink } from './LinkRules'
@@ -19,6 +20,7 @@ export type DiagramContext = {
   wouldCreateCycle: (target: Diagram, resourceId: string) => boolean
   // Deletes Resources that no Diagram places any more; called after Placements are removed.
   pruneOrphans: () => void
+  lock: EditLock
 }
 
 // The component whose ports this Diagram shows as nodes.
@@ -79,35 +81,40 @@ export class Diagram {
     this.portOwner = owner
   }
   setViewport(v: Viewport): void {
+    this.ctx.lock.assertEditable()
     this._viewport = { x: v.x, y: v.y, zoom: v.zoom }
     this.ctx.onChange()
   }
 
   addPlacement(resourceId: string, position: Position): Placement {
+    this.ctx.lock.assertEditable()
     if (!this.ctx.resources.get(resourceId)) throw new DomainError('MISSING_RESOURCE', 'The resource no longer exists.')
     if (this.ctx.wouldCreateCycle(this, resourceId)) {
       throw new DomainError('REFERENCE_CYCLE', 'A component cannot contain itself, directly or through other components.')
     }
-    const placement = new Placement(this.ctx.ids.next(), resourceId, position, this.ctx.onChange)
+    const placement = new Placement(this.ctx.ids.next(), resourceId, position, this.ctx.onChange, undefined, this.ctx.lock)
     this._placements.push(placement)
     this.ctx.onChange()
     return placement
   }
 
   addShape(kind: ShapeKind, name: string, position: Position): Shape {
-    const shape = new Shape(this.ctx.ids.next(), kind, name, position, this.ctx.onChange)
+    this.ctx.lock.assertEditable()
+    const shape = new Shape(this.ctx.ids.next(), kind, name, position, this.ctx.onChange, undefined, this.ctx.lock)
     this._shapes.push(shape)
     this.ctx.onChange()
     return shape
   }
   // A Shape belongs to this Diagram alone, so nothing else needs pruning.
   removeShape(id: string): void {
+    this.ctx.lock.assertEditable()
     if (!this.shape(id)) throw new DomainError('NOT_IN_DIAGRAM', 'Shape is not in this diagram.')
     this.dropNode(id)
     this.ctx.onChange()
   }
   // The Placement and its Links go; the Resource goes too when this was its last Placement.
   removePlacement(id: string): void {
+    this.ctx.lock.assertEditable()
     if (!this.placement(id)) throw new DomainError('NOT_IN_DIAGRAM', 'Placement is not in this diagram.')
     this.dropNode(id)
     this.ctx.pruneOrphans()
@@ -137,6 +144,7 @@ export class Diagram {
 
   // One change for the whole batch, so a paste is a single undo step.
   addAll(placements: readonly Placement[], links: readonly Link[], shapes: readonly Shape[] = []): void {
+    this.ctx.lock.assertEditable()
     this._placements.push(...placements)
     this._shapes.push(...shapes)
     this._links.push(...links)
@@ -144,19 +152,21 @@ export class Diagram {
   }
 
   addLink(sourceId: string, targetId: string, sourcePortId: string, targetPortId: string): Link {
+    this.ctx.lock.assertEditable()
     if (sourceId === targetId) throw new DomainError('SELF_LINK', 'A node cannot be linked to itself.')
     const sourceHandles = this.handlesOf(sourceId, 'source')
     const targetHandles = this.handlesOf(targetId, 'target')
     if (!sourceHandles || !targetHandles) throw new DomainError('NOT_IN_DIAGRAM', 'Both nodes must be in the same diagram.')
     const failure = checkLink(sourceHandles, sourcePortId, targetHandles, targetPortId)
     if (failure) throw new DomainError(failure.code, failure.message)
-    const link = new Link(this.ctx.ids.next(), '', this.ctx.onChange, sourceId, targetId, sourcePortId, targetPortId)
+    const link = new Link(this.ctx.ids.next(), '', this.ctx.onChange, sourceId, targetId, sourcePortId, targetPortId, [], this.ctx.lock)
     this._links.push(link)
     this.ctx.onChange()
     return link
   }
 
   removeLink(id: string): void {
+    this.ctx.lock.assertEditable()
     if (!this._links.some((l) => l.id === id)) throw new DomainError('NOT_IN_DIAGRAM', 'Link is not in this diagram.')
     this._links = this._links.filter((l) => l.id !== id)
     this.ctx.onChange()

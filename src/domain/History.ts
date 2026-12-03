@@ -98,15 +98,18 @@ export class History implements ObservableStore {
 
   private step(from: Snapshot[], to: Snapshot[]): void {
     this.endGroup()
-    const target = from.pop()
+    const target = from[from.length - 1]
     if (target === undefined) return
-    this.push(to, this.workspace.capture())
+    const current = this.workspace.capture()
     this.applying = true
     try {
       this.workspace.replaceContent(target)
     } finally {
       this.applying = false
     }
+    // Moved only after the restore succeeded: a refused restore (read-only view) must not lose the step.
+    from.pop()
+    this.push(to, current)
     this.baseline = target
     this.levels.reconcile()
     this.signal.notify()

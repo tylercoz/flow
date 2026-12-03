@@ -1,3 +1,4 @@
+import type { EditLock } from './EditLock'
 import { NodeBounds, type Position, type Size } from './NodeBounds'
 
 // A leaf node that shows one shared Resource in a Diagram. Name and type live on the Resource,
@@ -6,10 +7,10 @@ export class Placement {
   readonly id: string
   readonly resourceId: string
   private readonly bounds: NodeBounds
-  constructor(id: string, resourceId: string, position: Position, onChange: () => void, size?: Size) {
+  constructor(id: string, resourceId: string, position: Position, onChange: () => void, size?: Size, lock?: EditLock) {
     this.id = id
     this.resourceId = resourceId
-    this.bounds = new NodeBounds(position, onChange, size)
+    this.bounds = new NodeBounds(position, onChange, size, lock)
   }
   get position(): Readonly<Position> {
     return this.bounds.position

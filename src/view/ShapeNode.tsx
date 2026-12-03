@@ -10,8 +10,9 @@ const BOX_MIN_SIZE = { width: 120, height: 48 }
 const DIAMOND_MIN_SIZE = { width: 140, height: 80 }
 // A UML-style node that belongs to the open Level only; it has no Resource, ports or data type.
 export function ShapeNode({ id, selected, width, height }: NodeProps) {
-  const { navigator, workspace } = useApp()
+  const { navigator, workspace, views } = useApp()
   useStore(workspace)
+  useStore(views)
   const controller = useRenameController()
   useStore(controller)
   const shape = navigator.current.shape(id)
@@ -26,7 +27,7 @@ export function ShapeNode({ id, selected, width, height }: NodeProps) {
   const onResizeEnd = (_: unknown, { x, y, width, height }: ResizeParams) => shape.setBounds({ x, y }, { width, height })
   return (
     <>
-      <NodeResizer isVisible={selected} minWidth={min.width} minHeight={min.height} onResizeEnd={onResizeEnd} />
+      <NodeResizer isVisible={selected && !views.readOnly} minWidth={min.width} minHeight={min.height} onResizeEnd={onResizeEnd} />
       <div style={floor} className={isDiamond ? 'placement-node diamond-node' : 'placement-node'} onDoubleClick={() => controller.start(id)}>
         {/* The outline is a polygon because a clip-path would also clip the border and the handles. */}
         {isDiamond && (

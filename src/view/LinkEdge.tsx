@@ -13,8 +13,9 @@ const at = (p: Position) => ({ transform: `translate(-50%, -50%) translate(${p.x
 
 // Replaces React Flow's built-in label so the text can turn into an editor in place.
 export function LinkEdge({ id, markerEnd, selected, sourceX, sourceY, targetX, targetY, ...geometry }: EdgeProps) {
-  const { navigator, workspace } = useApp()
+  const { navigator, workspace, views } = useApp()
   useStore(workspace)
+  useStore(views)
   const controller = useRenameController()
   useStore(controller)
   const { screenToFlowPosition } = useReactFlow()
@@ -79,7 +80,7 @@ export function LinkEdge({ id, markerEnd, selected, sourceX, sourceY, targetX, t
           </div>
         </EdgeLabelRenderer>
       )}
-      {link && selected && !editing && (
+      {link && selected && !editing && !views.readOnly && (
         <EdgeLabelRenderer>
           {waypoints.map((p, i) => (
             <div

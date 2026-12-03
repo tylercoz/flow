@@ -1,3 +1,4 @@
+import { EditLock } from './EditLock'
 import { NodeBounds, type Position, type Size } from './NodeBounds'
 export const SHAPE_KINDS = ['box', 'diamond'] as const
 export type ShapeKind = (typeof SHAPE_KINDS)[number]
@@ -11,12 +12,14 @@ export class Shape {
   private _name: string
   private readonly bounds: NodeBounds
   private readonly onChange: () => void
-  constructor(id: string, kind: ShapeKind, name: string, position: Position, onChange: () => void, size?: Size) {
+  private readonly lock: EditLock
+  constructor(id: string, kind: ShapeKind, name: string, position: Position, onChange: () => void, size?: Size, lock: EditLock = new EditLock()) {
     this.id = id
     this.kind = kind
     this._name = name
     this.onChange = onChange
-    this.bounds = new NodeBounds(position, onChange, size)
+    this.lock = lock
+    this.bounds = new NodeBounds(position, onChange, size, lock)
   }
   get name(): string {
     return this._name
@@ -28,6 +31,7 @@ export class Shape {
     return this.bounds.size
   }
   setName(name: string): void {
+    this.lock.assertEditable()
     this._name = name
     this.onChange()
   }

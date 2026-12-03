@@ -3,6 +3,8 @@ import type { Diagram } from '../domain/Diagram'
 import type { Placement } from '../domain/Placement'
 import type { DeleteFlow } from './DeleteFlow'
 import { Shape } from '../domain/Shape'
+import { useApp } from './AppProvider'
+import { useStore } from './useStore'
 import { Inspector } from './Inspector'
 import { ShapeInspector } from './ShapeInspector'
 import { ResourcesPanel } from './ResourcesPanel'
@@ -22,6 +24,8 @@ type Props = {
   onFind: (resourceId: string) => void
 }
 export function Sidebar({ item, diagram, deleteFlow, width, onFind }: Props) {
+  const { views } = useApp()
+  useStore(views)
   const [tab, setTab] = useState<TabId>('details')
   return (
     <aside className="inspector" style={{ width }} aria-label="Sidebar">
@@ -45,9 +49,14 @@ export function Sidebar({ item, diagram, deleteFlow, width, onFind }: Props) {
         {tab === 'resources' ? (
           <ResourcesPanel onFind={onFind} />
         ) : item instanceof Shape ? (
-          <ShapeInspector key={item.id} item={item} diagram={diagram} deleteFlow={deleteFlow} />
+          // A disabled fieldset disables every control inside it, so the Inspector stays readable but cannot edit.
+          <fieldset className="readonly-fieldset" disabled={views.readOnly}>
+            <ShapeInspector key={item.id} item={item} diagram={diagram} deleteFlow={deleteFlow} />
+          </fieldset>
         ) : item ? (
-          <Inspector key={item.id} item={item} diagram={diagram} deleteFlow={deleteFlow} />
+          <fieldset className="readonly-fieldset" disabled={views.readOnly}>
+            <Inspector key={item.id} item={item} diagram={diagram} deleteFlow={deleteFlow} />
+          </fieldset>
         ) : (
           <p className="inspector-empty">Select an item to see its details.</p>
         )}

@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { useApp } from './AppProvider'
 import { FocusGroup } from './FocusGroup'
+import { useStore } from './useStore'
 import { useEscapeKey } from './useEscapeKey'
 
 interface CatalogDialogProps {
@@ -16,6 +18,10 @@ interface CatalogDialogProps {
 }
 
 export function CatalogDialog({ title, noun, entries, usage, onAdd, onRename, onRemove, onClose }: CatalogDialogProps) {
+  const { views } = useApp()
+  useStore(views)
+  // In View Mode the catalog can be read but not changed.
+  const locked = views.readOnly
   // The entry awaiting confirmation, with how many Components lose it.
   const [pending, setPending] = useState<{ id: string; uses: number } | null>(null)
   // Escape backs out of the nested confirmation first, then closes the dialog.
@@ -38,8 +44,8 @@ export function CatalogDialog({ title, noun, entries, usage, onAdd, onRename, on
         <FocusGroup className="dialog-fields">
           {entries.map((entry, i) => (
             <div className="field-row" key={entry.id}>
-              <input type="text" aria-label={`${label} ${i + 1} name`} value={entry.name} onChange={(e) => onRename(entry.id, e.target.value)} />
-              <button type="button" aria-label={`Remove ${noun} ${i + 1}`} onClick={() => remove(entry.id)}>
+              <input type="text" aria-label={`${label} ${i + 1} name`} value={entry.name} readOnly={locked} onChange={(e) => onRename(entry.id, e.target.value)} />
+              <button type="button" aria-label={`Remove ${noun} ${i + 1}`} disabled={locked} onClick={() => remove(entry.id)}>
                 ×
               </button>
             </div>
@@ -58,9 +64,11 @@ export function CatalogDialog({ title, noun, entries, usage, onAdd, onRename, on
             </button>
           </div>
         )}
-        <button type="button" onClick={onAdd}>
-          Add {noun}
-        </button>
+        {!locked && (
+          <button type="button" onClick={onAdd}>
+            Add {noun}
+          </button>
+        )}
         <button type="button" onClick={onClose}>
           Close
         </button>

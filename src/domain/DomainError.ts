@@ -13,6 +13,7 @@ type DomainErrorCode =
   | 'LAST_PORT_NODE'
   | 'MISSING_DIAGRAM'
   | 'LAST_DIAGRAM'
+  | 'READ_ONLY'
 
 export class DomainError extends Error {
   readonly code: DomainErrorCode

@@ -15,6 +15,7 @@ import { DropdownMenu } from './view/DropdownMenu'
 import { EnvironmentVariablesDialog } from './view/EnvironmentVariablesDialog'
 import { ExceptionsDialog } from './view/ExceptionsDialog'
 import { TypesDialog } from './view/TypesDialog'
+import { ViewSelector } from './view/ViewSelector'
 import { NotificationBar } from './view/NotificationBar'
 import { useApp } from './view/AppProvider'
 import { useStore } from './view/useStore'
@@ -33,9 +34,10 @@ export default function App() {
 }
 
 function Layout() {
-  const { workspace, navigator } = useApp()
+  const { workspace, navigator, views } = useApp()
   useStore(workspace)
   useStore(navigator)
+  useStore(views)
   // One instance: the Delete key, the Inspector and ConfirmDialog must share the pending confirmation.
   const [deleteFlow] = useState(() => new DeleteFlow(workspace))
   const [typesOpen, setTypesOpen] = useState(false)
@@ -95,6 +97,7 @@ function Layout() {
         <ProjectControls />
         <LevelControls />
         <HistoryControls />
+        <ViewSelector />
         <DropdownMenu
           label="Catalogs"
           align="right"
@@ -148,6 +151,11 @@ function Layout() {
         <Sidebar item={selected} diagram={diagram} deleteFlow={deleteFlow} width={sidebarWidth} onFind={startFind} />
       </main>
       <footer className="app-footer">
+        {views.readOnly && (
+          <span className="view-mode-badge" title="Part of the diagram is hidden, so nothing can be edited. Turn every View option back on to edit.">
+            View Mode
+          </span>
+        )}
         <Breadcrumb />
       </footer>
       <ConfirmDialog deleteFlow={deleteFlow} />

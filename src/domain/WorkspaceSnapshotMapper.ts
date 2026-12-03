@@ -42,18 +42,18 @@ function shapeToDto(s: Shape): ShapeDto {
   }
 }
 export function buildShape(s: ShapeDto, ctx: DiagramContext): Shape {
-  return new Shape(s.id, s.kind, s.name, s.position, ctx.onChange, s.size)
+  return new Shape(s.id, s.kind, s.name, s.position, ctx.onChange, s.size, ctx.lock)
 }
 // `viewports` overrides the stored viewport per Diagram id; others fall back to the snapshot's.
 export function buildDiagram(dto: DiagramDto, ctx: DiagramContext, viewports?: ReadonlyMap<string, Viewport>): Diagram {
   const links = dto.links.map((l) => buildLink(l, ctx))
-  const placements = dto.placements.map((p: PlacementDto) => new Placement(p.id, p.resourceId, p.position, ctx.onChange, p.size))
+  const placements = dto.placements.map((p: PlacementDto) => new Placement(p.id, p.resourceId, p.position, ctx.onChange, p.size, ctx.lock))
   const shapes = (dto.shapes ?? []).map((s) => buildShape(s, ctx))
   return new Diagram(dto.id, ctx, viewports?.get(dto.id) ?? dto.viewport, links, placements, shapes)
 }
 
 export function buildLink(l: LinkDto, ctx: DiagramContext): Link {
-  return new Link(l.id, l.name, ctx.onChange, l.sourceId, l.targetId, l.sourcePortId, l.targetPortId, l.waypoints)
+  return new Link(l.id, l.name, ctx.onChange, l.sourceId, l.targetId, l.sourcePortId, l.targetPortId, l.waypoints, ctx.lock)
 }
 
 export function resourceToDto(r: Resource, includeViewports: boolean): ResourceDto {
@@ -81,8 +81,8 @@ export function resourceToDto(r: Resource, includeViewports: boolean): ResourceD
 
 export function buildResource(dto: ResourceDto, ctx: DiagramContext, viewports?: ReadonlyMap<string, Viewport>): Resource {
   const c = dto.component
-  const definition = c && new ComponentDefinition(buildDiagram(c.diagram, ctx, viewports), ctx.onChange, ctx.ids, c)
-  return new Resource(dto.id, dto.kind, dto.name, dto.typeId, definition, ctx.onChange, dto.remote ?? null, dto.format ?? null, dto.entries)
+  const definition = c && new ComponentDefinition(buildDiagram(c.diagram, ctx, viewports), ctx.onChange, ctx.ids, c, ctx.lock)
+  return new Resource(dto.id, dto.kind, dto.name, dto.typeId, definition, ctx.onChange, dto.remote ?? null, dto.format ?? null, dto.entries, ctx.lock)
 }
 
 // Port ids are kept: they belong to the Resource and stay valid in any Diagram holding a Placement of it.

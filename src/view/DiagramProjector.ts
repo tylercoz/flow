@@ -48,14 +48,18 @@ function toPortNodes(owner: ComponentDefinition): Node[] {
   })
 }
 
-export function toEdges(diagram: Diagram): Edge[] {
+// Inputs sit on the left of a component and outputs on the right, so a link to a hidden port ends on that side.
+// Only a component has ports; every other node already uses side handles.
+export function toEdges(diagram: Diagram, sideHandles = false): Edge[] {
+  const handle = (nodeId: string, portId: string, side: 'left' | 'right') =>
+    sideHandles && diagram.resourceOf(nodeId)?.definition ? side : portId
   return diagram.links.map((l) => ({
     id: l.id,
     source: l.sourceId,
     target: l.targetId,
     // Port ids double as the Handle ids rendered by PortList and PlacementNode (including side ids like 'top').
-    sourceHandle: l.sourcePortId,
-    targetHandle: l.targetPortId,
+    sourceHandle: handle(l.sourceId, l.sourcePortId, 'right'),
+    targetHandle: handle(l.targetId, l.targetPortId, 'left'),
     // Selects LinkEdge, which reads the live name from the Link so it can edit it in place.
     type: 'link',
     // Marker size scales with the 3px edge stroke (index.css), so the default 12.5 would be oversized.

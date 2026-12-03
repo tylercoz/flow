@@ -12,8 +12,12 @@ export class RenameController implements ObservableStore {
 
   private readonly scheduler: Scheduler
 
-  constructor(scheduler: Scheduler) {
+  // False in a read-only view, where a Rename would be refused by the domain after the editor had opened.
+  private readonly canRename: () => boolean
+
+  constructor(scheduler: Scheduler, canRename: () => boolean = () => true) {
     this.scheduler = scheduler
+    this.canRename = canRename
   }
 
   subscribe = this.signal.subscribe
@@ -25,12 +29,14 @@ export class RenameController implements ObservableStore {
 
   schedule(componentId: string): void {
     this.cancel()
+    if (!this.canRename()) return
     this.pending = this.scheduler.set(() => this.start(componentId), RENAME_DELAY_MS)
   }
 
   // Starts Rename immediately; dropping a pending start keeps a late timer from re-targeting the editor.
   start(componentId: string): void {
     this.cancel()
+    if (!this.canRename()) return
     this.editing = componentId
     this.signal.notify()
   }

@@ -27,6 +27,7 @@ flowchart TD
         idListEdit["idListEdit: availableEntries"]
         RenameInput["RenameInput: RenameContext, useRenameController"]
         NotificationBar
+        ViewSelector["ViewSelector: View picker with a checkbox per option (Ports)"]
         DiagramProjector
         PlacementNode["PlacementNode: component or other kind"]
         PortNode["PortNode: one port of the open component"]
@@ -212,6 +213,20 @@ flowchart TD
     EnvironmentVariablesDialog -->|"add, rename, environmentVariableUsage, removeEnvironmentVariable (after confirmation)"| Workspace
     ComponentDefinitionDialog -->|setEnvironmentVariables| ComponentDefinition
     ComponentDefinitionDialog -->|setLocalVariables, setNotes| ComponentDefinition
+    App --> ViewSelector
+    ViewSelector -->|"setOption: any option off enters View Mode"| ViewState
+    App -->|"footer badge: View Mode"| ViewState
+    Main -->|"creates ViewState(workspace.lock); service: views"| ViewState
+    ViewState -->|"setLocked"| EditLock
+    CanvasView -->|"views.current in the Level key remounts it; nodesDraggable, nodesConnectable and Delete off, no menu, paste or viewport save when read-only; a per-Diagram viewport map held by CanvasView keeps pan and zoom across the remount"| ViewState
+    DiagramProjector -->|"toEdges(diagram, sideHandles): component port links end on the left or right side Handle"| Diagram
+    PlacementNode -->|"Ports off: no PortList, four side Handles on a component"| ViewState
+    CatalogDialog -->|"read-only: names locked, no add or remove"| ViewState
+    ProjectControls -->|"read-only: only Save"| ViewState
+    DiagramTabs -->|"read-only: no add, rename or delete"| ViewState
+    Sidebar -->|"read-only: Inspector in a disabled fieldset"| ViewState
+    HistoryControls -->|"read-only: undo and redo off"| ViewState
+    RenameController -->|"canRename: false when read-only"| ViewState
     View -->|useStore| Domain
     View -->|commands| Domain
     AutoSaver -->|subscribes| Workspace

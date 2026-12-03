@@ -1,4 +1,5 @@
 import type { Diagram } from './Diagram'
+import { EditLock } from './EditLock'
 import { DomainError } from './DomainError'
 import type { IdGenerator } from './IdGenerator'
 import type { LocalVariable, NewLocalVariable } from './LocalVariable'
@@ -26,7 +27,9 @@ export class ComponentDefinition {
   private _localVariables: LocalVariable[]
   private readonly onChange: () => void
 
-  constructor(diagram: Diagram, onChange: () => void, ids: IdGenerator, initial: Partial<Omit<ComponentDto, 'diagram'>> = {}) {
+  private readonly lock: EditLock
+  constructor(diagram: Diagram, onChange: () => void, ids: IdGenerator, initial: Partial<Omit<ComponentDto, 'diagram'>> = {}, lock: EditLock = new EditLock()) {
+    this.lock = lock
     this.diagram = diagram
     this.ids = ids
     this._inputs = copyPorts(initial.inputs ?? [])
@@ -51,6 +54,7 @@ export class ComponentDefinition {
   // Ports must change through Workspace.setPorts, which also removes the Links of removed ports on other Diagrams.
   // The nodes of this component's own Level are handled here so the port, its nodes and their Links change in one notification.
   setPorts(field: 'inputs' | 'outputs', ports: readonly Port[]): void {
+    this.lock.assertEditable()
     if (field === 'inputs') this._inputs = copyPorts(ports)
     else this._outputs = copyPorts(ports)
     this.syncPortPlacements()
@@ -94,6 +98,7 @@ export class ComponentDefinition {
   }
 
   setPortPlacementPosition(id: string, p: Position): void {
+    this.lock.assertEditable()
     const node = this.portPlacement(id)
     if (!node) throw new DomainError('NOT_IN_DIAGRAM', 'Port node is not in this diagram.')
     node.position = { x: p.x, y: p.y }
@@ -102,6 +107,7 @@ export class ComponentDefinition {
 
   // One notification for the batch, so a paste is a single undo step.
   addPortPlacements(items: readonly { portId: string; position: Position }[]): PortPlacement[] {
+    this.lock.assertEditable()
     const known = this.livePortIds()
     if (items.some((i) => !known.has(i.portId))) throw new DomainError('INVALID_PORT', 'The port no longer exists.')
     const added = items.map((i) => ({ id: this.ids.next(), portId: i.portId, position: { x: i.position.x, y: i.position.y } }))
@@ -112,6 +118,7 @@ export class ComponentDefinition {
 
   // All or nothing: a port left with no node would have nothing to link, so the whole removal is refused.
   removePortPlacements(ids: readonly string[]): void {
+    this.lock.assertEditable()
     const gone = new Set(ids)
     if (gone.size === 0) return
     for (const id of gone) {
@@ -131,6 +138,7 @@ export class ComponentDefinition {
   }
 
   setNotes(notes: string): void {
+    this.lock.assertEditable()
     this._notes = notes
     this.onChange()
   }
@@ -140,6 +148,7 @@ export class ComponentDefinition {
   }
 
   setEnvironmentVariables(ids: readonly string[]): void {
+    this.lock.assertEditable()
     this._environmentVariableIds = [...new Set(ids)]
     this.syncPortPlacements()
     this.onChange()
@@ -157,6 +166,7 @@ export class ComponentDefinition {
 
   // Replaces the whole list, like setPorts. A removed variable takes its nodes and their Links with it.
   setLocalVariables(variables: readonly NewLocalVariable[]): void {
+    this.lock.assertEditable()
     this._localVariables = variables.map((v) => ({ id: v.id ?? this.ids.next(), name: v.name }))
     this.syncPortPlacements()
     this.onChange()
@@ -167,6 +177,7 @@ export class ComponentDefinition {
   }
 
   setExceptions(ids: readonly string[]): void {
+    this.lock.assertEditable()
     this._exceptionIds = [...new Set(ids)]
     this.onChange()
   }

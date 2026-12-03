@@ -25,8 +25,9 @@ export const SIDE_POSITIONS: Record<(typeof SIDE_PORTS)[number], Position> = {
 }
 
 export function PlacementNode({ id, selected, width, height }: NodeProps) {
-  const { navigator, workspace } = useApp()
+  const { navigator, workspace, views } = useApp()
   useStore(workspace)
+  useStore(views)
   const diagram = navigator.current
   const placement = diagram.placement(id)
   const resource = diagram.resourceOf(id)
@@ -50,7 +51,7 @@ export function PlacementNode({ id, selected, width, height }: NodeProps) {
     <>
       {/* Outside the clickable body so a resize drag is never mistaken for a click that starts a Rename. */}
       <NodeResizer
-        isVisible={selected}
+        isVisible={selected && !views.readOnly}
         minWidth={minSize.width}
         minHeight={minSize.height}
         onResizeStart={onResizeStart}
@@ -129,13 +130,15 @@ interface ComponentBodyProps {
 }
 
 function ComponentBody({ id, selected, resource, box, style }: ComponentBodyProps) {
-  const { navigator, workspace } = useApp()
+  const { navigator, workspace, views } = useApp()
   const controller = useRenameController()
   useStore(controller)
+  // With Ports off the ports are hidden; every Link then ends on a side Handle instead.
+  const sideHandles = !views.isOn('ports')
   const inputs = resource.definition?.inputs ?? []
   const outputs = resource.definition?.outputs ?? []
   const updateNodeInternals = useUpdateNodeInternals()
-  const portKey = [...inputs, ...outputs].map((p) => p.id).join()
+  const portKey = sideHandles ? 'sides' : [...inputs, ...outputs].map((p) => p.id).join()
   // React Flow measures Handles only when told; without this a new or removed port keeps stale connection points.
   useEffect(() => updateNodeInternals(id), [id, portKey, updateNodeInternals])
 
@@ -154,7 +157,7 @@ function ComponentBody({ id, selected, resource, box, style }: ComponentBodyProp
 
   return (
     <div ref={box} style={style} className="component-node">
-      <PortList ports={inputs} field="inputs" onChange={(next) => workspace.setPorts(resource.id, 'inputs', next)} />
+      {!sideHandles && <PortList ports={inputs} field="inputs" onChange={(next) => workspace.setPorts(resource.id, 'inputs', next)} />}
       {/* Only the name box starts a Rename, so clicking a port name does not. */}
       <div
         className="component-body"
@@ -176,7 +179,15 @@ function ComponentBody({ id, selected, resource, box, style }: ComponentBodyProp
         />
         {controller.editingId === id ? <RenameInput target={resource} controller={controller} /> : resource.name}
       </div>
-      <PortList ports={outputs} field="outputs" onChange={(next) => workspace.setPorts(resource.id, 'outputs', next)} />
+      {!sideHandles && <PortList ports={outputs} field="outputs" onChange={(next) => workspace.setPorts(resource.id, 'outputs', next)} />}
+      {sideHandles &&
+        SIDE_PORTS.map((side) => (
+          <span key={side}>
+            {/* Same overlap and ordering as ResourceBody. */}
+            <Handle id={side} type="target" position={SIDE_POSITIONS[side]} />
+            <Handle id={side} type="source" position={SIDE_POSITIONS[side]} />
+          </span>
+        ))}
     </div>
   )
 }

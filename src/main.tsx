@@ -9,6 +9,7 @@ import { Navigator } from './domain/Navigator'
 import { Notifier } from './domain/Notifier'
 import { TimerScheduler } from './domain/Scheduler'
 import { UuidGenerator } from './domain/IdGenerator'
+import { ViewState } from './domain/ViewState'
 import { AutoSaver } from './persistence/AutoSaver'
 import { BrowserFileTransfer } from './persistence/FileTransfer'
 import { LocalStorageRepository } from './persistence/LocalStorageRepository'
@@ -27,6 +28,7 @@ async function main() {
   const navigator = new Navigator(workspace)
   const history = new History(workspace, navigator)
   history.start()
+  const views = new ViewState(workspace.lock)
   const projectFiles = new ProjectFiles(workspace, serializer, history, navigator, notifier, new BrowserFileTransfer(), ids)
 
   // Saving after a failed load would overwrite stored data the user may still recover (requirement 5.5).
@@ -34,7 +36,7 @@ async function main() {
 
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <AppProvider services={{ workspace, navigator, history, notifier, scheduler, projectFiles }}>
+      <AppProvider services={{ workspace, navigator, history, notifier, scheduler, projectFiles, views }}>
         <App />
       </AppProvider>
     </StrictMode>,

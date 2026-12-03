@@ -3,6 +3,7 @@ import type { History } from '../domain/History'
 import type { Navigator } from '../domain/Navigator'
 import type { Notifier } from '../domain/Notifier'
 import type { Scheduler } from '../domain/Scheduler'
+import type { ViewState } from '../domain/ViewState'
 import type { Workspace } from '../domain/Workspace'
 import type { ProjectFiles } from '../persistence/ProjectFiles'
 
@@ -13,6 +14,7 @@ interface AppServices {
   notifier: Notifier
   scheduler: Scheduler
   projectFiles: ProjectFiles
+  views: ViewState
 }
 
 const AppContext = createContext<AppServices | null>(null)

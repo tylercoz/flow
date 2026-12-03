@@ -62,6 +62,18 @@ classDiagram
         resources: ResourceLookup
         wouldCreateCycle(target, resourceId)
         pruneOrphans()
+        lock: EditLock
+    }
+    class EditLock {
+        locked
+        setLocked(locked)
+        assertEditable() throws READ_ONLY
+    }
+    class ViewState {
+        isOn(option)
+        readOnly
+        signature
+        setOption(option, on)
     }
     class Navigator {
         path: string[]  %% Placement ids
@@ -369,3 +381,14 @@ classDiagram
     Notifier --> Scheduler
     TimerScheduler ..|> Scheduler
     UuidGenerator ..|> IdGenerator
+    Workspace *-- EditLock : lock, shared through DiagramContext
+    DiagramContext --> EditLock
+    ViewState ..|> ObservableStore
+    ViewState --> EditLock : a read-only view locks the Workspace
+    Workspace ..> EditLock : every mutator calls assertEditable first
+    Resource ..> EditLock : setters call assertEditable
+    Link ..> EditLock : setters call assertEditable
+    NodeBounds ..> EditLock : setters call assertEditable
+    ComponentDefinition ..> EditLock : setters call assertEditable
+    Diagram ..> EditLock : mutators call assertEditable via DiagramContext
+    History ..> Workspace : undo and redo are refused while locked, keeping both stacks

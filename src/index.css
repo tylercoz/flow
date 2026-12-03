@@ -124,6 +124,36 @@ textarea:focus {
   display: flex;
   gap: 8px;
 }
+.view-option {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 8px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* The global input rule stretches fields to full width with padding and a field background, which hides a checkbox. */
+.view-option input {
+  width: auto;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.view-mode-badge {
+  margin-right: 16px;
+  padding: 2px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  color: var(--accent);
+  font-weight: 600;
+}
+/* Browsers draw a border and padding on a fieldset; here it only carries the disabled state. */
+.readonly-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
 /* Block layout removes the inline baseline gap under the icon. */
 .history-controls button {
   display: flex;

@@ -14,6 +14,7 @@ import {
 import '@xyflow/react/dist/style.css'
 import type { Position, Size } from '../domain/NodeBounds'
 import type { Diagram } from '../domain/Diagram'
+import type { Viewport } from '../domain/Viewport'
 import { DomainError } from '../domain/DomainError'
 import type { Notifier } from '../domain/Notifier'
 import type { Fragment } from '../domain/WorkspaceSnapshot'
@@ -69,16 +70,21 @@ interface CanvasViewProps {
 }
 
 export function CanvasView({ deleteFlow, onSelectionChange, reveal, onRevealed }: CanvasViewProps) {
-  const { navigator, notifier } = useApp()
+  const { navigator, notifier, views } = useApp()
   useStore(navigator)
+  useStore(views)
   // Lives here, not in Level, so a copy survives navigating to another Level.
   const clipboard = useRef<Copied | null>(null)
   // Lives here, not in Level, so the mode survives navigating to another Level.
   const [gridMode, setGridMode] = useState(false)
+  // Where each Level was last panned or zoomed to, saved or not. A read-only view cannot save its viewport, and
+  // switching view remounts the Level, so this is what keeps the canvas where the user left it.
+  const [viewports] = useState(() => new Map<string, Viewport>())
   const diagram = navigator.current
-  // Keyed by Diagram id so each Level remounts and applies its own saved defaultViewport.
+  // Keyed by Diagram id so each Level remounts and applies its own saved defaultViewport. The view is part of the
+  // key because it changes the Handles of every node, which React Flow only re-measures on a fresh mount.
   return (
-    <Level key={diagram.id} gridMode={gridMode} onGridModeChange={setGridMode} diagram={diagram} notifier={notifier} clipboard={clipboard} deleteFlow={deleteFlow} onSelectionChange={onSelectionChange} reveal={reveal} onRevealed={onRevealed} />
+    <Level key={`${diagram.id}:${views.signature}`} gridMode={gridMode} onGridModeChange={setGridMode} viewports={viewports} diagram={diagram} notifier={notifier} clipboard={clipboard} deleteFlow={deleteFlow} onSelectionChange={onSelectionChange} reveal={reveal} onRevealed={onRevealed} />
   )
 }
 
@@ -88,6 +94,7 @@ interface LevelProps extends CanvasViewProps {
   diagram: Diagram
   notifier: Notifier
   clipboard: RefObject<Copied | null>
+  viewports: Map<string, Viewport>
 }
 
 type CopiedPortNode = { id: string; portId: string; position: Position }
@@ -101,9 +108,12 @@ interface Copied {
   sizes: ReadonlyMap<string, Size>
 }
 
-function Level({ gridMode, onGridModeChange, diagram, notifier, clipboard, deleteFlow, onSelectionChange, reveal, onRevealed }: LevelProps) {
-  const { workspace, scheduler, navigator, history } = useApp()
-  const [rename] = useState(() => new RenameController(scheduler))
+function Level({ gridMode, onGridModeChange, viewports, diagram, notifier, clipboard, deleteFlow, onSelectionChange, reveal, onRevealed }: LevelProps) {
+  const { workspace, scheduler, navigator, history, views } = useApp()
+  // Read at render, and the Level remounts when the view changes, so this is the view the Level was built for.
+  const readOnly = views.readOnly
+  const sideHandles = !views.isOn('ports')
+  const [rename] = useState(() => new RenameController(scheduler, () => !views.readOnly))
   // Level is keyed by Diagram id, so unmounting is a Level change and must drop any pending or active Rename.
   useEffect(
     () => () => {
@@ -117,7 +127,7 @@ function Level({ gridMode, onGridModeChange, diagram, notifier, clipboard, delet
   // Null at the root. A Level is keyed by its Diagram, so the owner never changes while this Level is mounted.
   const owner = navigator.currentComponent
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>(toNodes(diagram, owner))
-  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(toEdges(diagram))
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(toEdges(diagram, sideHandles))
   const [syncedVersion, setSyncedVersion] = useState(version)
   const { screenToFlowPosition, setCenter, getZoom } = useReactFlow()
   // Where the pane context menu was opened (screen) and the flow point a new Placement will take.
@@ -134,7 +144,7 @@ function Level({ gridMode, onGridModeChange, diagram, notifier, clipboard, delet
     const selected = pendingFocus ?? new Set([...nodes, ...edges].filter((e) => e.selected).map((e) => e.id))
     setPendingFocus(null)
     setNodes(toNodes(diagram, owner).map((n) => ({ ...n, selected: selected.has(n.id) })))
-    setEdges(toEdges(diagram).map((e) => ({ ...e, selected: selected.has(e.id) })))
+    setEdges(toEdges(diagram, sideHandles).map((e) => ({ ...e, selected: selected.has(e.id) })))
   }
 
   // Waits for the Level that holds the Placement: a reveal for another Level stays pending until navigation remounts this one.
@@ -236,6 +246,7 @@ function Level({ gridMode, onGridModeChange, diagram, notifier, clipboard, delet
     const onKeyDown = (e: KeyboardEvent) => {
       // Dialogs sit over the canvas and own the keyboard.
       if (document.querySelector('[aria-modal="true"]')) return
+      if (readOnly) return
       const action = clipboardAction(e, isMac)
       if (!action) return
       // A rejected paste (MISSING_RESOURCE, REFERENCE_CYCLE) changes nothing, so the reason is posted instead of thrown.
@@ -296,7 +307,7 @@ function Level({ gridMode, onGridModeChange, diagram, notifier, clipboard, delet
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [nodes, clipboard, workspace, history, diagram, owner, rename, screenToFlowPosition, notifier])
+  }, [nodes, clipboard, workspace, history, diagram, owner, rename, screenToFlowPosition, notifier, readOnly])
 
   return (
     <RenameContext.Provider value={rename}>
@@ -316,7 +327,11 @@ function Level({ gridMode, onGridModeChange, diagram, notifier, clipboard, delet
           snapGrid={SNAP_GRID}
           edgeTypes={edgeTypes}
           onEdgeDoubleClick={(_, edge) => rename.start(edge.id)}
-          defaultViewport={{ ...diagram.viewport }}
+          // A read-only view shows the diagram as it is: nothing moves, connects or is deleted.
+          nodesDraggable={!readOnly}
+          nodesConnectable={!readOnly}
+          deleteKeyCode={readOnly ? null : 'Backspace'}
+          defaultViewport={{ ...(viewports.get(diagram.id) ?? diagram.viewport) }}
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           onNodeDragStart={() => rename.cancel()}
@@ -330,21 +345,25 @@ function Level({ gridMode, onGridModeChange, diagram, notifier, clipboard, delet
           connectionMode={ConnectionMode.Loose}
           onPaneContextMenu={(e) => {
             e.preventDefault()
-            openMenu(e)
+            if (!readOnly) openMenu(e)
           }}
           // A click that only clears a selection or dismisses the open menu must not open another one. React Flow
           // clears the selection after this handler runs, so `nodes` and `edges` still show what the click deselects.
           onPaneClick={(e) => {
             const deselects = nodes.some((n) => n.selected) || edges.some((x) => x.selected)
             if (menu || deselects) setMenu(null)
-            else openMenu(e)
+            else if (!readOnly) openMenu(e)
           }}
           onMoveStart={() => setMenu(null)}
           // Left-drag on empty canvas draws a selection box; pan moves to middle/right mouse (and scroll/trackpad).
           selectionOnDrag
           panOnDrag={[1, 2]}
           panOnScroll
-          onMoveEnd={(_, viewport) => diagram.setViewport(viewport)}
+          // The saved viewport is part of the model, so a read-only view pans and zooms without saving it.
+          onMoveEnd={(_, viewport) => {
+            viewports.set(diagram.id, viewport)
+            if (!readOnly) diagram.setViewport(viewport)
+          }}
           onConnect={onConnect}
           onBeforeDelete={onBeforeDelete}
           onSelectionChange={({ nodes: n, edges: e }) => {

@@ -8,9 +8,10 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent)
 const DISCARD = 'Discard unsaved changes?'
 
 export function ProjectControls() {
-  const { workspace, projectFiles } = useApp()
+  const { workspace, projectFiles, views } = useApp()
   useStore(workspace)
   useStore(projectFiles)
+  useStore(views)
   const [dialogOpen, setDialogOpen] = useState(false)
   const dirty = projectFiles.isDirty
 
@@ -46,10 +47,15 @@ export function ProjectControls() {
       <DropdownMenu
         label={`${dirty ? '• ' : ''}${workspace.project.name || 'Untitled project'}`}
         items={[
-          { label: 'New', onSelect: () => confirmDiscard() && projectFiles.newProject() },
-          { label: 'Open', onSelect: () => confirmDiscard() && void projectFiles.open() },
+          // New and Open replace the project, which a read-only view refuses; saving only reads it.
+          ...(views.readOnly
+            ? []
+            : [
+                { label: 'New', onSelect: () => confirmDiscard() && projectFiles.newProject() },
+                { label: 'Open', onSelect: () => confirmDiscard() && void projectFiles.open() },
+              ]),
           { label: 'Save', title: `Save (${isMac ? '⌘' : 'Ctrl+'}S)`, onSelect: () => projectFiles.save() },
-          { label: 'Project details', title: 'Project name, description and dates', onSelect: () => setDialogOpen(true) },
+          ...(views.readOnly ? [] : [{ label: 'Project details', title: 'Project name, description and dates', onSelect: () => setDialogOpen(true) }]),
         ]}
       />
       {dialogOpen && <ProjectDialog onClose={() => setDialogOpen(false)} />}

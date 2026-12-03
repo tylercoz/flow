@@ -3,9 +3,10 @@ import { useApp } from './AppProvider'
 import { useStore } from './useStore'
 
 export function DiagramTabs() {
-  const { workspace, navigator } = useApp()
+  const { workspace, navigator, views } = useApp()
   useStore(workspace)
   useStore(navigator)
+  useStore(views)
   const [editingId, setEditingId] = useState<string | null>(null)
   const viewing = navigator.root
   const onlyOne = workspace.diagrams.length === 1
@@ -39,11 +40,11 @@ export function DiagramTabs() {
               aria-selected={selected}
               title="Double-click to rename"
               onClick={() => navigator.openDiagram(diagram.id)}
-              onDoubleClick={() => setEditingId(diagram.id)}
+              onDoubleClick={() => !views.readOnly && setEditingId(diagram.id)}
             >
               {name || 'Untitled'}
             </button>
-            {selected && !onlyOne && (
+            {selected && !onlyOne && !views.readOnly && (
               <button type="button" aria-label={`Delete diagram ${name || 'Untitled'}`} onClick={() => remove(diagram.id)}>
                 ×
               </button>
@@ -51,9 +52,11 @@ export function DiagramTabs() {
           </span>
         )
       })}
-      <button type="button" aria-label="Add diagram" onClick={add}>
-        +
-      </button>
+      {!views.readOnly && (
+        <button type="button" aria-label="Add diagram" onClick={add}>
+          +
+        </button>
+      )}
     </div>
   )
 }

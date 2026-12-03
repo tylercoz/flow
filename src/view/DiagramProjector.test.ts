@@ -100,6 +100,22 @@ describe('DiagramProjector', () => {
     expect(edges.every((e) => e.markerEnd && typeof e.markerEnd === 'object' && e.markerEnd.type === 'arrowclosed')).toBe(true)
   })
 
+  it('moves links on component ports to the left (inputs) and right (outputs) side handles in the side-handles view', () => {
+    const { workspace, diagram } = setup()
+    const a = workspace.createPlacedResource(diagram, { kind: 'component', name: 'A' }, { x: 0, y: 0 })
+    const b = workspace.createPlacedResource(diagram, { kind: 'component', name: 'B' }, { x: 1, y: 1 })
+    const link = connect(workspace, diagram, a, b)
+    expect(toEdges(diagram, true)[0]).toMatchObject({ id: link.id, sourceHandle: 'right', targetHandle: 'left' })
+    // The model keeps the ports; only the projection changes.
+    expect(link.sourcePortId).not.toBe('right')
+  })
+  it('keeps side handles of non-component nodes as they are in the side-handles view', () => {
+    const { workspace, diagram } = setup()
+    const db = workspace.createPlacedResource(diagram, { kind: 'database', name: 'D' }, { x: 0, y: 0 })
+    const user = workspace.createPlacedResource(diagram, { kind: 'user', name: 'U' }, { x: 0, y: 0 })
+    diagram.addLink(db.id, user.id, 'top', 'bottom')
+    expect(toEdges(diagram, true)[0]).toMatchObject({ sourceHandle: 'top', targetHandle: 'bottom' })
+  })
   it('passes side and database handle ids through as edge handle ids', () => {
     const { workspace, diagram } = setup()
     const db = workspace.createPlacedResource(diagram, { kind: 'database', name: 'D' }, { x: 0, y: 0 })

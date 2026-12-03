@@ -1,6 +1,7 @@
 import type { ComponentDefinition } from './ComponentDefinition'
 import type { ConfigEntry } from './ConfigEntry'
 import { DomainError } from './DomainError'
+import { EditLock } from './EditLock'
 import { handleIds, hasFormat, kindInvariantError, RESOURCE_KINDS, type HandleRole, type ResourceKind } from './ResourceKinds'
 
 export class Resource {
@@ -13,6 +14,7 @@ export class Resource {
   private _format: string | null
   private _entries: ConfigEntry[] | null
   private readonly onChange: () => void
+  private readonly lock: EditLock
 
   constructor(
     id: string,
@@ -24,7 +26,9 @@ export class Resource {
     remote: string | null = null,
     format: string | null = null,
     entries: readonly ConfigEntry[] = [],
+    lock: EditLock = new EditLock(),
   ) {
+    this.lock = lock
     const invalid = kindInvariantError(kind, typeId, definition !== null)
     if (invalid) throw new DomainError('INVALID_RESOURCE', invalid)
     this.id = id
@@ -59,11 +63,13 @@ export class Resource {
     return handleIds(this.kind, this.definition, role)
   }
   setName(name: string): void {
+    this.lock.assertEditable()
     this._name = name
     this.onChange()
   }
   // Stored as typed, like the name: the Inspector edits it per keystroke, so a half-typed URL must be accepted.
   setRemote(remote: string): void {
+    this.lock.assertEditable()
     if (this.kind !== 'repository') {
       throw new DomainError('INVALID_RESOURCE', `A ${this.kind} resource cannot have a remote.`)
     }
@@ -72,6 +78,7 @@ export class Resource {
   }
   // Free text stored as typed, like the name.
   setFormat(format: string): void {
+    this.lock.assertEditable()
     if (!hasFormat(this.kind)) {
       throw new DomainError('INVALID_RESOURCE', `A ${this.kind} resource cannot have a format.`)
     }
@@ -80,6 +87,7 @@ export class Resource {
   }
   // Workspace.setConfigEntries assigns ids and checks type ids; this class only guards the kind.
   setEntries(entries: readonly ConfigEntry[]): void {
+    this.lock.assertEditable()
     if (this._entries === null) {
       throw new DomainError('INVALID_RESOURCE', `A ${this.kind} resource cannot have entries.`)
     }
@@ -88,6 +96,7 @@ export class Resource {
   }
   // Workspace.setResourceType checks the id against the catalog; this class only guards the kind.
   setType(typeId: string): void {
+    this.lock.assertEditable()
     if (!RESOURCE_KINDS[this.kind].typed) {
       throw new DomainError('INVALID_RESOURCE', `A ${this.kind} resource cannot have a data type.`)
     }
