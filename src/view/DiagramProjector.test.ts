@@ -32,8 +32,12 @@ describe('DiagramProjector', () => {
       const p = workspace.createPlacedResource(diagram, { kind: 'component', name: 'A' }, { x: 0, y: 0 })
       workspace.setPorts(p.resourceId, 'inputs', [{ name: 'a', typeId: null }, { name: 'b', typeId: null }])
       workspace.setPorts(p.resourceId, 'outputs', [{ name: 'c', typeId: null }])
-      const def = workspace.resources.get(p.resourceId)!.definition!
-      return { def }
+      // Positionless nodes only come from saves made before ports could be hidden, so the component is reloaded from one.
+      const snapshot = workspace.toSnapshot()
+      const component = snapshot.resources.find((r) => r.id === p.resourceId)!.component!
+      component.portNodes = [...component.inputs, ...component.outputs].map((port) => ({ id: `${port.id}-node`, portId: port.id, position: null }))
+      const loaded = Workspace.restore(snapshot, { next: () => crypto.randomUUID() })
+      return { def: loaded.resources.get(p.resourceId)!.definition! }
     }
     it('adds one node per port node, in default columns, after the Placements', () => {
       const { def } = component()

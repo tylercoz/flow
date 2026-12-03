@@ -19,7 +19,7 @@ Inside a component, each of its input and output ports appears as a node on the 
 
 #### Acceptance Criteria
 
-1. WHEN a component's Level is displayed, THE System SHALL show at least one Port_Node per port: an Input_Port_Node per input port and an Output_Port_Node per output port.
+1. WHEN a component's Level is displayed, THE System SHALL show a Port_Node only for each port the user has chosen to show (an Input_Port_Node per input port and an Output_Port_Node per output port), and none by default.
 2. THE System SHALL NOT show Port_Nodes on the root Level.
 3. A Port_Node SHALL show the port's name, and the name of its Data Type when it has one.
 4. WHEN a port is added, renamed, retyped, reordered or removed, THE System SHALL update its Port_Nodes at once, with no separate edit.

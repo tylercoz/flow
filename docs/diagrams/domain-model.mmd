@@ -131,13 +131,13 @@ classDiagram
     class ComponentDefinition {
         inputs: list of Port
         outputs: list of Port
-        portPlacements: list of PortPlacement, every port, environment variable and local variable has at least one
+        portPlacements: list of PortPlacement, a port may have none (hidden) or several
         portPlacement(id)
         portOf(nodeId) the Port a node shows
         portRole(nodeId) input, output, environment, configuration, local or undefined
         setPortPlacementPosition(id, p)
         addPortPlacements(items)  %% one change; refuses an unknown port
-        removePortPlacements(ids)  %% one change, drops their Links; refuses to leave a port with no node
+        removePortPlacements(ids)  %% one change, drops their Links; removing a port's last node hides the port
         notes
         setPorts(field, ports)
         setNotes(notes)
@@ -375,7 +375,7 @@ classDiagram
     ComponentDefinition *-- PortPlacement : one or more per Port, so one input can feed many nodes
     PortPlacement ..> Port : shows by portId, holds no name or type
     ComponentDefinition --> IdGenerator : names new PortPlacements
-    ComponentDefinition --> DomainError : LAST_PORT_NODE, INVALID_PORT
+    ComponentDefinition --> DomainError : INVALID_PORT
     ComponentDefinition ..> Diagram : attachPortOwner(this), so addLink accepts its port ids
     Diagram ..> Port : addLink resolves a port id with portNodeHandleIds
     Link ..> Port : joins an output to an input, by id

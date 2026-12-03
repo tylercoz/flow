@@ -87,7 +87,7 @@ export type ProjectDto = {
   updatedAt: string
 }
 export type WorkspaceSnapshot = {
-  schemaVersion: 16
+  schemaVersion: 17
   project: ProjectDto
   types: DataType[]
   exceptions: ExceptionType[]

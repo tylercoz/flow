@@ -129,7 +129,7 @@ export class Workspace implements ObservableStore {
   toSnapshot(includeViewports = true): WorkspaceSnapshot {
     const entries = (c: Catalog) => c.all.map((e) => ({ id: e.id, name: e.name }))
     return {
-      schemaVersion: 16,
+      schemaVersion: 17,
       project: { ...this._project },
       types: entries(this._types),
       exceptions: entries(this._exceptions),
@@ -367,7 +367,7 @@ export class Workspace implements ObservableStore {
   private loadResources(dtos: readonly ResourceDto[], viewports?: ReadonlyMap<string, Viewport>): void {
     this._resources.all.slice().forEach((r) => this._resources.remove(r.id))
     dtos.forEach((r) => this._resources.add(buildResource(r, this.ctx, viewports)))
-    // A save from before configuration entries were ports has no nodes for them, so give each one now.
+    // Drops nodes whose configuration entry no longer exists.
     this.definitions().forEach((c) => c.syncConfigurationPorts())
   }
 

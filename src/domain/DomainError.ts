@@ -10,7 +10,6 @@ type DomainErrorCode =
   | 'UNKNOWN_TYPE'
   | 'REFERENCE_CYCLE'
   | 'NOT_A_COMPONENT'
-  | 'LAST_PORT_NODE'
   | 'MISSING_DIAGRAM'
   | 'LAST_DIAGRAM'
   | 'READ_ONLY'

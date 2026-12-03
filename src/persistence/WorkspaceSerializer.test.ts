@@ -39,7 +39,7 @@ const componentResource = (id: string, over: Record<string, unknown> = {}, child
 const configResource = (id: string) => ({ id, kind: 'configuration', name: '', typeId: null, format: '', entries: [], component: null })
 const port = (id: string) => ({ id, name: id, typeId: null })
 const valid = (root = diagram('root'), resources: unknown[] = [], over: Record<string, unknown> = {}) => ({
-  schemaVersion: 16,
+  schemaVersion: 17,
   project: { name: 'P', description: '', createdAt: '2024-01-01T00:00:00.000Z', updatedAt: '2024-01-01T00:00:00.000Z' },
   types: [],
   exceptions: [],
@@ -65,7 +65,7 @@ describe('WorkspaceSerializer', () => {
     ws.root.setViewport({ x: 3, y: 4, zoom: 2 })
     ws.createPlacedResource(ws.root, { kind: 'component', name: 'a' }, { x: 1, y: 1 })
     expect(serializer.serialize(ws)).toEqual(ws.toSnapshot())
-    expect(serializer.serialize(ws).schemaVersion).toBe(16)
+    expect(serializer.serialize(ws).schemaVersion).toBe(17)
     expect(serializer.serialize(ws).diagrams[0].diagram.viewport).toEqual({ x: 3, y: 4, zoom: 2 })
   })
 
@@ -233,8 +233,19 @@ describe('WorkspaceSerializer', () => {
       const portNodes = [...componentResource('a', ports).component.portNodes, { id: 'x', portId: 'ghost', position: null }]
       expect(() => serializer.deserialize(withLinks([], { portNodes }))).toThrow(PersistenceError)
     })
-    it('rejects a port that has no node', () => {
-      expect(() => serializer.deserialize(withLinks([], { portNodes: [{ id: 'in-node', portId: 'in', position: null }] }))).toThrow(PersistenceError)
+    it('loads a version 16 save with the unlinked port nodes hidden and the linked ones kept', () => {
+      const portNodes = [
+        { id: 'in-node', portId: 'in', position: null },
+        { id: 'out-node', portId: 'out', position: { x: 3, y: 4 } },
+      ]
+      const old = { ...withLinks([link('l1', 'in-node', 'p', 'right', 'left')], { portNodes }), schemaVersion: 16 }
+      const loaded = serializer.deserialize(old)
+      expect(loaded.schemaVersion).toBe(17)
+      expect(loaded.resources.find((r) => r.id === 'a')!.component!.portNodes).toEqual([portNodes[0]])
+    })
+    it('keeps a port that has no node, which is a hidden port', () => {
+      const raw = withLinks([], { portNodes: [{ id: 'in-node', portId: 'in', position: null }] })
+      expect(serializer.deserialize(raw)).toEqual(raw)
     })
     it('rejects a node id used twice, or equal to a Placement id', () => {
       const dup = [...componentResource('a', ports).component.portNodes, { id: 'in-node', portId: 'in', position: null }]
@@ -253,17 +264,18 @@ describe('WorkspaceSerializer', () => {
     ])
     expect(serializer.deserialize(raw)).toEqual(raw)
   })
-  it('rejects a local variable with no node', () => {
-    expect(() => serializer.deserialize(valid(diagram('r'), [componentResource('a', { localVariables: [{ id: 'l1', name: 'counter' }] })]))).toThrow(PersistenceError)
+  it('keeps a local variable with no node', () => {
+    const raw = valid(diagram('r'), [componentResource('a', { localVariables: [{ id: 'l1', name: 'counter' }] })])
+    expect(serializer.deserialize(raw)).toEqual(raw)
   })
-  it.each([[1], [2], [3], [4], [5], [6], [7], [8], [9], [10], [11], [12], [undefined], ['13']])('rejects schemaVersion %s', (schemaVersion) => {
+  it.each([[1], [2], [3], [4], [5], [6], [7], [8], [9], [10], [11], [12], [18], [undefined], ['13']])('rejects schemaVersion %s', (schemaVersion) => {
     expect(() => serializer.deserialize({ ...valid(), schemaVersion })).toThrow(PersistenceError)
   })
 
   it.each([
     ['null', null],
     ['array', []],
-    ['missing diagrams', { schemaVersion: 16 }],
+    ['missing diagrams', { schemaVersion: 17 }],
     ['missing portNodes', valid(diagram('r'), [componentResource('c', { portNodes: undefined })])],
     ['missing exceptionIds', valid(diagram('r'), [componentResource('c', { exceptionIds: undefined })])],
     ['missing environmentVariableIds', valid(diagram('r'), [componentResource('c', { environmentVariableIds: undefined })])],

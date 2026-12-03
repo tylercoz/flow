@@ -31,6 +31,7 @@ flowchart TD
         DiagramProjector
         PlacementNode["PlacementNode: component or other kind"]
         PortNode["PortNode: one port of the open component"]
+        PortPicker["PortPicker: search and choose which ports to show"]
         ShapeNode["ShapeNode: box or diamond owned by the open Level"]
         ShapeInspector
         ResourcePicker
@@ -172,6 +173,8 @@ flowchart TD
     ShapeNode -->|"shares SIDE_POSITIONS"| PlacementNode
     Sidebar -->|Details tab, a selected Shape| ShapeInspector
     ShapeInspector -->|"setName; request: shape"| DeleteFlow
+    CanvasView -->|"top-right Ports button on a component's Level, editable views only"| PortPicker
+    PortPicker -->|"portChoices: role, colour, name, type; show: addPortPlacements at the canvas centre; a shown port is hidden by removePortPlacements"| ComponentDefinition
     PortNode -->|"reads the port live via navigator.currentComponent; Handles per side"| Navigator
     PortNode -->|"shares SIDE_POSITIONS"| PlacementNode
     DiagramProjector -->|"toNodes(diagram, owner): one port node per port, stored or default position"| Navigator

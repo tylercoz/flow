@@ -23,6 +23,7 @@ import type { DeleteFlow } from './DeleteFlow'
 import { LinkEdge } from './LinkEdge'
 import { PlacementNode } from './PlacementNode'
 import { PortNode } from './PortNode'
+import { PortPicker } from './PortPicker'
 import { RenameContext } from './RenameInput'
 import { KIND_LABELS, ResourcePicker, SHAPE_LABELS } from './ResourcePicker'
 import { SHAPE_KINDS } from '../domain/Shape'
@@ -157,6 +158,10 @@ function Level({ gridMode, onGridModeChange, viewports, diagram, notifier, clipb
     onRevealed()
   }, [reveal, diagram, setNodes, setCenter, getZoom, onRevealed])
 
+  // Hiding drops the Links of the port's nodes, which History can undo.
+  const hidePort = (portId: string) => {
+    owner?.removePortPlacements(owner.portPlacements.filter((n) => n.portId === portId).map((n) => n.id))
+  }
   const onConnect = ({ source, target, sourceHandle, targetHandle }: Connection) => {
     // Every Handle is a port, so a missing id is a wiring bug.
     if (!sourceHandle || !targetHandle) throw new Error('Connection used an unknown Handle')
@@ -241,6 +246,14 @@ function Level({ gridMode, onGridModeChange, viewports, diagram, notifier, clipb
   // Keyboard events carry no pointer position, so the last one seen over the canvas is kept for paste.
   const cursor = useRef<{ x: number; y: number } | null>(null)
   const canvas = useRef<HTMLDivElement>(null)
+  // A new port node lands at the centre of the canvas, where the user is looking.
+  const showPort = (portId: string) => {
+    const screen = centreOf(canvas.current)
+    if (!owner || !screen) return
+    const point = screenToFlowPosition(screen)
+    const [added] = owner.addPortPlacements([{ portId, position: gridMode ? { x: snap(point.x), y: snap(point.y) } : point }])
+    setPendingFocus(new Set([added.id]))
+  }
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -383,7 +396,8 @@ function Level({ gridMode, onGridModeChange, viewports, diagram, notifier, clipb
           zoomOnDoubleClick={false}
         >
           <Background gap={GRID_SIZE} />
-          <Panel position="top-right">
+          <Panel position="top-right" className="canvas-controls">
+            {owner && !readOnly && <PortPicker owner={owner} onShow={showPort} onHide={hidePort} />}
             <button type="button" aria-pressed={gridMode} title="Lock placements to the grid" onClick={() => onGridModeChange(!gridMode)}>
               Snap
             </button>

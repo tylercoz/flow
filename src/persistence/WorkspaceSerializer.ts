@@ -24,10 +24,10 @@ export class WorkspaceSerializer {
   // Validates and copies only known fields, so stored extras never reach the domain.
   deserialize(raw: unknown): WorkspaceSnapshot {
     const obj = asObject(raw, 'workspace')
-    // No migrations while in development: data from any other version is rejected and must be cleared.
-    if (obj.schemaVersion !== 16) {
+    if (obj.schemaVersion !== 17 && obj.schemaVersion !== 16) {
       throw new PersistenceError(`Unsupported schemaVersion: ${String(obj.schemaVersion)}`)
     }
+    if (obj.schemaVersion === 16) hideUnlinkedPortNodes(obj)
     const types = asArray(obj.types, 'types').map((t, i) => parseType(t, `types[${i}]`))
     const exceptions = asArray(obj.exceptions, 'exceptions').map((e, i) => parseType(e, `exceptions[${i}]`))
     const environmentVariables = asArray(obj.environmentVariables, 'environmentVariables').map((v, i) =>
@@ -79,7 +79,7 @@ export class WorkspaceSerializer {
     assertExceptionsExist(resources, new Set(exceptions.map((e) => e.id)))
     assertEnvironmentVariablesExist(resources, new Set(environmentVariables.map((v) => v.id)))
     assertConfigurationsExist(resources)
-    return { schemaVersion: 16, project: parseProject(obj.project), types, exceptions, environmentVariables, resources, diagrams }
+    return { schemaVersion: 17, project: parseProject(obj.project), types, exceptions, environmentVariables, resources, diagrams }
   }
 }
 
@@ -281,10 +281,23 @@ function parseConfigurationIds(c: Obj, path: string): string[] {
 function parseEnvironmentVariableIds(c: Obj, path: string): string[] {
   return asArray(c.environmentVariableIds, `${path}.environmentVariableIds`).map((e, i) => asString(e, `${path}.environmentVariableIds[${i}]`))
 }
-// A node for a port the component lacks could never be shown or removed, and a port with no node could never be
-// linked or have one added by copying, so both are rejected at load.
+// Version 16 showed every port. From 17 on ports start hidden, so an old save loses the nodes nobody linked, which is
+// all that hiding costs. Linked nodes stay, because dropping them would delete the user's links.
+// Mutates `obj`, which is a throwaway parse of the stored text. Malformed shapes are left for the parsers to reject.
+function hideUnlinkedPortNodes(obj: Obj): void {
+  if (!Array.isArray(obj.resources)) return
+  for (const r of obj.resources as unknown[]) {
+    const component = (r as Obj | null)?.component as Obj | null | undefined
+    const links = (component?.diagram as Obj | undefined)?.links
+    if (!component || !Array.isArray(component.portNodes) || !Array.isArray(links)) continue
+    const ends = new Set(links.flatMap((l: Obj) => [l?.sourceId, l?.targetId]))
+    component.portNodes = component.portNodes.filter((n: Obj) => ends.has(n?.id))
+  }
+}
+// A node for a port the component lacks could never be shown or removed, so it is rejected at load. A port with no
+// node is valid: it is hidden until the user adds one.
 function parsePortNodes(c: Obj, path: string, entryIds: ReadonlyMap<string, string[]>): PortPlacementDto[] {
-  // Environment and local variables are ports too, so each needs a node and no node may show one the component lacks.
+  // Environment variables, local variables and configuration entries are ports too.
   const entries = listedEntryIds(parseConfigurationIds(c, path), entryIds)
   const ports = new Set(
     [...parsePorts(c, 'inputs', path), ...parsePorts(c, 'outputs', path)]
@@ -304,10 +317,6 @@ function parsePortNodes(c: Obj, path: string, entryIds: ReadonlyMap<string, stri
     const p = asObject(o.position, `${at}.position`)
     return { id, portId, position: { x: asNumber(p.x, `${at}.position.x`), y: asNumber(p.y, `${at}.position.y`) } }
   })
-  const shown = new Set(nodes.map((n) => n.portId))
-  // A configuration entry may lack a node: saves from before entries were ports have none, and Workspace adds them on load.
-  const optional = new Set(entries)
-  for (const id of ports) if (!shown.has(id) && !optional.has(id)) throw new PersistenceError(`Port ${id} has no node`)
   return nodes
 }
 // Each Port_Node of a component is a node on its child Diagram, with the handles of its port's role.

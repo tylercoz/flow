@@ -6,7 +6,7 @@ A Port_Node is a stored `PortPlacement` of a port on the component's child Diagr
 
 A node id is a Placement id or a `PortPlacement` id of the Diagram's component, from the same `IdGenerator`, so the two never collide. A Link end is a node id.
 
-Every port has at least one `PortPlacement`. `ComponentDefinition` keeps this true: `setPorts` creates the first one, and `removePortPlacements` refuses to remove the last.
+A port has zero or more `PortPlacement`s. A port starts hidden (no node) and the Ports picker on the Level adds one. `removePortPlacements` may remove a port's last node, which hides the port and drops its Links.
 
 ## Components
 
@@ -21,7 +21,7 @@ Every port has at least one `PortPlacement`. `ComponentDefinition` keeps this tr
 - Constructor takes an `IdGenerator` (injected), so it can name new `PortPlacement`s.
 - Interface: `portPlacements`, `portPlacement(id)`, `portOf(nodeId): Port | undefined`, `portRole(nodeId): PortRole | undefined`, `setPortPlacementPosition(id, p)`, `addPortPlacements(items: {portId, position}[]): PortPlacement[]`, `removePortPlacements(ids)`.
 - `setPorts` also drops the `PortPlacement`s of removed ports, creates one for each new port, and drops the Links of the dropped ones from the child Diagram. One notification.
-- `removePortPlacements` checks first, then removes the nodes and their Links in one notification. It throws `LAST_PORT_NODE` when a port would end with none, and `NOT_IN_DIAGRAM` for an unknown id. `addPortPlacements` throws `INVALID_PORT` for an unknown port.
+- `removePortPlacements` checks first, then removes the nodes and their Links in one notification. It throws `NOT_IN_DIAGRAM` for an unknown id. `addPortPlacements` throws `INVALID_PORT` for an unknown port.
 - Collaborators: Diagram (`attachPortOwner`, `dropLinksOfNodes`), IdGenerator, DomainError.
 - Requirements: 1.5, 4.1 to 4.6, 5.1, 5.2, 6.2, 6.3.
 
@@ -69,14 +69,14 @@ ComponentDefinition.setPorts -> PortPlacements + Diagram.dropLinksOfNodes -> one
 ## Error handling
 
 - A Link in the wrong direction throws `DomainError('INVALID_PORT')` from `checkLink`; `CanvasView.onConnect` already posts it.
-- Deleting the last Port_Node of a port throws `LAST_PORT_NODE`; `CanvasView` posts it.
+- Deleting the last Port_Node of a port hides the port.
 - An unknown endpoint id throws `NOT_IN_DIAGRAM`, as today.
 - Bad stored data throws `PersistenceError`.
 
 ## Testing
 
 - Unit: Diagram `addLink` with Port_Node ids; `setPorts` creates and drops Port_Nodes and Links in one change; `addPortPlacements` and `removePortPlacements` (last-node refusal is atomic); Navigator `currentComponent`; serializer refusals.
-- Property: round trip with Port_Nodes, duplicates and Port_Node Links; every port keeps at least one Port_Node and no Link ends at a missing node.
+- Property: round trip with Port_Nodes, duplicates and Port_Node Links; no Link ends at a missing node.
 - Pure view logic (default position) is in `DiagramProjector` and has a unit test.
 
 ## Diagrams

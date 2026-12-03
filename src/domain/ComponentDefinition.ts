@@ -16,7 +16,7 @@ export class ComponentDefinition {
   readonly diagram: Diagram
   private _inputs: Port[]
   private _outputs: Port[]
-  // Every port has at least one entry, which setPorts and removePortPlacements keep true.
+  // A port may have no node: a new port is hidden until the user chooses to show it.
   private _portPlacements: PortPlacement[]
   private readonly ids: IdGenerator
   private _notes: string
@@ -74,15 +74,12 @@ export class ComponentDefinition {
     this.syncPortPlacements()
     this.onChange()
   }
-  // Every input, output, environment variable and local variable keeps at least one node; the nodes of a removed one go with its Links.
+  // Never creates a node: a port is shown only when the user adds it. The nodes of a removed port go with their Links.
   // Does not notify, so callers that change several things can notify once.
   private syncPortPlacements(): void {
     const live = this.livePortIds()
     const gone = new Set(this._portPlacements.filter((n) => !live.has(n.portId)).map((n) => n.id))
     this._portPlacements = this._portPlacements.filter((n) => !gone.has(n.id))
-    for (const id of live) {
-      if (!this._portPlacements.some((n) => n.portId === id)) this._portPlacements.push({ id: this.ids.next(), portId: id, position: null })
-    }
     this.diagram.dropLinksOfNodes(gone)
   }
   private livePortIds(): Set<string> {
@@ -135,17 +132,13 @@ export class ComponentDefinition {
     return added
   }
 
-  // All or nothing: a port left with no node would have nothing to link, so the whole removal is refused.
+  // All or nothing. Removing a port's last node hides the port, which drops its Links.
   removePortPlacements(ids: readonly string[]): void {
     this.lock.assertEditable()
     const gone = new Set(ids)
     if (gone.size === 0) return
     for (const id of gone) {
       if (!this.portPlacement(id)) throw new DomainError('NOT_IN_DIAGRAM', 'Port node is not in this diagram.')
-    }
-    const kept = new Set(this._portPlacements.filter((n) => !gone.has(n.id)).map((n) => n.portId))
-    if (this._portPlacements.some((n) => gone.has(n.id) && !kept.has(n.portId))) {
-      throw new DomainError('LAST_PORT_NODE', 'A port needs at least one node. Remove the port on the component instead.')
     }
     this._portPlacements = this._portPlacements.filter((n) => !gone.has(n.id))
     this.diagram.dropLinksOfNodes(gone)

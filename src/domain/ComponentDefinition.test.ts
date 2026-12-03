@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DomainError } from './DomainError'
 import { Workspace } from './Workspace'
+import { showAllPorts } from './testing/showPorts'
 
 // One component with inputs a and b and output c, plus a database inside it.
 function setup() {
@@ -10,6 +11,7 @@ function setup() {
   ws.setPorts(placed.resourceId, 'inputs', [{ name: 'a', typeId: null }, { name: 'b', typeId: null }])
   ws.setPorts(placed.resourceId, 'outputs', [{ name: 'c', typeId: null }])
   const def = ws.resources.get(placed.resourceId)!.definition!
+  showAllPorts(def)
   const inner = ws.createPlacedResource(def.diagram, { kind: 'database', name: 'D' }, { x: 0, y: 0 })
   const nodeOf = (portId: string) => def.portPlacements.filter((p) => p.portId === portId)
   return { ws, placed, def, inner, nodeOf }
@@ -24,13 +26,13 @@ const code = (fn: () => unknown) => {
 }
 
 describe('ComponentDefinition port nodes', () => {
-  it('gives each new port one node with no stored position, in the same change as the port', () => {
+  it('gives a new port, environment variable and local variable no node', () => {
     const { ws, placed, def } = setup()
-    expect(def.portPlacements.map((p) => p.position)).toEqual([null, null, null])
-    const before = ws.getVersion()
+    const before = def.portPlacements.length
     ws.setPorts(placed.resourceId, 'inputs', [...def.inputs, { name: 'd', typeId: null }])
-    expect(ws.getVersion()).toBe(before + 1)
-    expect(def.portPlacements).toHaveLength(4)
+    def.setLocalVariables([{ name: 'counter' }])
+    def.setEnvironmentVariables([ws.addEnvironmentVariable('URL').id])
+    expect(def.portPlacements).toHaveLength(before)
   })
 
   it('adds nodes for the same port in one change, with their own ids and no Links', () => {
@@ -68,19 +70,18 @@ describe('ComponentDefinition port nodes', () => {
     expect(def.diagram.links.map((l) => l.sourceId)).toEqual([first.id])
   })
 
-  it('refuses to remove the last node of a port and changes nothing, even when another node in the batch could go', () => {
-    const { ws, def, nodeOf } = setup()
+  it('hides a port by removing its last node, with its Links, and removes all or none of a batch', () => {
+    const { ws, def, inner, nodeOf } = setup()
     const a = def.inputs[0]
-    const [copy] = def.addPortPlacements([{ portId: a.id, position: { x: 1, y: 2 } }])
-    const [onlyB] = nodeOf(def.inputs[1].id)
+    def.diagram.addLink(nodeOf(a.id)[0].id, inner.id, 'top', 'top')
     const before = ws.capture()
-    expect(code(() => def.removePortPlacements([copy.id, onlyB.id]))).toBe('LAST_PORT_NODE')
+    expect(code(() => def.removePortPlacements([nodeOf(a.id)[0].id, 'ghost']))).toBe('NOT_IN_DIAGRAM')
     expect(ws.capture()).toBe(before)
-    // Removing every node of one port is refused too.
-    expect(code(() => def.removePortPlacements(nodeOf(a.id).map((p) => p.id)))).toBe('LAST_PORT_NODE')
-    expect(ws.capture()).toBe(before)
+    def.removePortPlacements(nodeOf(a.id).map((p) => p.id))
+    expect(nodeOf(a.id)).toHaveLength(0)
+    expect(def.diagram.links).toHaveLength(0)
+    expect(def.inputs).toContain(a)
   })
-
   it('refuses an unknown node id', () => {
     const { ws, def } = setup()
     const before = ws.capture()
@@ -107,6 +108,7 @@ describe('ComponentDefinition port nodes', () => {
     const { ws, def, inner } = setup()
     const v = ws.addEnvironmentVariable('DATABASE_URL')
     def.setEnvironmentVariables([v.id])
+    showAllPorts(def)
     const node = def.portPlacements.find((n) => n.portId === v.id)!
     expect(def.portRole(node.id)).toBe('environment')
     expect(code(() => def.diagram.addLink(node.id, inner.id, 'top', 'top'))).toBe('none')
@@ -116,6 +118,7 @@ describe('ComponentDefinition port nodes', () => {
     const { def, inner } = setup()
     def.setLocalVariables([{ name: 'counter' }])
     const v = def.localVariables[0]
+    showAllPorts(def)
     const node = def.portPlacements.find((n) => n.portId === v.id)!
     expect(def.portRole(node.id)).toBe('local')
     expect(code(() => def.diagram.addLink(node.id, inner.id, 'top', 'top'))).toBe('none')
@@ -130,6 +133,7 @@ describe('ComponentDefinition port nodes', () => {
     const { ws, def, inner } = setup()
     const v = ws.addEnvironmentVariable('DATABASE_URL')
     def.setEnvironmentVariables([v.id])
+    showAllPorts(def)
     const node = def.portPlacements.find((n) => n.portId === v.id)!
     def.diagram.addLink(node.id, inner.id, 'top', 'top')
     ws.removeEnvironmentVariable(v.id)

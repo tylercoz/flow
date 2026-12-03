@@ -3,6 +3,7 @@ import { DomainError } from './DomainError'
 import { History } from './History'
 import { connect } from './testing/connect'
 import { Workspace } from './Workspace'
+import { showAllPorts } from './testing/showPorts'
 import type { DiagramDto, ResourceDto, WorkspaceSnapshot } from './WorkspaceSnapshot'
 
 const viewport = { x: 0, y: 0, zoom: 1 }
@@ -16,7 +17,7 @@ const componentDto = (id: string, name: string, diagram: DiagramDto): ResourceDt
 })
 
 const snapshot: WorkspaceSnapshot = {
-  schemaVersion: 16,
+  schemaVersion: 17,
   project: { name: 'P', description: '', createdAt: '2024-01-01T00:00:00.000Z', updatedAt: '2024-01-01T00:00:00.000Z' },
   types: [],
   exceptions: [],
@@ -116,6 +117,7 @@ describe('Workspace types', () => {
     const outer = ws.createPlacedResource(ws.root, { kind: 'component', name: 'O' }, { x: 0, y: 0 })
     ws.setPorts(outer.resourceId, 'inputs', [{ name: 'a', typeId: null }, { name: 'b', typeId: null }])
     const def = ws.resources.get(outer.resourceId)!.definition!
+    showAllPorts(def)
     const [a, b] = def.inputs
     const nodeOf = (portId: string) => def.portPlacements.find((n) => n.portId === portId)!
     const [nodeA, nodeB] = [nodeOf(a.id), nodeOf(b.id)]
@@ -133,6 +135,7 @@ describe('Workspace types', () => {
     const outer = ws.createPlacedResource(ws.root, { kind: 'component', name: 'O' }, { x: 0, y: 0 })
     ws.setPorts(outer.resourceId, 'outputs', [{ name: 'a', typeId: null }])
     const def = ws.resources.get(outer.resourceId)!.definition!
+    showAllPorts(def)
     const node = def.portPlacements[0]
     def.setPortPlacementPosition(node.id, { x: 7, y: 8 })
     ws.replaceContent(ws.capture())
@@ -482,36 +485,40 @@ describe('Workspace configuration ports', () => {
   it('gives each entry of a listed configuration a port node that only starts Links', () => {
     const { outer, config, entryIds } = setup()
     outer.setConfigurations([config.id])
+    expect(outer.portPlacements).toEqual([])
+    showAllPorts(outer)
     entryIds.forEach((id) => expect(outer.portRole(nodeOf(outer, id)!.id)).toBe('configuration'))
   })
-  it('adds and removes port nodes as entries change, in one undo step', () => {
+  it('removes the port nodes of removed entries as entries change, in one undo step', () => {
     const { workspace, outer, config, entryIds } = setup()
     outer.setConfigurations([config.id])
+    showAllPorts(outer)
     const history = new History(workspace, { reconcile: () => {} })
     history.start()
     workspace.setConfigEntries(config.id, [{ id: entryIds[0], key: 'A', value: '', typeId: null, note: '' }, { key: 'C', value: '', typeId: null, note: '' }])
     const live = workspace.componentResources().find((r) => r.definition!.configurationIds.length > 0)!.definition!
     expect(nodeOf(live, entryIds[1])).toBeUndefined()
     expect(live.configurationEntries().map((e) => e.key)).toEqual(['A', 'C'])
-    expect(live.portPlacements.filter((n) => live.portRole(n.id) === 'configuration')).toHaveLength(2)
+    expect(live.portPlacements.filter((n) => live.portRole(n.id) === 'configuration')).toHaveLength(1)
     history.undo()
     expect(history.canUndo).toBe(false)
   })
   it('removes the port nodes when the configuration is unlisted or deleted', () => {
     const { workspace, outer, other, config, entryIds, placement } = setup()
     ;[outer, other].forEach((c) => c.setConfigurations([config.id]))
+    ;[outer, other].forEach(showAllPorts)
     outer.setConfigurations([])
     expect(nodeOf(outer, entryIds[0])).toBeUndefined()
     workspace.root.removePlacement(placement.id)
     expect(other.portPlacements.filter((n) => entryIds.includes(n.portId))).toEqual([])
   })
-  it('adds the missing nodes when loading a save from before entries were ports', () => {
+  it('loads a save from before entries were ports with those entries hidden', () => {
     const { workspace, outer, config } = setup()
     outer.setConfigurations([config.id])
     const snapshot = workspace.toSnapshot()
     snapshot.resources.forEach((r) => r.component && (r.component.portNodes = []))
     const loaded = Workspace.restore(snapshot, { next: () => crypto.randomUUID() })
     const definition = loaded.componentResources().map((r) => r.definition!).find((d) => d.configurationIds.length > 0)!
-    expect(definition.portPlacements).toHaveLength(2)
+    expect(definition.portPlacements).toEqual([])
   })
 })

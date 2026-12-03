@@ -3,6 +3,7 @@ import { DomainError } from './DomainError'
 import { Placement } from './Placement'
 import type { ResourceKind } from './ResourceKinds'
 import { connect } from './testing/connect'
+import { showAllPorts } from './testing/showPorts'
 import { Workspace } from './Workspace'
 
 function setup() {
@@ -233,6 +234,7 @@ describe('Diagram', () => {
       const def = s.definitionOf(outer)
       s.workspace.setPorts(outer.resourceId, 'inputs', [{ name: 'in', typeId: null }])
       s.workspace.setPorts(outer.resourceId, 'outputs', [{ name: 'out', typeId: null }])
+      showAllPorts(def)
       const level = s.childOf(outer)
       const inner = level.addPlacement(s.component().resourceId, { x: 0, y: 0 })
       const innerDef = s.definitionOf(inner)
