@@ -755,6 +755,39 @@ form.dialog-fields button[type='submit'] {
   max-height: 80vh;
   overflow-y: auto;
 }
+/* Tabs sit on their own line above the panel; the dialog otherwise wraps its children. */
+.dialog-tabs {
+  flex-basis: 100%;
+  flex-wrap: nowrap;
+  gap: 2px;
+  justify-content: flex-start;
+  border-bottom: 1px solid var(--border);
+}
+/* Wide enough that all six tabs fit on one row. */
+.definition-dialog {
+  width: min(820px, 90vw);
+}
+/* Browser-tab look: rounded top, no bottom edge, and the selected tab overlaps the strip's rule to join the panel. */
+.dialog-tabs .tab {
+  margin-bottom: -1px;
+  padding: 6px 14px;
+  white-space: nowrap;
+  background: var(--bg);
+  border-bottom-color: transparent;
+  border-radius: 8px 8px 0 0;
+}
+.dialog-tabs .tab[aria-selected='true'] {
+  background: var(--surface);
+  border-color: var(--border);
+  border-top-color: var(--accent);
+  border-bottom-color: var(--surface);
+}
+.dialog-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 160px;
+}
 .dropdown {
   position: relative;
 }

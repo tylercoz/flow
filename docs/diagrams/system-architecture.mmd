@@ -21,6 +21,7 @@ flowchart TD
         EnvironmentVariablesDialog
         DropdownMenu["DropdownMenu: button with a popup list of actions"]
         ConfigEntriesDialog["ConfigEntriesDialog: edits a configuration's entries"]
+        ComponentDefinitionDialog["ComponentDefinitionDialog: tabs for inputs, outputs, exceptions, environment variables, local variables, description"]
         CatalogDialog["CatalogDialog: shared list dialog"]
         IdListEditor["IdListEditor: chosen ids plus add select"]
         idListEdit["idListEdit: availableEntries"]
@@ -130,7 +131,9 @@ flowchart TD
     ExceptionsDialog --> CatalogDialog
     EnvironmentVariablesDialog --> CatalogDialog
     CatalogDialog --> FocusGroup
-    Inspector --> IdListEditor
+    Inspector -->|"Edit button, component"| ComponentDefinitionDialog
+    ComponentDefinitionDialog --> FocusGroup
+    ComponentDefinitionDialog --> IdListEditor
     IdListEditor -->|availableEntries| idListEdit
     EnvironmentVariablesDialog --> FocusGroup
     FocusGroup -->|"beginGroup on focus, endGroup on blur"| History
@@ -138,7 +141,8 @@ flowchart TD
     App -->|passes deleteFlow| CanvasView
     App -->|passes deleteFlow| Sidebar
     Sidebar -->|passes deleteFlow| Inspector
-    Inspector -->|setName, setResourceType, setPorts| Workspace
+    Inspector -->|setName, setResourceType| Workspace
+    ComponentDefinitionDialog -->|setPorts| Workspace
     Inspector --> RemoteField
     RemoteField -->|setRemote| Resource
     ConfirmDialog -->|reads pending| DeleteFlow
@@ -197,10 +201,10 @@ flowchart TD
     TypesDialog -->|add, rename, remove types| Workspace
     TypesDialog -->|remove refused| Notifier
     ExceptionsDialog -->|"add, rename, exceptionUsage, removeException (after confirmation)"| Workspace
-    Inspector -->|setExceptions| ComponentDefinition
+    ComponentDefinitionDialog -->|setExceptions| ComponentDefinition
     EnvironmentVariablesDialog -->|"add, rename, environmentVariableUsage, removeEnvironmentVariable (after confirmation)"| Workspace
-    Inspector -->|setEnvironmentVariables| ComponentDefinition
-    Inspector -->|setLocalVariables| ComponentDefinition
+    ComponentDefinitionDialog -->|setEnvironmentVariables| ComponentDefinition
+    ComponentDefinitionDialog -->|setLocalVariables, setNotes| ComponentDefinition
     View -->|useStore| Domain
     View -->|commands| Domain
     AutoSaver -->|subscribes| Workspace
