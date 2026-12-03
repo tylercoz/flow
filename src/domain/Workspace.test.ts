@@ -433,3 +433,36 @@ describe('Workspace.setPorts', () => {
     expect(() => workspace.setPorts('nope', 'inputs', [])).toThrow(expect.objectContaining({ code: 'MISSING_RESOURCE' }))
   })
 })
+
+describe('Workspace configurations', () => {
+  const setup = () => {
+    const ctx = setupComponents()
+    const placement = ctx.workspace.createPlacedResource(ctx.workspace.root, { kind: 'configuration', name: 'env' }, { x: 0, y: 0 })
+    return { ...ctx, config: placement }
+  }
+  it('stores each configuration once per component and notifies once', () => {
+    const { workspace, outer, config } = setup()
+    const before = workspace.getVersion()
+    outer.setConfigurations([config.resourceId, config.resourceId])
+    expect(outer.configurationIds).toEqual([config.resourceId])
+    expect(workspace.getVersion()).toBe(before + 1)
+  })
+  it('drops a removed configuration from every component as one undo step', () => {
+    const { workspace, outer, other, config } = setup()
+    ;[outer, other].forEach((c) => c.setConfigurations([config.resourceId]))
+    const history = new History(workspace, { reconcile: () => {} })
+    history.start()
+    workspace.removeResource(config.resourceId)
+    expect([outer, other].map((c) => c.configurationIds)).toEqual([[], []])
+    history.undo()
+    // Undo rebuilds the definitions, so the old objects are stale.
+    expect(workspace.componentResources().map((r) => r.definition!.configurationIds).filter((ids) => ids.length > 0)).toEqual([[config.resourceId], [config.resourceId]])
+    expect(history.canUndo).toBe(false)
+  })
+  it('drops a configuration that is pruned because its last Placement was removed', () => {
+    const { workspace, outer, config } = setup()
+    outer.setConfigurations([config.resourceId])
+    workspace.root.removePlacement(config.id)
+    expect(outer.configurationIds).toEqual([])
+  })
+})

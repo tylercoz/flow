@@ -31,6 +31,8 @@ export type ComponentDto = {
   notes: string
   exceptionIds: string[]
   environmentVariableIds: string[]
+  // Ids of configuration Resources. Optional so data saved before it existed still loads, as empty.
+  configurationIds?: string[]
   // Named only inside this component, so they have no workspace catalog.
   localVariables: LocalVariable[]
   diagram: DiagramDto

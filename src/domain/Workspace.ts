@@ -339,7 +339,7 @@ export class Workspace implements ObservableStore {
     this.lock.assertEditable()
     if (!this._resources.get(id)) throw new DomainError('MISSING_RESOURCE', 'The resource no longer exists.')
     this.allDiagrams().forEach((d) => d.dropPlacementsOf(id))
-    this._resources.remove(id)
+    this.removeFromRegistry(id)
     this.pruneOrphans()
     this.signal.notify()
   }
@@ -349,8 +349,13 @@ export class Workspace implements ObservableStore {
       const placed = new Set(this.allDiagrams().flatMap((d) => d.placements.map((p) => p.resourceId)))
       const orphans = this._resources.all.filter((r) => !placed.has(r.id))
       if (orphans.length === 0) return
-      orphans.forEach((r) => this._resources.remove(r.id))
+      orphans.forEach((r) => this.removeFromRegistry(r.id))
     }
+  }
+  // A component cannot keep pointing at a configuration Resource that no longer exists.
+  private removeFromRegistry(id: string): void {
+    this._resources.remove(id)
+    this.definitions().forEach((c) => c.dropConfiguration(id))
   }
   private requireType(typeId: string): void {
     if (!this._types.has(typeId)) throw new DomainError('UNKNOWN_TYPE', 'The data type does not exist.')

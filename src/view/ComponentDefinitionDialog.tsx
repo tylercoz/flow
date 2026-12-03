@@ -7,12 +7,13 @@ import { useEscapeKey } from './useEscapeKey'
 import { useStore } from './useStore'
 
 const TABS = [
+  { id: 'description', label: 'Description' },
   { id: 'inputs', label: 'Inputs' },
   { id: 'outputs', label: 'Outputs' },
   { id: 'exceptions', label: 'Exceptions' },
   { id: 'environment', label: 'Environment variables' },
+  { id: 'configuration', label: 'Configuration' },
   { id: 'locals', label: 'Local variables' },
-  { id: 'description', label: 'Description' },
 ] as const
 type TabId = (typeof TABS)[number]['id']
 
@@ -20,7 +21,7 @@ export function ComponentDefinitionDialog({ resourceId, onClose }: { resourceId:
   const { workspace } = useApp()
   useStore(workspace)
   useEscapeKey(onClose)
-  const [tab, setTab] = useState<TabId>('inputs')
+  const [tab, setTab] = useState<TabId>('description')
   const resource = workspace.resources.get(resourceId)
   const definition = resource?.definition
   // A removed Resource (e.g. via undo) leaves nothing to edit.
@@ -90,6 +91,16 @@ export function ComponentDefinitionDialog({ resourceId, onClose }: { resourceId:
         chosen={definition.environmentVariableIds}
         idPrefix={idPrefix}
         onChange={(ids) => definition.setEnvironmentVariables(ids)}
+      />
+    ),
+    configuration: () => (
+      <IdListEditor
+        label="Configuration"
+        noun="configuration"
+        entries={workspace.resources.byKind('configuration')}
+        chosen={definition.configurationIds}
+        idPrefix={idPrefix}
+        onChange={(ids) => definition.setConfigurations(ids)}
       />
     ),
     locals: () => (

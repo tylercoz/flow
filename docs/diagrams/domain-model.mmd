@@ -148,6 +148,9 @@ classDiagram
         dropException(id)
         setEnvironmentVariables(ids)  %% each variable gets a port node that only starts Links
         dropEnvironmentVariable(id)
+        configurationIds: ids of configuration Resources
+        setConfigurations(ids)
+        dropConfiguration(id)  %% called when that Resource is removed
         localVariables: list of LocalVariable, owned by this component
         setLocalVariables(variables)  %% replaces the list; each gets a port node that only starts Links
     }

@@ -788,12 +788,12 @@ form.dialog-fields button[type='submit'] {
 /* Tabs sit on their own line above the panel; the dialog otherwise wraps its children. */
 .dialog-tabs {
   flex-basis: 100%;
-  flex-wrap: nowrap;
+  /* Seven tabs overflow a narrow dialog, so they wrap onto a second row instead of being clipped. */
+  flex-wrap: wrap;
   gap: 2px;
   justify-content: flex-start;
   border-bottom: 1px solid var(--border);
 }
-/* Wide enough that all six tabs fit on one row. */
 .definition-dialog {
   width: min(820px, 90vw);
 }

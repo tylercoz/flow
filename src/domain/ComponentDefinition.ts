@@ -23,6 +23,8 @@ export class ComponentDefinition {
   private _exceptionIds: string[]
   // Ids into Workspace.environmentVariables.
   private _environmentVariableIds: string[]
+  // Ids of configuration Resources.
+  private _configurationIds: string[]
   // Owned by this component, unlike the shared environment variables.
   private _localVariables: LocalVariable[]
   private readonly onChange: () => void
@@ -38,6 +40,7 @@ export class ComponentDefinition {
     this._notes = initial.notes ?? ''
     this._exceptionIds = [...(initial.exceptionIds ?? [])]
     this._environmentVariableIds = [...(initial.environmentVariableIds ?? [])]
+    this._configurationIds = [...(initial.configurationIds ?? [])]
     this._localVariables = (initial.localVariables ?? []).map((v) => ({ ...v }))
     this.onChange = onChange
     diagram.attachPortOwner(this)
@@ -160,6 +163,18 @@ export class ComponentDefinition {
     this.syncPortPlacements()
   }
 
+  get configurationIds(): readonly string[] {
+    return this._configurationIds
+  }
+  setConfigurations(ids: readonly string[]): void {
+    this.lock.assertEditable()
+    this._configurationIds = [...new Set(ids)]
+    this.onChange()
+  }
+  // Does not notify, for the same reason as dropException.
+  dropConfiguration(id: string): void {
+    this._configurationIds = this._configurationIds.filter((c) => c !== id)
+  }
   get localVariables(): readonly LocalVariable[] {
     return this._localVariables
   }

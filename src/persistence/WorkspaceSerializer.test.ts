@@ -29,12 +29,14 @@ const componentResource = (id: string, over: Record<string, unknown> = {}, child
       notes: '',
       exceptionIds: [],
       environmentVariableIds: [],
+      configurationIds: [],
       localVariables: [],
       diagram: child,
       ...over,
     },
   }
 }
+const configResource = (id: string) => ({ id, kind: 'configuration', name: '', typeId: null, format: '', entries: [], component: null })
 const port = (id: string) => ({ id, name: id, typeId: null })
 const valid = (root = diagram('root'), resources: unknown[] = [], over: Record<string, unknown> = {}) => ({
   schemaVersion: 16,
@@ -161,6 +163,22 @@ describe('WorkspaceSerializer', () => {
       environmentVariables: [{ id: 'v1', name: 'DATABASE_URL' }],
     })
     expect(serializer.deserialize(raw)).toEqual(raw)
+  })
+  it('keeps the configuration ids of component Resources', () => {
+    const raw = valid(diagram('r'), [componentResource('a', { configurationIds: ['cfg'] }), configResource('cfg')])
+    expect(serializer.deserialize(raw)).toEqual(raw)
+  })
+  it('loads a save from before components had configurations as having none', () => {
+    const raw = valid(diagram('r'), [componentResource('a', { configurationIds: undefined })])
+    const loaded = serializer.deserialize(raw)
+    expect(loaded.resources[0].component?.configurationIds).toEqual([])
+  })
+  it('rejects a component Resource that names a missing configuration', () => {
+    expect(() => serializer.deserialize(valid(diagram('r'), [componentResource('a', { configurationIds: ['ghost'] })]))).toThrow(PersistenceError)
+  })
+  it('rejects a component Resource that names a resource that is not a configuration', () => {
+    const database = { id: 'db', kind: 'database', name: '', typeId: null, component: null }
+    expect(() => serializer.deserialize(valid(diagram('r'), [componentResource('a', { configurationIds: ['db'] }), database]))).toThrow(PersistenceError)
   })
   describe('port nodes', () => {
     const ports = { inputs: [port('in')], outputs: [port('out')] }

@@ -57,6 +57,7 @@ export class WorkspaceSerializer {
         notes: h.component.notes,
         exceptionIds: h.component.exceptionIds,
         environmentVariableIds: h.component.environmentVariableIds,
+        configurationIds: h.component.configurationIds,
         localVariables: h.component.localVariables,
         diagram: parseDiagram(h.component.rawDiagram, `resources[${h.id}].diagram`, resourceEnds, portEnds(h.component)),
       },
@@ -76,6 +77,7 @@ export class WorkspaceSerializer {
     assertTypesExist(resources, typeIds)
     assertExceptionsExist(resources, new Set(exceptions.map((e) => e.id)))
     assertEnvironmentVariablesExist(resources, new Set(environmentVariables.map((v) => v.id)))
+    assertConfigurationsExist(resources)
     return { schemaVersion: 16, project: parseProject(obj.project), types, exceptions, environmentVariables, resources, diagrams }
   }
 }
@@ -156,6 +158,14 @@ function assertEnvironmentVariablesExist(resources: readonly ResourceDto[], vari
     if (missing !== undefined) throw new PersistenceError(`Component uses unknown environment variable ${missing}`)
   }
 }
+// Same reasoning again: a configuration id that is missing, or names another kind, could never be shown or fixed.
+function assertConfigurationsExist(resources: readonly ResourceDto[]): void {
+  const configurationIds = new Set(resources.filter((r) => r.kind === 'configuration').map((r) => r.id))
+  for (const r of resources) {
+    const missing = r.component?.configurationIds?.find((id) => !configurationIds.has(id))
+    if (missing !== undefined) throw new PersistenceError(`Component uses unknown configuration ${missing}`)
+  }
+}
 // A cycle of component Resources would make the model infinite, so reject it at load.
 function assertNoCycle(roots: readonly DiagramDto[], resources: readonly ResourceDto[]): void {
   const childOf = new Map<string, string>()
@@ -213,6 +223,7 @@ function parseHeader(v: unknown, path: string, typeIds: ReadonlySet<string>): Re
       notes: asString(c.notes, `${path}.component.notes`),
       exceptionIds: asArray(c.exceptionIds, `${path}.component.exceptionIds`).map((e, i) => asString(e, `${path}.component.exceptionIds[${i}]`)),
       environmentVariableIds: parseEnvironmentVariableIds(c, `${path}.component`),
+      configurationIds: parseConfigurationIds(c, `${path}.component`),
       localVariables: parseLocalVariables(c, `${path}.component`),
       rawDiagram: c.diagram,
     }
@@ -243,6 +254,11 @@ function parseEntry(v: unknown, path: string, typeIds: ReadonlySet<string>): Con
 }
 function parseLocalVariables(c: Obj, path: string): LocalVariable[] {
   return asArray(c.localVariables, `${path}.localVariables`).map((v, i) => parseType(v, `${path}.localVariables[${i}]`))
+}
+// Absent in saves from before components referenced configurations, which loads as none.
+function parseConfigurationIds(c: Obj, path: string): string[] {
+  if (c.configurationIds === undefined) return []
+  return asArray(c.configurationIds, `${path}.configurationIds`).map((e, i) => asString(e, `${path}.configurationIds[${i}]`))
 }
 function parseEnvironmentVariableIds(c: Obj, path: string): string[] {
   return asArray(c.environmentVariableIds, `${path}.environmentVariableIds`).map((e, i) => asString(e, `${path}.environmentVariableIds[${i}]`))

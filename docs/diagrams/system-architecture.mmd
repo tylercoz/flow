@@ -21,7 +21,7 @@ flowchart TD
         EnvironmentVariablesDialog
         DropdownMenu["DropdownMenu: button with a popup list of actions"]
         ConfigEntriesDialog["ConfigEntriesDialog: edits a configuration's entries"]
-        ComponentDefinitionDialog["ComponentDefinitionDialog: tabs for inputs, outputs, exceptions, environment variables, local variables, description"]
+        ComponentDefinitionDialog["ComponentDefinitionDialog: tabs for inputs, outputs, exceptions, environment variables, configuration, local variables, description"]
         CatalogDialog["CatalogDialog: shared list dialog"]
         IdListEditor["IdListEditor: chosen ids plus add select"]
         idListEdit["idListEdit: availableEntries"]
@@ -212,6 +212,7 @@ flowchart TD
     ComponentDefinitionDialog -->|setExceptions| ComponentDefinition
     EnvironmentVariablesDialog -->|"add, rename, environmentVariableUsage, removeEnvironmentVariable (after confirmation)"| Workspace
     ComponentDefinitionDialog -->|setEnvironmentVariables| ComponentDefinition
+    ComponentDefinitionDialog -->|setConfigurations| ComponentDefinition
     ComponentDefinitionDialog -->|setLocalVariables, setNotes| ComponentDefinition
     App --> ViewSelector
     ViewSelector -->|"setOption: any option off enters View Mode"| ViewState
