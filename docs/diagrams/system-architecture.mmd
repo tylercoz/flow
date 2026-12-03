@@ -11,7 +11,8 @@ flowchart TD
         ProjectDialog["ProjectDialog: name, description, dates"]
         CanvasView
         PlacementFinder["PlacementFinder: find bar, steps through a Resource's Placements across Levels"]
-        Sidebar["Sidebar: Details and Resources tabs"]
+        Sidebar["Sidebar: Details"]
+        ResourcesMenu["ResourcesMenu: header popover"]
         Inspector
         RemoteField["RemoteField: link when not editing"]
         ResourcesPanel["ResourcesPanel: all resource names"]
@@ -113,8 +114,9 @@ flowchart TD
     ResourcesPanel -->|"click a Resource: onFind"| App
     CanvasView -->|"reveal: select and centre the Placement"| Diagram
     App --> Sidebar
-    Sidebar -->|Details tab| Inspector
-    Sidebar -->|Resources tab| ResourcesPanel
+    Sidebar --> Inspector
+    App --> ResourcesMenu
+    ResourcesMenu --> ResourcesPanel
     ResourcesPanel -->|"resources.all; double-click renames via setName"| Workspace
     App --> ConfirmDialog
     App -->|Catalogs menu in header| DropdownMenu

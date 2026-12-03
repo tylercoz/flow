@@ -7,6 +7,7 @@ import { ConfigEntriesDialog } from './ConfigEntriesDialog'
 import { RemoteField } from './RemoteField'
 import { useApp } from './AppProvider'
 import type { DeleteFlow } from './DeleteFlow'
+import { DropdownMenu } from './DropdownMenu'
 import { FocusGroup } from './FocusGroup'
 import { useStore } from './useStore'
 interface InspectorProps {
@@ -85,12 +86,15 @@ export function Inspector({ item, diagram, deleteFlow }: InspectorProps) {
           </div>
         )}
       </FocusGroup>
-      <button type="button" className="btn-danger" onClick={() => deleteFlow.request(diagram, { kind: 'placement', id: item.id })}>
-        Delete
-      </button>
-      <button type="button" className="btn-danger" onClick={() => deleteFlow.request(diagram, { kind: 'resource', id: resource.id })}>
-        Delete resource
-      </button>
+      <DropdownMenu
+        label="Delete"
+        up
+        buttonClassName="btn-danger btn-quiet"
+        items={[
+          { label: 'Delete placement', onSelect: () => deleteFlow.request(diagram, { kind: 'placement', id: item.id }) },
+          { label: 'Delete resource', onSelect: () => deleteFlow.request(diagram, { kind: 'resource', id: resource.id }) },
+        ]}
+      />
     </>
   )
 }

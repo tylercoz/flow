@@ -576,11 +576,23 @@ textarea:focus {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
-/* The Inspector's fields and delete buttons are direct children, so the column and gap live here. */
+/* The Inspector's fields and delete buttons are direct children, so the column and gap live here.
+   The panel and its fieldset fill the sidebar so the Delete menu can sit at the bottom. */
 .sidebar-panel {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 14px;
+}
+.sidebar-panel > .readonly-fieldset {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+}
+.sidebar-panel > .readonly-fieldset > .dropdown {
+  margin-top: auto;
+  align-self: flex-start;
 }
 .resource-section-title {
   margin: 0 0 4px;
@@ -676,6 +688,18 @@ form.dialog-fields button[type='submit'] {
 }
 .btn-danger:hover:not(:disabled) {
   border-color: var(--danger);
+}
+.btn-quiet {
+  padding-left: 0;
+  background: none;
+  border-color: transparent;
+  opacity: 0.55;
+}
+.btn-quiet:hover:not(:disabled),
+.btn-quiet[aria-expanded='true'] {
+  background: none;
+  border-color: transparent;
+  opacity: 1;
 }
 
 .notifications {
@@ -910,6 +934,15 @@ form.dialog-fields button[type='submit'] {
   border: 1px solid var(--border);
   border-radius: 10px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+.resources-popover {
+  width: 320px;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+.dropdown-menu-up {
+  top: auto;
+  bottom: calc(100% + 6px);
 }
 .dropdown-menu-left {
   left: 0;

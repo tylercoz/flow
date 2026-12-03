@@ -5,10 +5,13 @@ interface DropdownMenuProps {
   title?: string
   /** Which edge of the button the menu lines up with; use "right" for buttons at the window's right edge. */
   align?: 'left' | 'right'
+  /** Opens the menu above the button, for buttons at the bottom of a panel. */
+  up?: boolean
+  buttonClassName?: string
   items: readonly { label: string; title?: string; onSelect: () => void }[]
 }
 
-export function DropdownMenu({ label, title, align = 'left', items }: DropdownMenuProps) {
+export function DropdownMenu({ label, title, align = 'left', up, buttonClassName, items }: DropdownMenuProps) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -28,11 +31,11 @@ export function DropdownMenu({ label, title, align = 'left', items }: DropdownMe
   }, [open])
   return (
     <div className="dropdown" ref={root}>
-      <button type="button" title={title} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" className={buttonClassName} title={title} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
         {label}
       </button>
       {open && (
-        <div className={`dropdown-menu dropdown-menu-${align}`} role="menu">
+        <div className={`dropdown-menu dropdown-menu-${align}${up ? ' dropdown-menu-up' : ''}`} role="menu">
           {items.map((item) => (
             <button
               type="button"

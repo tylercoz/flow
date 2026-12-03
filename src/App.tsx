@@ -9,6 +9,7 @@ import { ProjectControls } from './view/ProjectControls'
 import { LevelControls } from './view/LevelControls'
 import { HistoryControls } from './view/HistoryControls'
 import { PlacementFinder } from './view/PlacementFinder'
+import { ResourcesMenu } from './view/ResourcesMenu'
 import { Sidebar } from './view/Sidebar'
 import { locatePlacements } from './domain/PlacementLocator'
 import { DropdownMenu } from './view/DropdownMenu'
@@ -98,6 +99,7 @@ function Layout() {
         <LevelControls />
         <HistoryControls />
         <ViewSelector />
+        <ResourcesMenu onFind={startFind} />
         <DropdownMenu
           label="Catalogs"
           align="right"
@@ -148,7 +150,7 @@ function Layout() {
           onPointerCancel={endResize}
           onKeyDown={resizeByKey}
         />
-        <Sidebar item={selected} diagram={diagram} deleteFlow={deleteFlow} width={sidebarWidth} onFind={startFind} />
+        <Sidebar item={selected} diagram={diagram} deleteFlow={deleteFlow} width={sidebarWidth} />
       </main>
       <footer className="app-footer">
         {views.readOnly && (
