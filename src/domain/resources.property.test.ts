@@ -137,7 +137,7 @@ describe('resources properties', () => {
           if (edit === 'name') resource.setName(text)
           else if (edit === 'notes') definition.setNotes(text)
           else if (edit === 'inputs' || edit === 'outputs') {
-            workspace.setPorts(resource.id, edit, [...portsBefore[edit], { name: text, typeId: null }])
+            workspace.setPorts(resource.id, edit, [...portsBefore[edit], { name: text, typeIds: [] }])
           } else if (edit === 'exception') definition.setExceptions([...definition.exceptionIds, exception.id])
           else definition.setEnvironmentVariables([...definition.environmentVariableIds, variable.id])
 
@@ -222,7 +222,7 @@ describe('resources properties', () => {
             const owners = workspace.componentResources()
             if (owners.length === 0) return
             const owner = owners[pick % owners.length]
-            workspace.setPorts(owner.id, 'inputs', [...owner.definition!.inputs, { name: 'typed', typeId: type.id }])
+            workspace.setPorts(owner.id, 'inputs', [...owner.definition!.inputs, { name: 'typed', typeIds: [type.id] }])
           } else if (usage === 'resource') {
             const typed = workspace.resources.all.filter((r) => RESOURCE_KINDS[r.kind].typed)
             if (typed.length === 0) return
@@ -233,8 +233,8 @@ describe('resources properties', () => {
         // Computed from the snapshot, independently of Workspace's own scan.
         const snapshot = JSON.parse(workspace.capture()) as WorkspaceSnapshot
         const referenced = new Set<string>()
-        const ports = (d: { inputs: { typeId: string | null }[]; outputs: { typeId: string | null }[] }): void =>
-          [...d.inputs, ...d.outputs].forEach((p) => p.typeId && referenced.add(p.typeId))
+        const ports = (d: { inputs: { typeIds: string[] }[]; outputs: { typeIds: string[] }[] }): void =>
+          [...d.inputs, ...d.outputs].forEach((p) => p.typeIds.forEach((t) => referenced.add(t)))
         snapshot.resources.forEach((r) => {
           if (r.typeId) referenced.add(r.typeId)
           if (!r.component) return

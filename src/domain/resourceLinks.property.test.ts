@@ -2,6 +2,7 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import type { Diagram } from './Diagram'
 import { DomainError } from './DomainError'
+import { SIDE_PORTS } from './ResourceKinds'
 import { workspaceArb } from './testing/workspaceArbitrary'
 
 const pick = fc.nat({ max: 1000 })
@@ -21,7 +22,8 @@ function assertEndId(diagram: Diagram, nodeId: string, portId: string, role: 'so
   expect(resource).toBeDefined()
   if (resource.definition) {
     const ports = role === 'source' ? resource.definition.outputs : resource.definition.inputs
-    expect(ports.map((p) => p.id)).toContain(portId)
+    // A component end is a port or, for a port-less link, one of the four side handles.
+    expect([...ports.map((p) => p.id), ...SIDE_PORTS]).toContain(portId)
     return
   }
   expect(SIDES).toContain(portId)
@@ -32,7 +34,9 @@ function assertEndId(diagram: Diagram, nodeId: string, portId: string, role: 'so
 function endAllows(diagram: Diagram, nodeId: string, portId: string, role: 'source' | 'target'): boolean {
   const resource = diagram.resourceOf(nodeId)
   if (!resource) return false
-  if (resource.definition) return (role === 'source' ? resource.definition.outputs : resource.definition.inputs).some((p) => p.id === portId)
+  if (resource.definition) {
+    return SIDES.includes(portId) || (role === 'source' ? resource.definition.outputs : resource.definition.inputs).some((p) => p.id === portId)
+  }
   // A Text label has no handles.
   if (resource.kind === 'text') return false
   return SIDES.includes(portId)

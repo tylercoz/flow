@@ -4,10 +4,15 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 import tseslint from 'typescript-eslint'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'e2e-results', 'e2e-report']),
   js.configs.recommended,
   tseslint.configs.recommended,
   reactHooks.configs.flat.recommended,
+  {
+    // Playwright fixtures hand over their value with a callback named `use`, which the hooks rule mistakes for React's.
+    files: ['e2e/**'],
+    rules: { 'react-hooks/rules-of-hooks': 'off' },
+  },
   {
     // Keeps the domain and persistence layers framework-free.
     files: ['src/domain/**', 'src/persistence/**'],

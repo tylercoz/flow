@@ -3,44 +3,39 @@ import { DomainError } from '../domain/DomainError'
 import type { Diagram } from '../domain/Diagram'
 import type { Position } from '../domain/NodeBounds'
 import { RESOURCE_KINDS, type ResourceKind } from '../domain/ResourceKinds'
-import type { ShapeKind } from '../domain/Shape'
+import { KIND_LABELS, SHAPE_LABELS } from './kindLabels'
 import { useApp } from './AppProvider'
+import { displayName } from './displayName'
 import { ResourceIcon } from './resourceIcons'
+import { TypePicker } from './TypePicker'
 import { useEscapeKey } from './useEscapeKey'
 import { useStore } from './useStore'
 
-export const KIND_LABELS: Record<ResourceKind, string> = {
-  database: 'Database',
-  repository: 'Repository',
-  artifact: 'Artifact',
-  user: 'User',
-  'input-object': 'Input object',
-  component: 'Component',
-  text: 'Text',
-  configuration: 'Configuration',
-}
+export { KIND_LABELS, SHAPE_LABELS }
+type Props = { kind: ResourceKind; diagram: Diagram; position: Position; onClose: () => void; onPlaced: () => void }
 
-export const SHAPE_LABELS: Record<ShapeKind, string> = { box: 'Box', diamond: 'Diamond' }
-type Props = { kind: ResourceKind; diagram: Diagram; position: Position; onClose: () => void }
-
-export function ResourcePicker({ kind, diagram, position, onClose }: Props) {
-  const { workspace, notifier } = useApp()
+export function ResourcePicker({ kind, diagram, position, onClose, onPlaced }: Props) {
+  const { workspace, notifier, history } = useApp()
   useStore(workspace)
   useEscapeKey(onClose)
   const [name, setName] = useState('')
   const [typeId, setTypeId] = useState('')
   const typed = RESOURCE_KINDS[kind].typed
-  const noTypes = typed && workspace.types.length === 0
   const label = KIND_LABELS[kind]
 
   // Domain errors (e.g. a Resource deleted while the dialog is open) are shown, not swallowed.
   const run = (action: () => void) => {
+    // One group, so the new Placement and the Frame membership it gains are one undo step.
+    history.beginGroup()
     try {
       action()
+      onPlaced()
       onClose()
     } catch (e) {
       if (!(e instanceof DomainError)) throw e
       notifier.post('resource-picker', e.message, 'transient')
+    } finally {
+      history.endGroup()
     }
   }
 
@@ -54,7 +49,7 @@ export function ResourcePicker({ kind, diagram, position, onClose }: Props) {
             .filter((resource) => !workspace.wouldCreateCycle(diagram, resource.id))
             .map((resource) => (
             <button type="button" className="picker-item" key={resource.id} onClick={() => run(() => diagram.addPlacement(resource.id, position))}>
-              <ResourceIcon kind={kind} /> {resource.name || 'Unnamed'}
+              <ResourceIcon kind={kind} /> {displayName(resource, workspace.types, 'Unnamed')}
             </button>
           ))}
         </div>
@@ -79,24 +74,15 @@ export function ResourcePicker({ kind, diagram, position, onClose }: Props) {
                   e.currentTarget.form?.requestSubmit()
                 }
               }}
-              disabled={noTypes}
               autoFocus
             />
           </div>
           {typed && (
             <div className="field-row">
-              <select aria-label="Data Type" value={typeId} onChange={(e) => setTypeId(e.target.value)} disabled={noTypes}>
-                <option value="">Choose a Data Type</option>
-                {workspace.types.map((type) => (
-                  <option key={type.id} value={type.id}>
-                    {type.name || 'Unnamed'}
-                  </option>
-                ))}
-              </select>
+              <TypePicker mode="single" label="Data Type" value={{ typeIds: typeId ? [typeId] : [], nullable: false }} onChange={(t) => setTypeId(t.typeIds[0] ?? '')} />
             </div>
           )}
-          {noTypes && <p>Add a Data Type first</p>}
-          <button type="submit" disabled={noTypes || (typed && typeId === '')}>
+          <button type="submit" disabled={typed && typeId === ''}>
             Create {label.toLowerCase()}
           </button>
         </form>

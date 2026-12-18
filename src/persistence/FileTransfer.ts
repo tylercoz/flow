@@ -7,29 +7,35 @@ export interface FileTransfer {
   pick(): Promise<PickedFile | null>
 }
 
+/** Null when the user cancels the picker. */
+export function readTextFile(accept: string): Promise<PickedFile | null> {
+  return new Promise((resolve, reject) => {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = accept
+    input.addEventListener('change', () => {
+      const file = input.files?.[0]
+      if (!file) return resolve(null)
+      file.text().then((text) => resolve({ name: file.name, text }), reject)
+    })
+    // Fires when the picker is dismissed, so the caller's promise does not hang.
+    input.addEventListener('cancel', () => resolve(null))
+    input.click()
+  })
+}
+export function downloadText(filename: string, text: string, type = 'application/json'): void {
+  const url = URL.createObjectURL(new Blob([text], { type }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  URL.revokeObjectURL(url)
+}
 export class BrowserFileTransfer implements FileTransfer {
   download(filename: string, text: string): void {
-    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = filename
-    link.click()
-    URL.revokeObjectURL(url)
+    downloadText(filename, text)
   }
-
   pick(): Promise<PickedFile | null> {
-    return new Promise((resolve, reject) => {
-      const input = document.createElement('input')
-      input.type = 'file'
-      input.accept = '.json,application/json'
-      input.addEventListener('change', () => {
-        const file = input.files?.[0]
-        if (!file) return resolve(null)
-        file.text().then((text) => resolve({ name: file.name, text }), reject)
-      })
-      // Fires when the picker is dismissed, so the caller's promise does not hang.
-      input.addEventListener('cancel', () => resolve(null))
-      input.click()
-    })
+    return readTextFile('.json,application/json')
   }
 }

@@ -3,17 +3,25 @@ sequenceDiagram
     participant C as ProjectControls
     participant P as ProjectFiles
     participant F as FileTransfer
+    participant K as ProjectFileSaver
     participant S as WorkspaceSerializer
     participant W as Workspace
     participant H as History
     participant V as Navigator
     participant N as Notifier
-    U->>C: Save (button or Ctrl/Cmd+S)
-    C->>P: save()
+    U->>C: Save (button or Ctrl/Cmd+S) or Save As
+    C->>P: save() or saveAs()
     P->>W: stampSaved(now)
     P->>S: serialize(workspace)
-    P->>F: download(slug.flow.json, JSON)
-    P->>P: savedCapture = capture(), now clean
+    P->>K: save(slug.flow.json, JSON, saveAs)
+    Note over K: picker sink asks on first Save and Save As, then overwrites its handle; download sink when the API is missing
+    alt cancelled (AbortError)
+        K-->>P: cancelled, stays dirty, no notice
+    else saved
+        K-->>P: saved
+        P->>P: savedCapture = capture(), now clean
+    end
+    Note over P,N: a write error posts "project-file" and stays dirty
     U->>C: Open
     C->>C: confirm discard if isDirty
     C->>P: open()
@@ -23,11 +31,13 @@ sequenceDiagram
     else file chosen
         F-->>P: name, text
         P->>S: deserialize(JSON.parse(text))
+        Note over S: SnapshotMigrator upgrades a v16 or v17 file to v18 first
         alt unreadable or other schemaVersion
             S-->>P: PersistenceError
             P->>N: post("project-file", transient)
             Note over P,W: current project is untouched
         else valid
+            P->>K: forget() the file handle
             P->>W: load(snapshot)
             P->>H: reset()
             P->>V: reconcile()
@@ -36,3 +46,5 @@ sequenceDiagram
     end
     Note over W: Autosave also sees load, so the opened project becomes the crash-recovery copy
     Note over C: beforeunload warns while isDirty, which compares capture() with savedCapture, so undo back to the saved state is clean
+
+    Note over C,P: Import components: ProjectImporter.read() parses the file like open() but never replaces the project. A corrupt file posts "import" and changes nothing. ImportDialog then calls import(), which places the copies below the lowest node of the viewed Level as one undo step

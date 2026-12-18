@@ -16,6 +16,8 @@
   --configuration: #e67e22;
   --local: #9b59d0;
   --output: #1fb35a;
+  --exception: #d9534f;
+  --log: #3b82d6;
   --shadow: 0 1px 2px rgba(101, 71, 53, 0.1), 0 4px 12px rgba(101, 71, 53, 0.1);
   font-family: 'Roboto Mono Variable', ui-monospace, Menlo, monospace;
   font-size: 14px;
@@ -49,6 +51,10 @@
 .react-flow__edge-path,
 .react-flow__connection-path {
   stroke-width: 3;
+}
+/* A link that ends on a component's side handle rather than a port. */
+.react-flow__edge-path.link-portless {
+  stroke-dasharray: 6 4;
 }
 html,
 body,
@@ -95,6 +101,15 @@ textarea {
   border: 1px solid var(--border);
   border-radius: 8px;
   resize: vertical;
+}
+/* The rule above is for text fields. On a checkbox its width: 100% takes the whole flex row and squeezes the label
+   next to it to nothing, so checkboxes keep their natural size everywhere. */
+input[type='checkbox'] {
+  flex: none;
+  width: auto;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--accent);
 }
 input:focus,
 select:focus,
@@ -210,7 +225,7 @@ textarea:focus {
   /* The name box spans the top; the input and output lists sit below it, side by side and touching. */
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr auto;
+  grid-template-rows: 1fr auto auto;
   box-sizing: border-box;
   /* Grows across the flex wrapper and stretches to its height, so the box always matches the resize frame. */
   flex: 1;
@@ -228,6 +243,21 @@ textarea:focus {
 .react-flow__node-resource {
   display: flex;
 }
+.react-flow__node-shape {
+  display: flex;
+}
+/* A translucent region drawn behind other nodes; the title sits on its top edge. */
+.frame-node {
+  flex: 1;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border: 1.5px dashed var(--border);
+  background: color-mix(in srgb, var(--border) 12%, transparent);
+}
+.frame-title {
+  font-weight: 600;
+  color: var(--muted, currentColor);
+}
 .placement-node {
   display: flex;
   align-items: center;
@@ -240,8 +270,17 @@ textarea:focus {
   box-shadow: var(--shadow);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
+/* Absolute so it never takes a flex or grid cell; the React Flow node wrapper is its positioned ancestor. */
+.note-icon {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  color: var(--muted, currentColor);
+  pointer-events: auto;
+}
 /* Pinned to the title line; the entries below would otherwise pull a centered icon down the node. */
-.placement-node > svg {
+/* Not the diamond outline: its margin pushed the outline below the centred text. */
+.placement-node > svg:not(.diamond-shape) {
   align-self: flex-start;
   margin-top: 4px;
 }
@@ -253,6 +292,8 @@ textarea:focus {
 .placement-node.diamond-node {
   position: relative;
   justify-content: center;
+  /* The four empty handle wrappers are flex items too; each gap would push the text left of centre. */
+  gap: 0;
   background: transparent;
   border: none;
   box-shadow: none;
@@ -276,6 +317,12 @@ textarea:focus {
 }
 .diamond-node .placement-text {
   position: relative;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  /* Keeps the text inside the inscribed rectangle, which is half the diamond's box. */
+  max-width: 50%;
 }
 .placement-node:hover,
 .react-flow__node.selected .placement-node {
@@ -296,6 +343,24 @@ textarea:focus {
 }
 .local-port-node {
   border-left: 4px solid var(--local);
+}
+.exception-port-node {
+  border-right: 4px solid var(--exception);
+}
+.log-port-node {
+  border-right: 4px solid var(--log);
+}
+/* Exceptions and log channels sit in a third row under the outputs. */
+.channel-ports {
+  grid-area: 3 / 2;
+  border-left: 1.5px solid var(--border);
+  border-top: 1.5px solid var(--border);
+}
+.channel-ports .port-exception {
+  background: color-mix(in srgb, var(--exception) 30%, var(--surface));
+}
+.channel-ports .port-log {
+  background: color-mix(in srgb, var(--log) 30%, var(--surface));
 }
 .placement-text {
   display: flex;
@@ -465,6 +530,11 @@ textarea:focus {
 .drop-active .react-flow__node:not(.drop-target, .dragging) {
   filter: blur(2px);
 }
+.drag-guide {
+  position: absolute;
+  background: var(--accent);
+  pointer-events: none;
+}
 .react-flow__node.drop-target .component-node {
   transform: scale(1.12);
   border-color: var(--accent);
@@ -626,6 +696,19 @@ textarea:focus {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.inspector-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.inspector-section h3 {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.mono-textarea {
+  font-family: var(--font-mono, monospace);
+}
 .inspector-fields {
   display: flex;
   flex-direction: column;
@@ -677,6 +760,16 @@ textarea:focus {
 .dialog .field-row {
   flex-basis: 100%;
   margin-bottom: 0;
+}
+/* The shape editor drops to its own line under the name, otherwise a nowrap row squeezes the name to a sliver. */
+.dialog .field-row:has(> .type-shape) {
+  flex-wrap: wrap;
+}
+.type-shape {
+  flex: 1 0 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 /* .dialog .field-row zeroes its margin, which leaves the picker's submit button touching the field above. */
 form.dialog-fields button[type='submit'] {
@@ -892,14 +985,25 @@ form.dialog-fields button[type='submit'] {
   color: var(--danger);
   border-color: var(--danger);
 }
+.config-entry .badge {
+  font-size: 0.8em;
+  white-space: nowrap;
+  opacity: 0.7;
+}
 /* Outranks `.dialog .field-row`, which zeroes the margin. Top alignment keeps key and value from stretching with a tall note. */
 .dialog .field-row.config-entry {
   align-items: flex-start;
   margin-bottom: 6px;
 }
-/* The key is short, so it gets a fixed share and the note takes the spare width. */
-.dialog .config-entry input {
-  flex: 0 1 11em;
+/* The key widens with its text up to the max width, then wraps. field-sizing is not supported in Firefox/Safari, so the field keeps its normal width there. */
+.dialog .config-entry .config-key {
+  flex: 0 1 auto;
+  /* The global `width: 100%` would override field-sizing and pin the key at the shrunk full width. */
+  width: auto;
+  min-width: 11em;
+  max-width: 24em;
+  field-sizing: content;
+  resize: none;
 }
 /* The note grows with its text up to the cap, then scrolls. Browsers without field-sizing keep one scrolling line. */
 .config-entry textarea {
@@ -940,6 +1044,12 @@ form.dialog-fields button[type='submit'] {
   max-height: 70vh;
   overflow-y: auto;
 }
+.annotation-item {
+  margin-bottom: 8px;
+}
+.annotation-item textarea {
+  width: 100%;
+}
 .dropdown-menu-up {
   top: auto;
   bottom: calc(100% + 6px);
@@ -975,6 +1085,22 @@ form.dialog-fields button[type='submit'] {
   display: flex;
   align-items: center;
   gap: 6px;
+  width: 100%;
+  text-align: left;
+}
+.canvas-menu-entry {
+  position: relative;
+}
+.canvas-menu-arrow {
+  margin-left: auto;
+  padding-left: 12px;
+}
+/* Fixed menus nest: the submenu opens beside its parent item. */
+.canvas-submenu {
+  position: absolute;
+  left: 100%;
+  top: 0;
+  white-space: nowrap;
 }
 .picker-item {
   display: flex;
@@ -1006,6 +1132,11 @@ form.dialog-fields button[type='submit'] {
 /* React Flow lifts a selected edge to z-index 1000, which would draw its line over the label while editing. */
 .link-label.selected {
   z-index: 1001;
+}
+/* Nodes are elevated to 1000 when selected and the label layer has no z-index of its own, so an editor on a
+   link between nodes would be covered. This is above every node and edge. */
+.link-label.editing {
+  z-index: 2000;
 }
 /* Handles on a selected link: filled ones are bends, hollow ones sit on a segment and create a bend when dragged. */
 .link-bend {
@@ -1070,12 +1201,13 @@ form.dialog-fields button[type='submit'] {
   color: var(--muted);
   white-space: nowrap;
 }
-.port-picker {
+.port-visibility {
   width: 320px;
   max-height: 360px;
   overflow-y: auto;
 }
 .port-choice {
+  cursor: pointer;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1096,7 +1228,7 @@ form.dialog-fields button[type='submit'] {
   color: var(--muted);
   font-size: 0.85em;
 }
-.port-picker-empty {
+.port-visibility-empty {
   margin: 4px 8px;
   color: var(--muted);
 }

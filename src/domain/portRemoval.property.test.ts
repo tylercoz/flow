@@ -4,7 +4,7 @@ import { History } from './History'
 import { Navigator } from './Navigator'
 import { workspaceArb } from './testing/workspaceArbitrary'
 
-const port = (id: string) => ({ id, name: id, typeId: null })
+const port = (id: string) => ({ id, name: id, typeIds: [] })
 
 describe('port removal', () => {
   // Feature: components-as-resources, Property 6: Port removal is one undo step and prunes every Diagram
@@ -36,7 +36,7 @@ describe('port removal', () => {
           const existing = field === 'inputs' ? ['i1', 'i2'] : ['o1', 'o2']
           const next = [
             ...existing.filter((_, n) => keep[n]).map(port),
-            ...Array.from({ length: added }, (_, n) => ({ name: `new${n}`, typeId: null })),
+            ...Array.from({ length: added }, (_, n) => ({ name: `new${n}`, typeIds: [] })),
           ]
           workspace.setPorts(resourceId, field, next)
 

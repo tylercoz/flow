@@ -2,8 +2,18 @@ import type { ComponentDefinition } from './ComponentDefinition'
 import type { ConfigEntry } from './ConfigEntry'
 import { DomainError } from './DomainError'
 import { EditLock } from './EditLock'
-import { handleIds, hasFormat, kindInvariantError, RESOURCE_KINDS, type HandleRole, type ResourceKind } from './ResourceKinds'
+import { ResourceMembers } from './ResourceMembers'
+import { handleIds, hasExample, hasFormat, hasMembers, kindInvariantError, RESOURCE_KINDS, type HandleRole, type ResourceKind } from './ResourceKinds'
 
+// Optional extras kept off the positional parameter list so existing calls keep working.
+export type ResourceExtras = {
+  notes?: string
+  example?: string
+  showPreview?: boolean
+  importedFrom?: string
+  path?: string
+  members?: readonly string[]
+}
 export class Resource {
   readonly id: string
   readonly kind: ResourceKind
@@ -13,6 +23,12 @@ export class Resource {
   private _remote: string | null
   private _format: string | null
   private _entries: ConfigEntry[] | null
+  private _note: string
+  private _example: string | null
+  private _showPreview: boolean | null
+  private readonly _importedFrom: string | null
+  private _path: string | null
+  private _members: string[] | null
   private readonly onChange: () => void
   private readonly lock: EditLock
 
@@ -27,6 +43,7 @@ export class Resource {
     format: string | null = null,
     entries: readonly ConfigEntry[] = [],
     lock: EditLock = new EditLock(),
+    extras: ResourceExtras = {},
   ) {
     this.lock = lock
     const invalid = kindInvariantError(kind, typeId, definition !== null)
@@ -41,7 +58,19 @@ export class Resource {
     // Only an artifact or configuration has a format; like the remote, it starts empty so the field shows in the Inspector.
     this._format = hasFormat(kind) ? (format ?? '') : null
     this._entries = kind === 'configuration' ? entries.map((e) => ({ ...e })) : null
+    this._note = extras.notes ?? ''
+    this._example = hasExample(kind) ? (extras.example ?? '') : null
+    this._showPreview = kind === 'configuration' ? (extras.showPreview ?? false) : null
+    this._importedFrom = kind === 'component' ? (extras.importedFrom ?? null) : null
+    this._path = kind === 'directory' ? (extras.path ?? '') : null
+    this._members = hasMembers(kind) ? ResourceMembers.dedupe(extras.members ?? []) : null
     this.onChange = onChange
+  }
+  get path(): string | null {
+    return this._path
+  }
+  get members(): readonly string[] | null {
+    return this._members
   }
   get name(): string {
     return this._name
@@ -57,6 +86,19 @@ export class Resource {
   }
   get entries(): readonly ConfigEntry[] | null {
     return this._entries
+  }
+  // Separate from definition.notes, which belongs to a component's definition.
+  get note(): string {
+    return this._note
+  }
+  get example(): string | null {
+    return this._example
+  }
+  get showPreview(): boolean | null {
+    return this._showPreview
+  }
+  get importedFrom(): string | null {
+    return this._importedFrom
   }
   // Read live from the definition, so a port edit shows in every Diagram with no copying.
   handleIds(role: HandleRole): readonly string[] {
@@ -76,7 +118,30 @@ export class Resource {
     this._remote = remote
     this.onChange()
   }
-  // Free text stored as typed, like the name.
+  // Stored as typed, like the name.
+  setNote(note: string): void {
+    this.lock.assertEditable()
+    this._note = note
+    this.onChange()
+  }
+  setExample(example: string): void {
+    this.lock.assertEditable()
+    if (!hasExample(this.kind)) {
+      throw new DomainError('INVALID_RESOURCE', `A ${this.kind} resource cannot have an example.`)
+    }
+    this._example = example
+    this.onChange()
+  }
+  setShowPreview(showPreview: boolean): void {
+    this.lock.assertEditable()
+    if (this.kind !== 'configuration') {
+      throw new DomainError('INVALID_RESOURCE', `A ${this.kind} resource cannot show a preview.`)
+    }
+    this._showPreview = showPreview
+    this.onChange()
+  }
+  // Free text stored as typed, like the name. Entry sections are not re-checked here: a format that is not ini/toml keeps
+  // the stored sections, and Workspace.setConfigEntries rejects them on the next edit.
   setFormat(format: string): void {
     this.lock.assertEditable()
     if (!hasFormat(this.kind)) {
@@ -93,6 +158,24 @@ export class Resource {
       throw new DomainError('INVALID_RESOURCE', `A ${this.kind} resource cannot have entries.`)
     }
     this._entries = entries.map((e) => ({ ...e }))
+  }
+  // Stored as typed, like the remote.
+  setPath(path: string): void {
+    this.lock.assertEditable()
+    if (this.kind !== 'directory') {
+      throw new DomainError('INVALID_RESOURCE', `A ${this.kind} resource cannot have a path.`)
+    }
+    this._path = path
+    this.onChange()
+  }
+  // Workspace.setMembers validates the ids; this class only guards the kind.
+  // Does not notify, because Workspace notifies once, and removeFromRegistry drops ids inside another notification.
+  setMembers(ids: readonly string[]): void {
+    this.lock.assertEditable()
+    if (this._members === null) {
+      throw new DomainError('INVALID_RESOURCE', `A ${this.kind} resource cannot have members.`)
+    }
+    this._members = ResourceMembers.dedupe(ids)
   }
   // Workspace.setResourceType checks the id against the catalog; this class only guards the kind.
   setType(typeId: string): void {

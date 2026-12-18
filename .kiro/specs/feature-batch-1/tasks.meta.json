@@ -1,0 +1,1622 @@
+{
+  "pbtResults": {
+    "1.3 Write property test for Property 10: older saves load": {
+      "status": "passed",
+      "lastRunTimestamp": 1797470425054
+    },
+    "5.4 Write property test for Property 2: display name": {
+      "status": "passed",
+      "lastRunTimestamp": 1797470739605
+    },
+    "13.4 Write property test for Property 18: annotation cascade": {
+      "status": "passed",
+      "lastRunTimestamp": 1797472466138
+    },
+    "15.4 Write property test for Property 23: member cleanup": {
+      "status": "passed",
+      "lastRunTimestamp": 1797472477838
+    },
+    "17.4 Write property test for Property 26: skipped lines": {
+      "status": "passed",
+      "lastRunTimestamp": 1797472480937
+    },
+    "18.2 Write property test for Property 27: transform": {
+      "status": "passed",
+      "lastRunTimestamp": 1797472571659
+    },
+    "7.5 Write property test for Property 6: section grouping": {
+      "status": "passed",
+      "lastRunTimestamp": 1797548272614
+    },
+    "14.3 Write property test for Property 19: frame membership": {
+      "status": "passed",
+      "lastRunTimestamp": 1797548465469
+    },
+    "20.3 Write property test for Property 29: one undo step": {
+      "status": "passed",
+      "lastRunTimestamp": 1797548815573
+    }
+  },
+  "executionHistory": {
+    "1.1 Export `SCHEMA_VERSION` (18) from `WorkspaceSnapshot`, use it in `WorkspaceSerializer` and `Workspace.toSnapshot`, and show it in the Project details dialog": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470150955
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470161210
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470196230
+      }
+    ],
+    "1.2 Add `SnapshotMigrator` (v16 and v17 to v18) and make `WorkspaceSerializer.deserialize` accept 16, 17 and 18; add a test that loads a v17 snapshot": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470150990
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470201470
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470244392
+      }
+    ],
+    "1.3 Write property test for Property 10: older saves load": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151031
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470389995
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470449791
+      }
+    ],
+    "2.1 Add `TypeExpression`; change `Port`, `ConfigEntry` and `LocalVariable` from `typeId` to `typeIds` and `nullable`; update the serializer, mapper, view code and existing tests": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151057
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470256958
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470372395
+      }
+    ],
+    "2.2 Add `TypeShapes` (`kind`, `values`, `fields`), `checkStructs`, `Workspace.setTypeShape`, and extend `Workspace.removeType` to check unions and struct fields": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151075
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470553765
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470689586
+      }
+    ],
+    "2.3 Build `TypePicker` (multi-select, nullable, \"New type...\") and use it in `PortList`, `ConfigEntriesDialog`, `ComponentDefinitionDialog` and `ResourcePicker`; extend `TypesDialog` for kind, values and fields": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151093
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470912394
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471219028
+      }
+    ],
+    "2.4 Write property test for Property 8: struct cycles": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151111
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472122565
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472258603
+      }
+    ],
+    "2.5 Write property test for Property 9: type removal": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151131
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472126186
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472258678
+      }
+    ],
+    "3. Checkpoint: schema and types": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151173
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471868435
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471893809
+      }
+    ],
+    "4.1 Set `minZoom` to 0.1 in `CanvasView`": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151191
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470378092
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470447431
+      }
+    ],
+    "4.2 Let the config key field grow with `field-sizing: content` and a max width in `index.css`": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151208
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470383644
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470448790
+      }
+    ],
+    "4.3 Remove the icon from `ShapeNode` for a Box": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151224
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470380312
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470447739
+      }
+    ],
+    "4.4 Resize and centre the Diamond in `ShapeNode` and `index.css` (minimum size plus 30% padding)": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151240
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470459459
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470541923
+      }
+    ],
+    "4.5 Raise the link label editor above nodes in `index.css` and `LinkEdge`": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151258
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470462547
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470542483
+      }
+    ],
+    "5.1 Add `sortEntries` and apply it to the list captured when `CatalogDialog` opens": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151274
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470386611
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470449429
+      }
+    ],
+    "5.2 Add `displayName` and use it in `PlacementNode`, `ResourcePicker`, `ResourcesPanel` and `PlacementFinder`": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151287
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470465405
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470542962
+      }
+    ],
+    "5.3 Write property test for Property 1: catalog order": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151304
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470715825
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470827467
+      }
+    ],
+    "5.4 Write property test for Property 2: display name": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151322
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470718307
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470827842
+      }
+    ],
+    "6.1 Add `ResourceExtras` (`notes`, `example`, `showPreview`, `importedFrom`) to `Resource`, with setters, mapper and serializer support; add an older-snapshot test": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151347
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470701189
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470824809
+      }
+    ],
+    "6.2 Split `Inspector` into `PlacementSection` and `ResourceSection`; add note, example, preview toggle and the placement count": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151384
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470918736
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471220051
+      }
+    ],
+    "6.3 Show the note icon and the name-and-count or first-5 preview in `PlacementNode`": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151400
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471229725
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471454189
+      }
+    ],
+    "7.1 Add `options`, `default`, `section` and `definesEnvVariableId` to `ConfigEntry`, with `ConfigEntryRules.check` called from `Workspace.setConfigEntries`; add an older-snapshot test": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151416
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470925395
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471221052
+      }
+    ],
+    "7.2 Update `ConfigEntriesDialog`: options and default fields, section grouping, Enter inserts an entry (`entryEdit.nextAfterEnter`)": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151433
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471905183
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472086519
+      }
+    ],
+    "7.3 Write property test for Property 3: Enter inserts an entry": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151451
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472529151
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548190958
+      }
+    ],
+    "7.4 Write property test for Property 5: config entry options": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151467
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548202728
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548341395
+      }
+    ],
+    "7.5 Write property test for Property 6: section grouping": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151483
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548205949
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548341989
+      }
+    ],
+    "8.1 Add `SideChannel`; make `ComponentDefinition` hold one per kind; extend `handleIds`, `PortRole` and `portNodeHandleIds`": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151499
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470560398
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470690549
+      }
+    ],
+    "8.2 Add the Log Channel catalog and `logIds` to `Workspace`, mapper and serializer; make `removeException` and `removeLogChannel` drop links and port nodes in one notification; add an older-snapshot test": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151516
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471236330
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471456233
+      }
+    ],
+    "8.3 Render channel handles in `PlacementNode` with a distinct style; add a Log Channels dialog and the lists in `ComponentDefinitionDialog`": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151533
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471913766
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472087174
+      }
+    ],
+    "8.4 Write property test for Property 11: side channel removal": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151550
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472275288
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472412892
+      }
+    ],
+    "9.1 Add `validation` to `Port` and edit it in `PortList`; replace `PortPicker` by `PortVisibilityList`": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151580
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471920738
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472088147
+      }
+    ],
+    "9.2 Accept side handles on components in `handleIds`, always render them, and draw such links dashed through `toEdges`": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151610
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472100887
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472255949
+      }
+    ],
+    "9.3 Give a local variable's port node both handles in `portNodeHandleIds`": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151629
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472499903
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548188608
+      }
+    ],
+    "9.4 Write property test for Property 12: hidden port": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151643
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548210942
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548342657
+      }
+    ],
+    "9.5 Write property test for Property 13: component handles": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151657
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548215276
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548343322
+      }
+    ],
+    "10.1 Add `DeletePolicy` and `DeleteFlow.requestMany`; use it in `CanvasView.onBeforeDelete` and show node and link counts in `ConfirmDialog`": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151672
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470707216
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470825776
+      }
+    ],
+    "10.2 Add `ClipboardStore` over `localStorage` and use it in `CanvasView` instead of the ref": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151687
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470835574
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470900150
+      }
+    ],
+    "10.3 Add `ProjectFileSaver` with `PickerFileSink` and `DownloadFileSink`; add Save As to `ProjectControls`": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151701
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470565111
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470691243
+      }
+    ],
+    "10.4 Add `EditorLauncher` to `AppProvider`; render it in `Sidebar`; make the `Breadcrumb` navigate and open the definition editor": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151716
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470931035
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471221724
+      }
+    ],
+    "10.5 Write property test for Property 7: delete confirmation": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151733
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471247328
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471456845
+      }
+    ],
+    "10.6 Write property test for Property 4: clipboard round trip": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151748
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471250766
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471457169
+      }
+    ],
+    "11.1 Add `Geometry` (`align`, `distribute`, `snapCentre`, `FrameMembership`) and `Diagram.moveNodes` with one notification": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151765
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470570464
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470692247
+      }
+    ],
+    "11.2 Add `DragAssist`; in `CanvasView` apply axis lock, guides, centre snapping and box-select of links while Shift is held": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151783
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470937342
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471222337
+      }
+    ],
+    "11.3 Write property test for Property 15: alignment": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151798
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471481007
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471816278
+      }
+    ],
+    "11.4 Write property test for Property 16: snap centre": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151843
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471483991
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471816992
+      }
+    ],
+    "11.5 Write property test for Property 20: axis lock": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151858
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472279280
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472413579
+      }
+    ],
+    "11.6 Write property test for Property 21: guides": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151874
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472283632
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472414604
+      }
+    ],
+    "12.1 Add `Workspace.relocate`, a `Navigator` parent lookup, and rebuild `moveIntoComponent` on `relocate`": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151889
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470713180
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470826779
+      }
+    ],
+    "12.2 Write property test for Property 14: bring up one level": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151902
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471488268
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471817272
+      }
+    ],
+    "13.1 Add `AnnotationStore` to `Workspace` and `DiagramContext`, with snapshot support, cascade on removal and an older-snapshot test": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151915
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471243635
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471456297
+      }
+    ],
+    "13.2 Add `AnnotationPanel` and an Annotations list in `PlacementSection` and `ResourceSection`": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151931
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471928109
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472089109
+      }
+    ],
+    "13.3 Write property test for Property 17: annotation filter": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151945
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472286779
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472414744
+      }
+    ],
+    "13.4 Write property test for Property 18: annotation cascade": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151960
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472422181
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472491503
+      }
+    ],
+    "14.1 Add the `frame` Shape kind with `members`, membership update on drop, and snapshot support": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151978
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471936605
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472089569
+      }
+    ],
+    "14.2 Render `ShapeNode` as a Frame behind other nodes; select members at Frame drag start so they move together; add Frame to the canvas menu": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470151994
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472509580
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548198657
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548344044
+      }
+    ],
+    "14.3 Write property test for Property 19: frame membership": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470152012
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548352960
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548477505
+      }
+    ],
+    "15.1 Add `ResourceMembers` and the `directory` and `library` kinds; add `Workspace.setMembers`, cleanup in `removeFromRegistry`, snapshot support and an older-snapshot test": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470152041
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471470038
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471814323
+      }
+    ],
+    "15.2 Add a members dialog, node rendering, icons, `ResourcePicker` labels and the path field for Directory": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470152074
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472108243
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472256945
+      }
+    ],
+    "15.3 Write property test for Property 22: member cycles": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470152091
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472427526
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472488683
+      }
+    ],
+    "15.4 Write property test for Property 23: member cleanup": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470152108
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472431863
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472491020
+      }
+    ],
+    "16.1 Add `LinkMerger`; have `toEdges` set `data.merged`; draw the shared final segment in `LinkEdge`": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470152125
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470574562
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470692646
+      }
+    ],
+    "16.2 Write property test for Property 24: link merging": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470152141
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471823769
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471862244
+      }
+    ],
+    "17.1 Add `ConfigFileCodec` (`parse`, `format`) for `.env` and `.ini`": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470152158
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471477281
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471815237
+      }
+    ],
+    "17.2 Add import and export actions for a configuration, and mark an entry that names an Environment Variable": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470152179
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472269937
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472411816
+      }
+    ],
+    "17.3 Write property test for Property 25: config file round trip": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470152198
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472437184
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472490368
+      }
+    ],
+    "17.4 Write property test for Property 26: skipped lines": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470152216
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472441452
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472489350
+      }
+    ],
+    "18.1 Add `KIND_FIELDS`, `ResourceTransformer` and `Workspace.transformResource`": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470152233
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472117957
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472257627
+      }
+    ],
+    "18.2 Write property test for Property 27: transform": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470152251
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472525524
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548189949
+      }
+    ],
+    "19.1 Add `SnapshotRemapper` and `Workspace.importComponents`": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470152272
+      },
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472519941
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548189606
+      }
+    ],
+    "19.2 Add `ProjectImporter` and the import dialog in `ProjectControls`": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470152291
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548361221
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548478472
+      }
+    ],
+    "19.3 Write property test for Property 28: import": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470152308
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548486841
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548560671
+      }
+    ],
+    "20.1 Add `MenuModel` for Placement, link and canvas targets, including align, distribute, Bring up one level, Transform and Find": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470152325
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548369944
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548478793
+      }
+    ],
+    "20.2 Add `ContextMenu` to `CanvasView` replacing the pane menu; wire Edit through `EditorLauncher`": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470152340
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548575326
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548767851
+      }
+    ],
+    "20.3 Write property test for Property 29: one undo step": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470152357
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548775583
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797549000919
+      }
+    ],
+    "21.1 Update the diagrams in `docs/diagrams/` for the new components and the v18 snapshot": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470152403
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548781234
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548999950
+      }
+    ],
+    "21.2 Update `docs/clear-saved-data.md` for the new `schemaVersion`": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470152424
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548784263
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797549001163
+      }
+    ],
+    "22. Final checkpoint": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470152441
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797549008514
+      },
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797549203921
+      }
+    ],
+    "1. Schema foundation": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470449834
+      }
+    ],
+    "4. Small view changes": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470542506
+      }
+    ],
+    "5. Catalog sorting and display names": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797470827863
+      }
+    ],
+    "6. Resource fields and Inspector": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471454262
+      }
+    ],
+    "10. Delete policy, clipboard, saving and editor launcher": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471457191
+      }
+    ],
+    "12. Bring up one level": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471817326
+      }
+    ],
+    "16. Merged links": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797471862344
+      }
+    ],
+    "2. Types as expressions": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472258701
+      }
+    ],
+    "8. Exceptions and Log Channels as ports": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472412918
+      }
+    ],
+    "11. Geometry and drag assistance": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472414673
+      }
+    ],
+    "17. Config files": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472490391
+      }
+    ],
+    "15. Directory and Library": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472491042
+      }
+    ],
+    "13. Annotations": [
+      {
+        "executionId": "09d7fdfd-c6ac-4a6a-b3fc-3c394fc004cf",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797472491526
+      }
+    ],
+    "18. Transform a Resource": [
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548189993
+      }
+    ],
+    "7. Config entries": [
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548342012
+      }
+    ],
+    "9. Ports and links": [
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548343346
+      }
+    ],
+    "14. Frames": [
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548477574
+      }
+    ],
+    "19. Project import": [
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797548560702
+      }
+    ],
+    "20. Context Menu": [
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797549000947
+      }
+    ],
+    "21. Documentation": [
+      {
+        "executionId": "7d70863d-fcc0-4a67-9e21-0021b0cc169d",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797549001189
+      }
+    ],
+    "23.1 Canvas: zoom range, Diamond, Box, link label editor, snap by centre, axis lock and guides, box-select of links, align and distribute": [
+      {
+        "executionId": "96e65c7d-00f5-4966-bcc9-ba4db75e1d1a",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797616776793
+      },
+      {
+        "executionId": "96e65c7d-00f5-4966-bcc9-ba4db75e1d1a",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797616795218
+      },
+      {
+        "executionId": "96e65c7d-00f5-4966-bcc9-ba4db75e1d1a",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797617781202
+      }
+    ],
+    "23.2 Context menu actions: Rename, Edit, Duplicate, Copy and paste, Delete, Find, Bring up one level, Transform; delete confirmation; clipboard surviving a reload": [
+      {
+        "executionId": "96e65c7d-00f5-4966-bcc9-ba4db75e1d1a",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797616776860
+      },
+      {
+        "executionId": "96e65c7d-00f5-4966-bcc9-ba4db75e1d1a",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797616807218
+      },
+      {
+        "executionId": "96e65c7d-00f5-4966-bcc9-ba4db75e1d1a",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797617782786
+      }
+    ],
+    "23.3 Inspector and side panels: display name, notes and note icon, example, placement count, configuration preview, annotations, breadcrumb editor, schema version, catalog order": [
+      {
+        "executionId": "96e65c7d-00f5-4966-bcc9-ba4db75e1d1a",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797616776880
+      },
+      {
+        "executionId": "96e65c7d-00f5-4966-bcc9-ba4db75e1d1a",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797616817354
+      },
+      {
+        "executionId": "96e65c7d-00f5-4966-bcc9-ba4db75e1d1a",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797617783219
+      }
+    ],
+    "23.4 Dialogs: config entries (Enter, key width, allowed values, sections, `.env`/`.ini` import and export), Data Type picker and type shapes, local variable types, port validation": [
+      {
+        "executionId": "96e65c7d-00f5-4966-bcc9-ba4db75e1d1a",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797616776898
+      },
+      {
+        "executionId": "96e65c7d-00f5-4966-bcc9-ba4db75e1d1a",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797616829837
+      },
+      {
+        "executionId": "96e65c7d-00f5-4966-bcc9-ba4db75e1d1a",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797617784822
+      }
+    ],
+    "23.5 Ports and structure: exception and log handles, port visibility, port-less dashed links, writable local variables, merged links, frames, Directory and Library": [
+      {
+        "executionId": "96e65c7d-00f5-4966-bcc9-ba4db75e1d1a",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797616776966
+      },
+      {
+        "executionId": "96e65c7d-00f5-4966-bcc9-ba4db75e1d1a",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797616841718
+      },
+      {
+        "executionId": "96e65c7d-00f5-4966-bcc9-ba4db75e1d1a",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797617785752
+      }
+    ],
+    "23.6 Project files: Save with the file picker, Save As, download fallback, cancel, project import": [
+      {
+        "executionId": "96e65c7d-00f5-4966-bcc9-ba4db75e1d1a",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797616776990
+      },
+      {
+        "executionId": "96e65c7d-00f5-4966-bcc9-ba4db75e1d1a",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797616952689
+      },
+      {
+        "executionId": "96e65c7d-00f5-4966-bcc9-ba4db75e1d1a",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797617786277
+      }
+    ],
+    "23.7 Checkpoint: build, unit tests, lint and the whole browser suite pass together": [
+      {
+        "executionId": "96e65c7d-00f5-4966-bcc9-ba4db75e1d1a",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797616777016
+      },
+      {
+        "executionId": "96e65c7d-00f5-4966-bcc9-ba4db75e1d1a",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797617798847
+      },
+      {
+        "executionId": "96e65c7d-00f5-4966-bcc9-ba4db75e1d1a",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797617935691
+      }
+    ],
+    "23. Browser tests (Playwright), fixing every bug they find": [
+      {
+        "executionId": "96e65c7d-00f5-4966-bcc9-ba4db75e1d1a",
+        "chatSessionId": "sess_3e3c26b6-e8e4-4944-991c-aa61edfb4c5c",
+        "timestamp": 1797617935717
+      }
+    ]
+  }
+}

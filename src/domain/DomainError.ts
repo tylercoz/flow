@@ -13,6 +13,13 @@ type DomainErrorCode =
   | 'MISSING_DIAGRAM'
   | 'LAST_DIAGRAM'
   | 'READ_ONLY'
+  | 'TYPE_CYCLE'
+  | 'INVALID_CONFIG_ENTRY'
+  | 'MISSING_TARGET'
+  | 'MISSING_ANNOTATION'
+  | 'INVALID_MEMBER'
+  | 'MEMBER_CYCLE'
+  | 'NOT_TRANSFORMABLE'
 
 export class DomainError extends Error {
   readonly code: DomainErrorCode

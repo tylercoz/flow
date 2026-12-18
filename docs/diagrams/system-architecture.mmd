@@ -4,26 +4,42 @@ flowchart TD
         AppProvider
         App
         DeleteFlow
+        DeletePolicy["DeletePolicy: confirm for lost component contents or 5+ nodes"]
         Breadcrumb
         LevelControls
         DiagramTabs["DiagramTabs: switch, add, rename, delete a diagram"]
-        ProjectControls["ProjectControls: title menu with New, Open, Save, Ctrl+S, unsaved-changes warning"]
+        ProjectControls["ProjectControls: title menu with New, Open, Import components, Save, Ctrl+S, unsaved-changes warning"]
         ProjectDialog["ProjectDialog: name, description, dates"]
+        ImportDialog["ImportDialog: pick components of another project file"]
         CanvasView
+        ContextMenu["ContextMenu: menu tree at the pointer, submenus, Escape and outside click close"]
+        TransformConfirm["TransformConfirm: dropped fields and links, type select"]
+        MenuModel["MenuModel: pure item lists for placement, shape, link and canvas targets"]
         PlacementFinder["PlacementFinder: find bar, steps through a Resource's Placements across Levels"]
         Sidebar["Sidebar: Details"]
         ResourcesMenu["ResourcesMenu: header popover"]
+        PopoverMenu["PopoverMenu: header popover shell"]
+        AnnotationPanel["AnnotationPanel: all Annotations, kind and status filters, click reveals the target"]
+        AnnotationList["AnnotationList: edit the Annotations of one Resource or Placement"]
+        annotationTarget["annotationTarget: target name and Placement location"]
         Inspector
+        PlacementSection["PlacementSection: This placement, Delete placement"]
+        ResourceSection["ResourceSection: Shared resource, placement count, fields, note, example, preview"]
+        EditorLauncher["EditorLauncher: which Resource editor dialog is open"]
         RemoteField["RemoteField: link when not editing"]
         ResourcesPanel["ResourcesPanel: all resource names"]
         ConfirmDialog
         TypesDialog
         ExceptionsDialog
+        LogChannelsDialog
+        ChannelList["ChannelList: exception and log rows with source Handles"]
         EnvironmentVariablesDialog
         DropdownMenu["DropdownMenu: button with a popup list of actions"]
         ConfigEntriesDialog["ConfigEntriesDialog: edits a configuration's entries"]
+        MembersDialog["MembersDialog: edits a directory's or library's members"]
         ComponentDefinitionDialog["ComponentDefinitionDialog: tabs for inputs, outputs, exceptions, environment variables, configuration, local variables, description"]
         CatalogDialog["CatalogDialog: shared list dialog"]
+        TypePicker["TypePicker: multi-select of Data Types, nullable, New type"]
         IdListEditor["IdListEditor: chosen ids plus add select"]
         idListEdit["idListEdit: availableEntries"]
         RenameInput["RenameInput: RenameContext, useRenameController"]
@@ -32,21 +48,36 @@ flowchart TD
         DiagramProjector
         PlacementNode["PlacementNode: component or other kind"]
         PortNode["PortNode: one port of the open component"]
-        PortPicker["PortPicker: search and choose which ports to show"]
-        ShapeNode["ShapeNode: box or diamond owned by the open Level"]
+        PortVisibilityList["PortVisibilityList: every port of the open component with a show or hide toggle"]
+        DragAssist["DragAssist: lockAxis with Shift, alignment guides"]
+        frameSelection["frameSelection: frameMemberIds, so dragging a Frame moves its members"]
+        menuGeometry["menuGeometry: boxesOf, bringUpOrigin"]
+        transformPlan["transformPlan: planTransform for TransformConfirm"]
+        kindLabels["kindLabels: KIND_LABELS, SHAPE_LABELS"]
+        selectionKey["selectionKey: box-select also selects links between selected nodes"]
+        configImport["configImport: parseConfigImport, formatForFileName"]
+        configPreview["configPreview: previewSummary, shown when showPreview is on"]
+        memberPreview["memberPreview: member names on a directory or library node"]
+        typeToggle["typeToggle: toggleType"]
+        webUrl["webUrl: safe http link for a repository remote"]
+        ShapeNode["ShapeNode: box, diamond or Frame (behind other nodes, no handles) owned by the open Level"]
         ShapeInspector
         ResourcePicker
         resourceIcons["resourceIcons: ResourceIcon per ResourceKind"]
         LinkEdge
         linkPath["linkPath: rounded polyline path"]
+        LinkMerger["LinkMerger: mergeGroups by target handle"]
         PortList
         portEdit["portEdit: applyPortName"]
+        entryEdit["entryEdit: nextAfterEnter, groupBySection"]
         Level[Level, inside CanvasView]
         RenameController
         useStore
         HistoryControls
         FocusGroup
         useEscapeKey["useEscapeKey: Escape closes a dialog"]
+        sortEntries["sortEntries: name order for catalog lists"]
+        displayName["displayName: name, else Data Type name, else caller fallback"]
         shortcutAction["shortcutAction, isTextInput"]
         clipboardShortcut["clipboardShortcut: clipboardAction, DUPLICATE_OFFSET"]
         pasteOffset["pasteOffset: offsetToCenter"]
@@ -73,27 +104,56 @@ flowchart TD
         History -->|reconcile after restore| Navigator
         Notifier --> Scheduler
         TimerScheduler -.implements.-> Scheduler
+        Workspace -->|"types, struct fields, unions"| TypeExpression
+        Workspace -->|"setTypeShape, removeType: checkStructs rejects TYPE_CYCLE"| TypeShapeRules
+        TypeShapeRules --> DiagramGraph
+        ComponentDefinition -->|"one SideChannel each for exceptions and logs"| SideChannel
+        Workspace -->|"setMembers, removeResource drops the id"| ResourceMembers
+        Resource -->|"directory and library members"| ResourceMembers
+        Workspace -->|"owns annotations; removeTarget on delete"| AnnotationStore
+        Workspace -->|"transformResource"| ResourceTransformer
+        ResourceTransformer -->|"KIND_FIELDS, handleIds"| ResourceKinds
+        Workspace -->|"importComponents"| SnapshotRemapper
+        Workspace -->|"relocate: Bring up one level, moveIntoComponent"| Navigator
+        Workspace -.->|"logChannels, exceptions, types, environmentVariables"| Catalog
+        Geometry["Geometry: align, distribute, snapCentre, FrameMembership"]
+        Diagram -->|"moveNodes, refreshFrames"| Geometry
+        WorkspaceSnapshot["WorkspaceSnapshot, SCHEMA_VERSION 18"]
+        WorkspaceSnapshotMapper --> WorkspaceSnapshot
+        Workspace -->|"toSnapshot, restore"| WorkspaceSnapshotMapper
     end
     subgraph Persistence
         WorkspaceLoader --> Repository
         WorkspaceLoader --> WorkspaceSerializer
         WorkspaceLoader -->|restore| Workspace
+        WorkspaceSerializer -->|"migrateSnapshot: v16, v17 to v18"| SnapshotMigrator
         WorkspaceSerializer -->|toSnapshot| Workspace
         WorkspaceSerializer -->|checkLink, handleIds, kindInvariantError| Domain
-        WorkspaceSerializer -->|"schemaVersion 16; findCycle rejects Reference_Cycle"| DiagramGraph
+        WorkspaceSerializer -->|"findCycle rejects Reference_Cycle"| DiagramGraph
         ProjectFiles --> WorkspaceSerializer
         ProjectFiles -->|"load, stampSaved; reset History, reconcile Navigator"| Workspace
         ProjectFiles --> FileTransfer
+        ProjectFiles --> ProjectFileSaver
+        ProjectImporter --> WorkspaceSerializer
+        ProjectImporter -->|"importComponents at freeOrigin"| Workspace
+        ProjectFileSaver -->|"picker API present"| PickerFileSink
+        ProjectFileSaver -->|"API missing"| DownloadFileSink
+        PickerFileSink -.implements.-> FileSink
+        DownloadFileSink -.implements.-> FileSink
+        DownloadFileSink --> FileTransfer
         BrowserFileTransfer -.implements.-> FileTransfer
+        ConfigFileCodec["ConfigFileCodec: parse and format .env and .ini"]
         AutoSaver --> WorkspaceSerializer
         AutoSaver --> Repository
         LocalStorageRepository -.implements.-> Repository
+        ClipboardStore
     end
     Main -->|builds and starts| Persistence
     Main -->|creates| Domain
-    Main -->|"services: workspace, navigator, history, notifier, scheduler, projectFiles"| AppProvider
+    Main -->|"services: workspace, navigator, history, notifier, scheduler, projectFiles, importer, views, clipboard"| AppProvider
     Main -->|creates and starts| History
     Main -->|creates| ProjectFiles
+    Main -->|creates| ProjectImporter
     Main -->|shares one scheduler with| AutoSaver
     AppProvider --> App
     App -->|owns one instance| DeleteFlow
@@ -105,8 +165,11 @@ flowchart TD
     DiagramTabs -->|openDiagram| Navigator
     App --> ProjectControls
     ProjectControls --> ProjectDialog
+    ProjectControls -->|"Import components: read"| ProjectImporter
+    ProjectControls --> ImportDialog
+    ImportDialog -->|"import into navigator.current"| ProjectImporter
     ProjectDialog -->|"setProjectName, setProjectDescription"| Workspace
-    ProjectControls -->|"save, open, newProject, isDirty"| ProjectFiles
+    ProjectControls -->|"save, saveAs, open, newProject, isDirty"| ProjectFiles
     Breadcrumb -->|trail| Navigator
     App --> CanvasView
     App --> PlacementFinder
@@ -115,34 +178,68 @@ flowchart TD
     CanvasView -->|"reveal: select and centre the Placement"| Diagram
     App --> Sidebar
     Sidebar --> Inspector
+    Inspector --> PlacementSection
+    Inspector --> ResourceSection
     App --> ResourcesMenu
+    ResourcesMenu --> PopoverMenu
     ResourcesMenu --> ResourcesPanel
+    App --> PopoverMenu
+    PopoverMenu --> AnnotationPanel
+    AnnotationPanel -->|"filterAnnotations"| Workspace
+    AnnotationPanel --> annotationTarget
+    AnnotationPanel -->|"click: onReveal, goTo, reveal id"| App
+    PlacementSection --> AnnotationList
+    ResourceSection --> AnnotationList
+    AnnotationList -->|"add, update, removeAnnotation"| Workspace
     ResourcesPanel -->|"resources.all; double-click renames via setName"| Workspace
     App --> ConfirmDialog
     App -->|Catalogs menu in header| DropdownMenu
     ProjectControls -->|"title menu: New, Open, Save, Project details"| DropdownMenu
     App -->|Types item| TypesDialog
     App -->|Exceptions item| ExceptionsDialog
+    App -->|Log Channels item| LogChannelsDialog
     App -->|Environment Variables item| EnvironmentVariablesDialog
     App --> NotificationBar
     App -->|Undo and Redo buttons in header| HistoryControls
     HistoryControls -->|"undo, redo; useStore"| History
     HistoryControls -->|classifies key events| shortcutAction
-    Inspector --> FocusGroup
+    ResourceSection --> FocusGroup
     ConfigEntriesDialog --> useEscapeKey
     ComponentDefinitionDialog --> useEscapeKey
     CatalogDialog --> useEscapeKey
     ProjectDialog --> useEscapeKey
     ConfirmDialog --> useEscapeKey
     ResourcePicker --> useEscapeKey
-    Inspector -->|"Edit button, configuration"| ConfigEntriesDialog
+    Inspector -->|"Edit button: openEntries"| EditorLauncher
+    Breadcrumb -->|"component click: openDefinition"| EditorLauncher
+    Sidebar -->|"renders current editor"| EditorLauncher
+    EditorLauncher -->|entries| ConfigEntriesDialog
     ConfigEntriesDialog --> FocusGroup
     ConfigEntriesDialog -->|setConfigEntries| Workspace
     TypesDialog --> CatalogDialog
+    ConfigEntriesDialog --> TypePicker
+    ConfigEntriesDialog -->|"Import: parseConfigImport, Export: format"| ConfigFileCodec
+    ConfigEntriesDialog -->|"readTextFile, downloadText"| FileTransfer
+    ConfigEntriesDialog -->|"matchEnvVariable marks entries"| entryEdit
+    ConfigEntriesDialog -->|"Enter inserts entry; group by section"| entryEdit
+    ComponentDefinitionDialog --> TypePicker
+    ResourcePicker --> TypePicker
+    TypePicker -->|addType| Workspace
     ExceptionsDialog --> CatalogDialog
+    LogChannelsDialog --> CatalogDialog
     EnvironmentVariablesDialog --> CatalogDialog
     CatalogDialog --> FocusGroup
-    Inspector -->|"Edit button, component"| ComponentDefinitionDialog
+    CatalogDialog --> sortEntries
+    PlacementNode --> displayName
+    ResourcePicker --> displayName
+    ResourcesPanel --> displayName
+    PlacementFinder --> displayName
+    Inspector -->|"Edit button: openDefinition"| EditorLauncher
+    EditorLauncher -->|definition| ComponentDefinitionDialog
+    Inspector -->|"Edit button: openMembers"| EditorLauncher
+    EditorLauncher -->|members| MembersDialog
+    MembersDialog --> IdListEditor
+    MembersDialog -->|setMembers| Workspace
     ComponentDefinitionDialog --> FocusGroup
     ComponentDefinitionDialog --> IdListEditor
     IdListEditor -->|availableEntries| idListEdit
@@ -152,9 +249,11 @@ flowchart TD
     App -->|passes deleteFlow| CanvasView
     App -->|passes deleteFlow| Sidebar
     Sidebar -->|passes deleteFlow| Inspector
-    Inspector -->|setName, setResourceType| Workspace
+    PlacementSection -->|"request placement"| DeleteFlow
+    ResourceSection -->|"request resource"| DeleteFlow
+    ResourceSection -->|"setResourceType; placementCount"| Workspace
     ComponentDefinitionDialog -->|setPorts| Workspace
-    Inspector --> RemoteField
+    ResourceSection --> RemoteField
     RemoteField -->|setRemote| Resource
     ConfirmDialog -->|reads pending| DeleteFlow
     CanvasView --> DiagramProjector
@@ -171,14 +270,34 @@ flowchart TD
     CanvasView -->|"nodeTypes 'placement' and 'port' (module-level)"| PlacementNode
     CanvasView -->|"nodeTypes 'port': only on a component's Level"| PortNode
     CanvasView -->|"nodeTypes 'shape'; context menu creates one in place with addShape"| ShapeNode
-    ShapeNode -->|"reads shape(id) live; setBounds on resize; Rename via RenameController"| Diagram
+    ShapeNode -->|"reads shape(id) live; setBounds and refreshFrames on resize; Rename via RenameController"| Diagram
     ShapeNode -->|"shares SIDE_POSITIONS"| PlacementNode
     Sidebar -->|Details tab, a selected Shape| ShapeInspector
     ShapeInspector -->|"setName; request: shape"| DeleteFlow
-    CanvasView -->|"top-right Ports button on a component's Level, editable views only"| PortPicker
-    PortPicker -->|"portChoices: role, colour, name, type; show: addPortPlacements at the canvas centre; a shown port is hidden by removePortPlacements"| ComponentDefinition
+    CanvasView -->|"top-right Ports button on a component's Level, editable views only"| PortVisibilityList
+    PortVisibilityList -->|"portChoices: role, colour, name, type; show: addPortPlacements at the canvas centre; hide: removePortPlacements"| ComponentDefinition
+    Level -->|"Shift while dragging: lockAxis; guides while dragging"| DragAssist
+    Level -->|"drag start on a Frame selects its members"| frameSelection
+    Level -->|"box-select"| selectionKey
+    ShapeNode --> frameSelection
+    ContextMenu --> kindLabels
+    MenuModel --> kindLabels
+    ResourcePicker --> kindLabels
+    CanvasView --> kindLabels
+    CanvasView --> menuGeometry
+    CanvasView --> transformPlan
+    TransformConfirm -->|"plan"| transformPlan
+    transformPlan -->|"ResourceTransformer.plan"| ResourceTransformer
+    ConfigEntriesDialog --> configImport
+    configImport --> ConfigFileCodec
+    PlacementNode --> configPreview
+    PlacementNode --> memberPreview
+    TypePicker --> typeToggle
+    RemoteField --> webUrl
+    ProjectDialog -->|"shows SCHEMA_VERSION"| WorkspaceSnapshot
     PortNode -->|"reads the port live via navigator.currentComponent; Handles per side"| Navigator
     PortNode -->|"shares SIDE_POSITIONS"| PlacementNode
+    DiagramProjector -->|"toEdges: data.merged from mergeGroups"| LinkMerger
     DiagramProjector -->|"toNodes(diagram, owner): one port node per port, stored or default position"| Navigator
     CanvasView -->|"drag a port node: setPortPlacementPosition; copy, paste, duplicate: addPortPlacements in one History group; Delete: removePortPlacements, refusal to Notifier"| ComponentDefinition
     CanvasView -->|"beginGroup, endGroup around a paste of Placements and port nodes"| History
@@ -202,6 +321,7 @@ flowchart TD
     PlacementNode -->|renders; reads controller from| RenameInput
     PlacementNode -->|"schedule, start, cancel, end; useStore; double-click starts a Rename for any kind"| RenameController
     PlacementNode -->|"component: renders inputs and outputs"| PortList
+    PlacementNode -->|"component: renders exceptions and log channels"| ChannelList
     PortList -->|applyPortName| portEdit
     PortList -->|"onChange: ports, Handle per port"| PlacementNode
     PlacementNode -->|"component: setPorts(resourceId)"| Workspace
@@ -209,12 +329,14 @@ flowchart TD
     RenameController -.implements.-> ObservableStore
     RenameController --> Scheduler
     DeleteFlow -->|resourceImpact, removeResource| Workspace
-    CanvasView -->|request| DeleteFlow
+    CanvasView -->|requestMany| DeleteFlow
+    DeleteFlow -->|needsConfirmation| DeletePolicy
     Inspector -->|request: placement or resource| DeleteFlow
     TypesDialog -->|add, rename, remove types| Workspace
     TypesDialog -->|remove refused| Notifier
     ExceptionsDialog -->|"add, rename, exceptionUsage, removeException (after confirmation)"| Workspace
-    ComponentDefinitionDialog -->|setExceptions| ComponentDefinition
+    LogChannelsDialog -->|"add, rename, logChannelUsage, removeLogChannel (after confirmation)"| Workspace
+    ComponentDefinitionDialog -->|setExceptions, setLogs| ComponentDefinition
     EnvironmentVariablesDialog -->|"add, rename, environmentVariableUsage, removeEnvironmentVariable (after confirmation)"| Workspace
     ComponentDefinitionDialog -->|setEnvironmentVariables| ComponentDefinition
     ComponentDefinitionDialog -->|setConfigurations| ComponentDefinition
@@ -239,4 +361,11 @@ flowchart TD
     AutoSaver -->|save failures| Notifier
     WorkspaceLoader -->|load failures| Notifier
     LocalStorageRepository --> Browser[(localStorage)]
+    ClipboardStore --> Browser
+    CanvasView -->|"copy: save, paste: load; unreadable copy to Notifier"| ClipboardStore
     BrowserFileTransfer -->|download link, file input| Disk[(user's files)]
+    CanvasView -->|"right-click on node, link or pane"| ContextMenu
+    ContextMenu -->|items from| MenuModel
+    CanvasView -->|"Transform: planTransform, then confirm"| TransformConfirm
+    CanvasView -->|"Edit: openDefinition, openEntries, openMembers"| EditorLauncher
+    CanvasView -->|"Bring up one level: relocate in one History group; Align, Distribute: moveNodes in one History group"| Workspace

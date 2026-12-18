@@ -8,8 +8,8 @@ function setup() {
   let n = 0
   const ws = Workspace.empty({ next: () => `id${++n}` })
   const placed = ws.createPlacedResource(ws.root, { kind: 'component', name: 'C' }, { x: 0, y: 0 })
-  ws.setPorts(placed.resourceId, 'inputs', [{ name: 'a', typeId: null }, { name: 'b', typeId: null }])
-  ws.setPorts(placed.resourceId, 'outputs', [{ name: 'c', typeId: null }])
+  ws.setPorts(placed.resourceId, 'inputs', [{ name: 'a', typeIds: [] }, { name: 'b', typeIds: [] }])
+  ws.setPorts(placed.resourceId, 'outputs', [{ name: 'c', typeIds: [] }])
   const def = ws.resources.get(placed.resourceId)!.definition!
   showAllPorts(def)
   const inner = ws.createPlacedResource(def.diagram, { kind: 'database', name: 'D' }, { x: 0, y: 0 })
@@ -29,7 +29,7 @@ describe('ComponentDefinition port nodes', () => {
   it('gives a new port, environment variable and local variable no node', () => {
     const { ws, placed, def } = setup()
     const before = def.portPlacements.length
-    ws.setPorts(placed.resourceId, 'inputs', [...def.inputs, { name: 'd', typeId: null }])
+    ws.setPorts(placed.resourceId, 'inputs', [...def.inputs, { name: 'd', typeIds: [] }])
     def.setLocalVariables([{ name: 'counter' }])
     def.setEnvironmentVariables([ws.addEnvironmentVariable('URL').id])
     expect(def.portPlacements).toHaveLength(before)
@@ -122,7 +122,8 @@ describe('ComponentDefinition port nodes', () => {
     const node = def.portPlacements.find((n) => n.portId === v.id)!
     expect(def.portRole(node.id)).toBe('local')
     expect(code(() => def.diagram.addLink(node.id, inner.id, 'top', 'top'))).toBe('none')
-    expect(code(() => def.diagram.addLink(inner.id, node.id, 'top', 'top'))).toBe('INVALID_PORT')
+    // Unlike an environment variable, a local one can also be written.
+    expect(code(() => def.diagram.addLink(inner.id, node.id, 'top', 'top'))).toBe('none')
     def.setLocalVariables([{ ...v, name: 'renamed' }])
     expect(def.portPlacements.filter((n) => n.portId === v.id)).toHaveLength(1)
     def.setLocalVariables([])

@@ -3,6 +3,7 @@ import type { Resource } from '../domain/Resource'
 import { RESOURCE_KINDS, type ResourceKind } from '../domain/ResourceKinds'
 import { useApp } from './AppProvider'
 import { KIND_LABELS } from './ResourcePicker'
+import { displayName } from './displayName'
 import { ResourceIcon } from './resourceIcons'
 import { useStore } from './useStore'
 export function ResourcesPanel({ onFind }: { onFind: (resourceId: string) => void }) {
@@ -29,7 +30,7 @@ export function ResourcesPanel({ onFind }: { onFind: (resourceId: string) => voi
                   {editingId === resource.id ? (
                     <NameInput resource={resource} onDone={() => setEditingId(null)} />
                   ) : (
-                    resource.name || 'Unnamed'
+                    displayName(resource, workspace.types, 'Unnamed')
                   )}
                 </li>
               ))}

@@ -42,8 +42,8 @@ describe('Diagram', () => {
   it('rejects self links and links to unknown Placements', () => {
     const { diagram, component, workspace, definitionOf } = setup()
     const a = component()
-    workspace.setPorts(a.resourceId, 'outputs', [{ name: 'o', typeId: null }])
-    workspace.setPorts(a.resourceId, 'inputs', [{ name: 'i', typeId: null }])
+    workspace.setPorts(a.resourceId, 'outputs', [{ name: 'o', typeIds: [] }])
+    workspace.setPorts(a.resourceId, 'inputs', [{ name: 'i', typeIds: [] }])
     const [o] = definitionOf(a).outputs
     const [i] = definitionOf(a).inputs
     expect(code(() => diagram.addLink(a.id, a.id, o.id, i.id))).toBe('SELF_LINK')
@@ -90,8 +90,8 @@ describe('Diagram', () => {
     const a = component()
     const b = component({ x: 1, y: 1 })
     for (const p of [a, b]) {
-      workspace.setPorts(p.resourceId, 'outputs', [{ name: 'o', typeId: null }])
-      workspace.setPorts(p.resourceId, 'inputs', [{ name: 'i', typeId: null }])
+      workspace.setPorts(p.resourceId, 'outputs', [{ name: 'o', typeIds: [] }])
+      workspace.setPorts(p.resourceId, 'inputs', [{ name: 'i', typeIds: [] }])
     }
     const [ao] = definitionOf(a).outputs
     const [ai] = definitionOf(a).inputs
@@ -110,9 +110,9 @@ describe('Diagram', () => {
   it('keeps ids of kept ports and gives new ports an id', () => {
     const { workspace, component, definitionOf } = setup()
     const a = component()
-    workspace.setPorts(a.resourceId, 'inputs', [{ name: 'x', typeId: null }])
+    workspace.setPorts(a.resourceId, 'inputs', [{ name: 'x', typeIds: [] }])
     const [first] = definitionOf(a).inputs
-    workspace.setPorts(a.resourceId, 'inputs', [{ ...first, name: 'renamed' }, { name: 'y', typeId: null }])
+    workspace.setPorts(a.resourceId, 'inputs', [{ ...first, name: 'renamed' }, { name: 'y', typeIds: [] }])
     const { inputs } = definitionOf(a)
     expect(inputs[0]).toEqual({ ...first, name: 'renamed' })
     expect(inputs[1].id).not.toBe(first.id)
@@ -144,7 +144,7 @@ describe('Diagram', () => {
   it('counts the Links attached to the Placements of a Resource', () => {
     const { diagram, place, component, definitionOf, workspace } = setup()
     const a = component()
-    workspace.setPorts(a.resourceId, 'outputs', [{ name: 'o', typeId: null }])
+    workspace.setPorts(a.resourceId, 'outputs', [{ name: 'o', typeIds: [] }])
     const p = place('user')
     const q = diagram.addPlacement(p.resourceId, { x: 3, y: 3 })
     diagram.addLink(a.id, p.id, definitionOf(a).outputs[0].id, 'left')
@@ -179,8 +179,8 @@ describe('Diagram', () => {
   it('links a component output to a database and a database to a component input', () => {
     const { workspace, diagram, place, component, definitionOf } = setup()
     const a = component()
-    workspace.setPorts(a.resourceId, 'outputs', [{ name: 'o', typeId: null }])
-    workspace.setPorts(a.resourceId, 'inputs', [{ name: 'i', typeId: null }])
+    workspace.setPorts(a.resourceId, 'outputs', [{ name: 'o', typeIds: [] }])
+    workspace.setPorts(a.resourceId, 'inputs', [{ name: 'i', typeIds: [] }])
     const db = place('database')
     diagram.addLink(a.id, db.id, definitionOf(a).outputs[0].id, 'left')
     diagram.addLink(db.id, a.id, 'right', definitionOf(a).inputs[0].id)
@@ -232,14 +232,14 @@ describe('Diagram', () => {
       const s = setup()
       const outer = s.component()
       const def = s.definitionOf(outer)
-      s.workspace.setPorts(outer.resourceId, 'inputs', [{ name: 'in', typeId: null }])
-      s.workspace.setPorts(outer.resourceId, 'outputs', [{ name: 'out', typeId: null }])
+      s.workspace.setPorts(outer.resourceId, 'inputs', [{ name: 'in', typeIds: [] }])
+      s.workspace.setPorts(outer.resourceId, 'outputs', [{ name: 'out', typeIds: [] }])
       showAllPorts(def)
       const level = s.childOf(outer)
       const inner = level.addPlacement(s.component().resourceId, { x: 0, y: 0 })
       const innerDef = s.definitionOf(inner)
-      s.workspace.setPorts(inner.resourceId, 'inputs', [{ name: 'a', typeId: null }])
-      s.workspace.setPorts(inner.resourceId, 'outputs', [{ name: 'b', typeId: null }])
+      s.workspace.setPorts(inner.resourceId, 'inputs', [{ name: 'a', typeIds: [] }])
+      s.workspace.setPorts(inner.resourceId, 'outputs', [{ name: 'b', typeIds: [] }])
       const nodeOf = (portId: string) => def.portPlacements.find((n) => n.portId === portId)!.id
       return { ...s, outer, def, level, inner, innerDef, input: nodeOf(def.inputs[0].id), output: nodeOf(def.outputs[0].id) }
     }
@@ -247,6 +247,14 @@ describe('Diagram', () => {
       const { level, inner, innerDef, input, output } = inside()
       expect(() => level.addLink(input, inner.id, 'right', innerDef.inputs[0].id)).not.toThrow()
       expect(() => level.addLink(inner.id, output, innerDef.outputs[0].id, 'left')).not.toThrow()
+    })
+    it('links a placed resource into a local variable port node and out of it', () => {
+      const { def, level, inner, innerDef } = inside()
+      def.setLocalVariables([{ name: 'counter' }])
+      showAllPorts(def)
+      const local = def.portPlacements.find((n) => n.portId === def.localVariables[0].id)!.id
+      expect(() => level.addLink(inner.id, local, innerDef.outputs[0].id, 'left')).not.toThrow()
+      expect(() => level.addLink(local, inner.id, 'right', innerDef.inputs[0].id)).not.toThrow()
     })
     it('links an input port node straight to an output port node', () => {
       const { level, input, output } = inside()
@@ -278,5 +286,16 @@ describe('Diagram', () => {
     expect(diagram.links).toHaveLength(0)
     diagram.setViewport({ x: 5, y: 6, zoom: 2 })
     expect(diagram.viewport).toEqual({ x: 5, y: 6, zoom: 2 })
+  })
+})
+describe('port-less links', () => {
+  it('survive removing the ports of the component they end on', () => {
+    const { workspace, diagram, place, component } = setup()
+    const c = component()
+    const db = place('database')
+    workspace.setPorts(c.resourceId, 'outputs', [{ name: 'o', typeIds: [] }])
+    const link = diagram.addLink(c.id, db.id, 'right', 'left')
+    workspace.setPorts(c.resourceId, 'outputs', [])
+    expect(diagram.links).toEqual([link])
   })
 })

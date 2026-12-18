@@ -28,6 +28,72 @@ describe('Shape', () => {
     expect(root.links).toHaveLength(0)
     expect(() => root.removeShape(diamond.id)).toThrowError(expect.objectContaining({ code: 'NOT_IN_DIAGRAM' }))
   })
+  describe('frames', () => {
+    // Stored size when set, like the view's measured size.
+    const sizeIn = (root: ReturnType<typeof setup>['root']) => (id: string) => root.shape(id)?.size ?? { width: 10, height: 10 }
+    const frameAt = (root: ReturnType<typeof setup>['root'], x: number, w: number) => {
+      const f = root.addShape('frame', 'f', { x, y: 0 })
+      f.setBounds({ x, y: 0 }, { width: w, height: w })
+      return f
+    }
+    it('takes members by centre and drops them when moved out, notifying once', () => {
+      const { workspace, root } = setup()
+      const frame = frameAt(root, 0, 100)
+      const inside = root.addShape('box', 'a', { x: 10, y: 10 })
+      const outside = root.addShape('box', 'b', { x: 200, y: 0 })
+      root.refreshFrames(sizeIn(root))
+      expect(frame.members).toEqual([inside.id])
+      const v = workspace.getVersion()
+      root.refreshFrames(sizeIn(root))
+      expect(workspace.getVersion()).toBe(v)
+      outside.setPosition({ x: 20, y: 20 })
+      root.refreshFrames(sizeIn(root))
+      expect(frame.members).toEqual([inside.id, outside.id])
+      inside.setPosition({ x: 500, y: 0 })
+      root.refreshFrames(sizeIn(root))
+      expect(frame.members).toEqual([outside.id])
+    })
+    it('gives a node to the smallest frame containing it', () => {
+      const { root } = setup()
+      const big = frameAt(root, 0, 200)
+      const small = frameAt(root, 10, 50)
+      const node = root.addShape('box', 'a', { x: 20, y: 20 })
+      root.refreshFrames(sizeIn(root))
+      expect(small.members).toEqual([node.id])
+      expect(big.members).toEqual([small.id])
+    })
+    it('keeps members when the frame is deleted, and forgets a deleted member', () => {
+      const { root } = setup()
+      const frame = frameAt(root, 0, 100)
+      const a = root.addShape('box', 'a', { x: 10, y: 10 })
+      const b = root.addShape('box', 'b', { x: 30, y: 30 })
+      root.refreshFrames(sizeIn(root))
+      root.removeShape(a.id)
+      expect(frame.members).toEqual([b.id])
+      root.removeShape(frame.id)
+      expect(root.shapes).toEqual([b])
+    })
+    it('remaps members on copy and drops those not copied', () => {
+      const { workspace, root } = setup()
+      const frame = frameAt(root, 0, 100)
+      const a = root.addShape('box', 'a', { x: 10, y: 10 })
+      const b = root.addShape('box', 'b', { x: 30, y: 30 })
+      root.refreshFrames(sizeIn(root))
+      const fragment = workspace.copy(root, new Set([frame.id, a.id]))
+      expect(fragment.shapes.find((s) => s.id === frame.id)?.members).toEqual([a.id])
+      const pasted = workspace.paste(root, fragment, { x: 300, y: 0 }).shapes
+      const copy = pasted.find((s) => s.kind === 'frame')!
+      expect(copy.members).toEqual([pasted.find((s) => s.kind === 'box')!.id])
+      expect(copy.members).not.toContain(b.id)
+    })
+    it('rejects members on a box and Links to a frame', () => {
+      const { root } = setup()
+      const frame = frameAt(root, 0, 100)
+      const box = root.addShape('box', 'a', { x: 0, y: 0 })
+      expect(() => box.setMembers([frame.id])).toThrowError(expect.objectContaining({ code: 'INVALID_MEMBER' }))
+      expect(() => root.addLink(box.id, frame.id, 'right', 'left')).toThrowError(expect.objectContaining({ code: 'INVALID_PORT' }))
+    })
+  })
   it('is counted as a node when a Diagram is removed', () => {
     const { workspace, root } = setup()
     const other = workspace.addDiagram('Other')

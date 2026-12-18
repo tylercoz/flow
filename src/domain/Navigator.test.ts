@@ -27,6 +27,15 @@ describe('Navigator', () => {
     expect(nav.trail()).toEqual([])
   })
 
+  it('finds the parent Level and the component Placement being viewed', () => {
+    const { nav, a, b, ra, root } = setup()
+    expect(nav.parent()).toBeNull()
+    nav.open(a.id)
+    expect(nav.parent()).toEqual({ diagram: root, componentPlacementId: a.id })
+    nav.open(b.id)
+    expect(nav.parent()).toEqual({ diagram: ra.definition!.diagram, componentPlacementId: b.id })
+  })
+
   it('opens nested components by Placement id and notifies', () => {
     const { nav, a, b, ra, rb } = setup()
     let calls = 0

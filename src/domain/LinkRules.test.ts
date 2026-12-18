@@ -7,6 +7,13 @@ const sourceOf = (kind: ResourceKind) => handleIds(kind, kind === 'component' ? 
 const targetOf = (kind: ResourceKind) => handleIds(kind, kind === 'component' ? ports : null, 'target')
 const sided: ResourceKind[] = ['database', 'user', 'artifact', 'input-object']
 
+describe('handleIds of a component', () => {
+  it('lists exception and log ids as source handles and leaves the target handles alone', () => {
+    const withChannels = { ...ports, exceptionIds: ['ex1'], logIds: ['lg1'] }
+    expect(handleIds('component', withChannels, 'source')).toEqual(['out1', 'ex1', 'lg1', ...SIDE_PORTS])
+    expect(handleIds('component', withChannels, 'target')).toEqual(['in1', ...SIDE_PORTS])
+  })
+})
 describe('checkLink', () => {
   it('accepts a Component output to a Component input', () => {
     expect(checkLink(sourceOf('component'), 'out1', targetOf('component'), 'in1')).toBeNull()

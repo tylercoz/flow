@@ -8,7 +8,7 @@ export function portMarks(port: Pick<Port, 'multiple' | 'optional'>): string {
 export function applyPortName(ports: readonly NewPort[], index: number, name: string): NewPort[] | undefined {
   const isNew = index >= ports.length
   if (name === '') return isNew ? undefined : ports.filter((_, i) => i !== index)
-  if (isNew) return [...ports, { name, typeId: null }]
+  if (isNew) return [...ports, { name, typeIds: [] }]
   if (ports[index].name === name) return undefined
   return ports.map((p, i) => (i === index ? { ...p, name } : p))
 }

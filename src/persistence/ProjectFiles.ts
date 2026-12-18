@@ -8,12 +8,12 @@ import { Workspace } from '../domain/Workspace'
 import type { WorkspaceSnapshot } from '../domain/WorkspaceSnapshot'
 import type { FileTransfer } from './FileTransfer'
 import { PersistenceError } from './PersistenceError'
+import type { ProjectFileSaver } from './ProjectFileSaver'
 import type { WorkspaceSerializer } from './WorkspaceSerializer'
 
 const NOTICE_KEY = 'project-file'
 
-// Saves the project as a downloaded file and replaces it from an uploaded one.
-// The browser never reports whether a download finished, so a save counts as done once the download starts.
+// Saves the project through a ProjectFileSaver and replaces it from an uploaded file.
 export class ProjectFiles implements ObservableStore {
   private readonly signal = new ChangeSignal()
   // What the workspace looked like at the last save, open or new. Comparing contents rather than
@@ -25,6 +25,7 @@ export class ProjectFiles implements ObservableStore {
   private readonly navigator: Navigator
   private readonly notifier: Notifier
   private readonly files: FileTransfer
+  private readonly saver: ProjectFileSaver
   private readonly ids: IdGenerator
   private readonly now: () => string
 
@@ -35,6 +36,7 @@ export class ProjectFiles implements ObservableStore {
     navigator: Navigator,
     notifier: Notifier,
     files: FileTransfer,
+    saver: ProjectFileSaver,
     ids: IdGenerator,
     now: () => string = () => new Date().toISOString(),
   ) {
@@ -44,6 +46,7 @@ export class ProjectFiles implements ObservableStore {
     this.navigator = navigator
     this.notifier = notifier
     this.files = files
+    this.saver = saver
     this.ids = ids
     this.now = now
     this.savedCapture = workspace.capture()
@@ -57,10 +60,23 @@ export class ProjectFiles implements ObservableStore {
     return this.workspace.capture() !== this.savedCapture
   }
 
-  save(): void {
+  save(): Promise<void> {
+    return this.write(false)
+  }
+
+  saveAs(): Promise<void> {
+    return this.write(true)
+  }
+
+  private async write(saveAs: boolean): Promise<void> {
     this.workspace.stampSaved(this.now())
-    this.files.download(fileName(this.workspace.project.name), JSON.stringify(this.serializer.serialize(this.workspace), null, 2))
-    this.markClean()
+    const text = JSON.stringify(this.serializer.serialize(this.workspace), null, 2)
+    try {
+      // A cancelled picker leaves the project unsaved and says nothing.
+      if ((await this.saver.save(fileName(this.workspace.project.name), text, saveAs)) === 'saved') this.markClean()
+    } catch {
+      this.notifier.post(NOTICE_KEY, 'Could not save the project file.', 'transient')
+    }
   }
 
   // Leaves the current project untouched when the file cannot be read. Returns whether a project was opened.
@@ -84,6 +100,8 @@ export class ProjectFiles implements ObservableStore {
   }
 
   private replaceWith(snapshot: WorkspaceSnapshot): void {
+    // A new project must not overwrite the previous project's file.
+    this.saver.forget()
     this.workspace.load(snapshot)
     // Undo across a swap would mix two projects.
     this.history.reset()

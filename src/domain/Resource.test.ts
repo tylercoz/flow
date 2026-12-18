@@ -24,8 +24,8 @@ describe('ResourceKinds', () => {
 
   it('takes component handles from the given port lists, outputs as source and inputs as target', () => {
     const ports = { inputs: [{ id: 'i' }], outputs: [{ id: 'o' }] }
-    expect(handleIds('component', ports, 'source')).toEqual(['o'])
-    expect(handleIds('component', ports, 'target')).toEqual(['i'])
+    expect(handleIds('component', ports, 'source')).toEqual(['o', ...SIDE_PORTS])
+    expect(handleIds('component', ports, 'target')).toEqual(['i', ...SIDE_PORTS])
   })
 
   it('kindInvariantError returns a message for each broken invariant and null otherwise', () => {
@@ -75,13 +75,30 @@ describe('Resource', () => {
     expect(db.format).toBeNull()
     expect(() => db.setFormat('PDF')).toThrow(DomainError)
   })
+  it('gives every kind a note, and only the matching kinds an example, preview flag and import source', () => {
+    const onChange = vi.fn()
+    const artifact = new Resource('a', 'artifact', 'A', 't1', null, onChange)
+    expect([artifact.note, artifact.example, artifact.showPreview, artifact.importedFrom]).toEqual(['', '', null, null])
+    artifact.setNote('n')
+    artifact.setExample('a.pdf')
+    expect([artifact.note, artifact.example]).toEqual(['n', 'a.pdf'])
+    expect(onChange).toHaveBeenCalledTimes(2)
+    const config = new Resource('c', 'configuration', 'C', null, null, onChange)
+    expect([config.example, config.showPreview]).toEqual([null, false])
+    config.setShowPreview(true)
+    expect(config.showPreview).toBe(true)
+    expect(() => config.setExample('x')).toThrow(DomainError)
+    expect(() => artifact.setShowPreview(true)).toThrow(DomainError)
+    const db = new Resource('d', 'database', 'D', null, null, onChange, null, null, [], undefined, { example: 'x', showPreview: true, importedFrom: 'x' })
+    expect([db.example, db.showPreview, db.importedFrom]).toEqual([null, null, null])
+  })
   it('only a configuration has entries and, like an artifact, a format', () => {
     const onChange = vi.fn()
     const config = new Resource('c', 'configuration', 'C', null, null, onChange)
     expect(config.format).toBe('')
     expect(config.entries).toEqual([])
-    config.setEntries([{ id: 'e1', key: 'PORT', typeId: null, note: 'http' }])
-    expect(config.entries).toEqual([{ id: 'e1', key: 'PORT', typeId: null, note: 'http' }])
+    config.setEntries([{ id: 'e1', key: 'PORT', typeIds: [], note: 'http' }])
+    expect(config.entries).toEqual([{ id: 'e1', key: 'PORT', typeIds: [], note: 'http' }])
     expect(onChange).not.toHaveBeenCalled()
     const db = new Resource('d', 'database', 'D', null, null, onChange)
     expect(db.entries).toBeNull()

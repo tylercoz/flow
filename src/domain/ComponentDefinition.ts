@@ -2,6 +2,7 @@ import type { ConfigEntry } from './ConfigEntry'
 import type { Diagram, ResourceLookup } from './Diagram'
 import { EditLock } from './EditLock'
 import { DomainError } from './DomainError'
+import { SideChannel } from './SideChannel'
 import type { IdGenerator } from './IdGenerator'
 import type { LocalVariable, NewLocalVariable } from './LocalVariable'
 import type { Position } from './NodeBounds'
@@ -20,8 +21,9 @@ export class ComponentDefinition {
   private _portPlacements: PortPlacement[]
   private readonly ids: IdGenerator
   private _notes: string
-  // Ids into Workspace.exceptions.
-  private _exceptionIds: string[]
+  // Ids into Workspace.exceptions and, for logs, the log catalog (task 8.2).
+  private readonly exceptions: SideChannel
+  private readonly logs: SideChannel
   // Ids into Workspace.environmentVariables.
   private _environmentVariableIds: string[]
   // Ids of configuration Resources.
@@ -49,7 +51,8 @@ export class ComponentDefinition {
     this._outputs = copyPorts(initial.outputs ?? [])
     this._portPlacements = (initial.portNodes ?? []).map(copyPlacement)
     this._notes = initial.notes ?? ''
-    this._exceptionIds = [...(initial.exceptionIds ?? [])]
+    this.exceptions = new SideChannel('exception', initial.exceptionIds)
+    this.logs = new SideChannel('log', initial.logIds)
     this._environmentVariableIds = [...(initial.environmentVariableIds ?? [])]
     this._configurationIds = [...(initial.configurationIds ?? [])]
     this._localVariables = (initial.localVariables ?? []).map((v) => ({ ...v }))
@@ -86,7 +89,7 @@ export class ComponentDefinition {
     return new Set(
       [...this._inputs, ...this._outputs]
         .map((p) => p.id)
-        .concat(this._environmentVariableIds, this._localVariables.map((v) => v.id), this.configurationEntries().map((e) => e.id)),
+        .concat(this.exceptions.ids, this.logs.ids, this._environmentVariableIds, this._localVariables.map((v) => v.id), this.configurationEntries().map((e) => e.id)),
     )
   }
 
@@ -108,6 +111,8 @@ export class ComponentDefinition {
     const portId = this.portPlacement(nodeId)?.portId
     if (this._inputs.some((p) => p.id === portId)) return 'input'
     if (this._outputs.some((p) => p.id === portId)) return 'output'
+    if (this.exceptions.ids.includes(portId ?? '')) return 'exception'
+    if (this.logs.ids.includes(portId ?? '')) return 'log'
     if (this._environmentVariableIds.includes(portId ?? '')) return 'environment'
     if (this._localVariables.some((v) => v.id === portId)) return 'local'
     return this.configurationEntries().some((e) => e.id === portId) ? 'configuration' : undefined
@@ -201,24 +206,38 @@ export class ComponentDefinition {
   // Replaces the whole list, like setPorts. A removed variable takes its nodes and their Links with it.
   setLocalVariables(variables: readonly NewLocalVariable[]): void {
     this.lock.assertEditable()
-    this._localVariables = variables.map((v) => ({ id: v.id ?? this.ids.next(), name: v.name }))
+    this._localVariables = variables.map((v) => ({ ...v, id: v.id ?? this.ids.next() }))
     this.syncPortPlacements()
     this.onChange()
   }
 
   get exceptionIds(): readonly string[] {
-    return this._exceptionIds
+    return this.exceptions.ids
   }
-
   setExceptions(ids: readonly string[]): void {
     this.lock.assertEditable()
-    this._exceptionIds = [...new Set(ids)]
+    this.exceptions.set(ids)
+    this.syncPortPlacements()
     this.onChange()
   }
-
   // Does not notify: Workspace.removeException touches many definitions and must notify once,
   // because History records one undo step per notification.
   dropException(id: string): void {
-    this._exceptionIds = this._exceptionIds.filter((e) => e !== id)
+    this.exceptions.drop(id)
+    this.syncPortPlacements()
+  }
+  get logIds(): readonly string[] {
+    return this.logs.ids
+  }
+  setLogs(ids: readonly string[]): void {
+    this.lock.assertEditable()
+    this.logs.set(ids)
+    this.syncPortPlacements()
+    this.onChange()
+  }
+  // Does not notify, for the same reason as dropException.
+  dropLog(id: string): void {
+    this.logs.drop(id)
+    this.syncPortPlacements()
   }
 }

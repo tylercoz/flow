@@ -17,7 +17,7 @@ const componentDto = (id: string, name: string, diagram: DiagramDto): ResourceDt
 })
 
 const snapshot: WorkspaceSnapshot = {
-  schemaVersion: 17,
+  schemaVersion: 18,
   project: { name: 'P', description: '', createdAt: '2024-01-01T00:00:00.000Z', updatedAt: '2024-01-01T00:00:00.000Z' },
   types: [],
   exceptions: [],
@@ -37,17 +37,36 @@ function restore() {
   return { workspace, a, b }
 }
 
+describe('Workspace.placementCount', () => {
+  it('counts Placements of a Resource in every Diagram, including nested Levels', () => {
+    const { workspace } = restore()
+    expect(workspace.placementCount('ra')).toBe(1)
+    expect(workspace.placementCount('rb')).toBe(1)
+    expect(workspace.placementCount('missing')).toBe(0)
+  })
+})
 describe('Workspace.restore', () => {
   it('sets configuration entries, assigns ids, rejects unknown types, and keeps a used type from removal', () => {
     const workspace = Workspace.empty({ next: () => crypto.randomUUID() })
     const type = workspace.addType('string')
     const { resourceId } = workspace.createPlacedResource(workspace.root, { kind: 'configuration', name: 'App' }, { x: 0, y: 0 })
-    workspace.setConfigEntries(resourceId, [{ key: 'HOST', typeId: type.id, note: '' }])
+    workspace.setConfigEntries(resourceId, [{ key: 'HOST', typeIds: [type.id], note: '' }])
     const [entry] = workspace.resources.get(resourceId)!.entries!
     expect(entry.id).toBeTruthy()
     expect(() => workspace.removeType(type.id)).toThrow(expect.objectContaining({ code: 'TYPE_IN_USE' }))
-    expect(() => workspace.setConfigEntries(resourceId, [{ key: 'A', typeId: 'nope', note: '' }])).toThrow(expect.objectContaining({ code: 'UNKNOWN_TYPE' }))
+    expect(() => workspace.setConfigEntries(resourceId, [{ key: 'A', typeIds: ['nope'], note: '' }])).toThrow(expect.objectContaining({ code: 'UNKNOWN_TYPE' }))
     expect(Workspace.restore(workspace.toSnapshot(), { next: () => crypto.randomUUID() }).resources.get(resourceId)!.entries).toEqual([entry])
+  })
+  it('rejects an invalid config entry without changing state or notifying', () => {
+    const workspace = Workspace.empty({ next: () => crypto.randomUUID() })
+    const { resourceId } = workspace.createPlacedResource(workspace.root, { kind: 'configuration', name: 'App' }, { x: 0, y: 0 })
+    const before = workspace.getVersion()
+    const reject = (e: object) => expect(() => workspace.setConfigEntries(resourceId, [{ key: 'A', typeIds: [], note: '', ...e }])).toThrow(expect.objectContaining({ code: 'INVALID_CONFIG_ENTRY' }))
+    reject({ options: ['a'], default: 'b' })
+    reject({ section: 's' })
+    reject({ definesEnvVariableId: 'ghost' })
+    expect(workspace.getVersion()).toBe(before)
+    expect(workspace.resources.get(resourceId)!.entries).toEqual([])
   })
   it('keeps stored ids and names', () => {
     const { workspace, a } = restore()
@@ -97,15 +116,34 @@ describe('Workspace types', () => {
     expect(ws.types.some((t) => t.id === type.id)).toBe(false)
     expect(ws.getVersion()).toBe(before + 3)
   })
+  it('sets enum and struct shapes, rejects cycles and unknown field types, and guards removal of a field type', () => {
+    const ws = empty()
+    const [num] = ws.types
+    const a = ws.addType('a')
+    const b = ws.addType('b')
+    ws.setTypeShape(a.id, { kind: 'struct', values: [], fields: [{ name: 'n', typeId: num.id }, { name: 'b', typeId: b.id }] })
+    ws.setTypeShape(b.id, { kind: 'enum', values: ['x'], fields: [] })
+    const before = ws.getVersion()
+    const snapshot = ws.toSnapshot()
+    expect(() => ws.setTypeShape(b.id, { kind: 'struct', values: [], fields: [{ name: 'a', typeId: a.id }] })).toThrow(expect.objectContaining({ code: 'TYPE_CYCLE' }))
+    expect(() => ws.setTypeShape(a.id, { kind: 'struct', values: [], fields: [{ name: 's', typeId: a.id }] })).toThrow(expect.objectContaining({ code: 'TYPE_CYCLE' }))
+    expect(() => ws.setTypeShape(a.id, { kind: 'struct', values: [], fields: [{ name: 's', typeId: 'ghost' }] })).toThrow(expect.objectContaining({ code: 'UNKNOWN_TYPE' }))
+    expect(ws.toSnapshot()).toEqual(snapshot)
+    expect(ws.getVersion()).toBe(before)
+    expect(() => ws.removeType(b.id)).toThrow(expect.objectContaining({ code: 'TYPE_IN_USE' }))
+    ws.setTypeShape(a.id, { kind: 'primitive', values: [], fields: [] })
+    expect(ws.types.find((t) => t.id === a.id)).toEqual({ id: a.id, name: 'a' })
+    ws.removeType(b.id)
+  })
   it('refuses to remove a type used by the port of a nested component or of another component', () => {
     const ws = empty()
     const [number, string] = ws.types
     const parent = ws.createPlacedResource(ws.root, { kind: 'component', name: 'P' }, { x: 0, y: 0 })
     const parentDiagram = ws.resources.get(parent.resourceId)!.definition!.diagram
     const nested = ws.createPlacedResource(parentDiagram, { kind: 'component', name: 'N' }, { x: 0, y: 0 })
-    ws.setPorts(nested.resourceId, 'inputs', [{ name: 'a', typeId: number.id }])
+    ws.setPorts(nested.resourceId, 'inputs', [{ name: 'a', typeIds: [number.id] }])
     const other = ws.createPlacedResource(ws.root, { kind: 'component', name: 'O' }, { x: 1, y: 1 })
-    ws.setPorts(other.resourceId, 'outputs', [{ name: 'b', typeId: string.id }])
+    ws.setPorts(other.resourceId, 'outputs', [{ name: 'b', typeIds: [string.id] }])
     expect(() => ws.removeType(number.id)).toThrow(DomainError)
     expect(() => ws.removeType(string.id)).toThrow(DomainError)
     ws.setPorts(nested.resourceId, 'inputs', [])
@@ -115,7 +153,7 @@ describe('Workspace types', () => {
   it('removing a port drops its port node Links and position in one change', () => {
     const ws = empty()
     const outer = ws.createPlacedResource(ws.root, { kind: 'component', name: 'O' }, { x: 0, y: 0 })
-    ws.setPorts(outer.resourceId, 'inputs', [{ name: 'a', typeId: null }, { name: 'b', typeId: null }])
+    ws.setPorts(outer.resourceId, 'inputs', [{ name: 'a', typeIds: [] }, { name: 'b', typeIds: [] }])
     const def = ws.resources.get(outer.resourceId)!.definition!
     showAllPorts(def)
     const [a, b] = def.inputs
@@ -133,7 +171,7 @@ describe('Workspace types', () => {
   it('keeps a port node position through an undo-style content replacement', () => {
     const ws = empty()
     const outer = ws.createPlacedResource(ws.root, { kind: 'component', name: 'O' }, { x: 0, y: 0 })
-    ws.setPorts(outer.resourceId, 'outputs', [{ name: 'a', typeId: null }])
+    ws.setPorts(outer.resourceId, 'outputs', [{ name: 'a', typeIds: [] }])
     const def = ws.resources.get(outer.resourceId)!.definition!
     showAllPorts(def)
     const node = def.portPlacements[0]
@@ -302,6 +340,67 @@ describe('Workspace exceptions', () => {
   })
 })
 
+describe.each([
+  ['exception', 'addException', 'setExceptions', 'removeException', 'exceptions'],
+  ['log channel', 'addLogChannel', 'setLogs', 'removeLogChannel', 'logChannels'],
+] as const)('Workspace %s removal', (_label, add, set, remove, catalog) => {
+  it('drops the port node and its Link in one undo step, and counts usage', () => {
+    const { workspace, outer } = setupComponents()
+    const entry = workspace[add]('Timeout')
+    outer[set]([entry.id])
+    const [node] = outer.addPortPlacements([{ portId: entry.id, position: { x: 0, y: 0 } }])
+    const innerPlacement = outer.diagram.placements[0]
+    workspace.setPorts(innerPlacement.resourceId, 'outputs', [{ name: 'out', typeIds: [] }])
+    const out = workspace.resources.get(innerPlacement.resourceId)!.definition!.outputs[0]
+    outer.diagram.addLink(innerPlacement.id, node.id, out.id, 'left')
+    const history = new History(workspace, { reconcile: () => {} })
+    history.start()
+    workspace[remove](entry.id)
+    expect(outer.diagram.links).toEqual([])
+    expect(outer.portPlacements).toEqual([])
+    expect(workspace[catalog]).toEqual([])
+    history.undo()
+    // History started after the setup, so an empty stack means the removal was exactly one step.
+    expect(history.canUndo).toBe(false)
+    // Undo rebuilds the definitions, so the old `outer` is stale.
+    const restored = workspace.componentResources()[0].definition!
+    expect(restored.diagram.links).toHaveLength(1)
+    expect(restored.portPlacements).toHaveLength(1)
+  })
+  it('drops the Link and node when the component stops listing the entry', () => {
+    const { workspace, outer } = setupComponents()
+    const entry = workspace[add]('Timeout')
+    outer[set]([entry.id])
+    const [node] = outer.addPortPlacements([{ portId: entry.id, position: { x: 0, y: 0 } }])
+    const innerPlacement = outer.diagram.placements[0]
+    workspace.setPorts(innerPlacement.resourceId, 'outputs', [{ name: 'out', typeIds: [] }])
+    const out = workspace.resources.get(innerPlacement.resourceId)!.definition!.outputs[0]
+    outer.diagram.addLink(innerPlacement.id, node.id, out.id, 'left')
+    outer[set]([])
+    expect(outer.diagram.links).toEqual([])
+    expect(outer.portPlacements).toEqual([])
+  })
+})
+describe('Workspace log channels', () => {
+  it('adds, renames, counts and removes uses across components', () => {
+    const { workspace, outer, other } = setupComponents()
+    const log = workspace.addLogChannel('audit')
+    workspace.renameLogChannel(log.id, 'trace')
+    ;[outer, other].forEach((c) => c.setLogs([log.id]))
+    expect(workspace.logChannelUsage(log.id)).toBe(2)
+    workspace.removeLogChannel(log.id)
+    expect(workspace.logChannels).toEqual([])
+    expect([outer, other].map((c) => c.logIds)).toEqual([[], []])
+  })
+  it('loads a snapshot without `logs` as an empty catalog and writes `logs` back', () => {
+    const { workspace } = restore()
+    expect(workspace.logChannels).toEqual([])
+    const withLogs = Workspace.restore({ ...snapshot, logs: [{ id: 'l1', name: 'audit' }] }, { next: () => 'n' })
+    expect(withLogs.toSnapshot().logs).toEqual([{ id: 'l1', name: 'audit' }])
+    withLogs.load(snapshot)
+    expect(withLogs.logChannels).toEqual([])
+  })
+})
 describe('Workspace resources', () => {
   const setup = () => {
     let n = 0
@@ -362,7 +461,7 @@ describe('Workspace resources', () => {
     const first = workspace.createPlacedResource(workspace.root, { kind: 'user', name: 'Ann' }, { x: 0, y: 0 })
     const second = nested.addPlacement(first.resourceId, { x: 5, y: 5 })
     const target = workspace.createPlacedResource(workspace.root, { kind: 'component', name: 'T' }, { x: 9, y: 9 })
-    workspace.setPorts(target.resourceId, 'inputs', [{ name: 'in', typeId: null }])
+    workspace.setPorts(target.resourceId, 'inputs', [{ name: 'in', typeIds: [] }])
     const input = workspace.resources.get(target.resourceId)!.definition!.inputs[0]
     workspace.root.addLink(first.id, target.id, 'top', input.id)
     expect(workspace.resourceImpact(first.resourceId)).toEqual({ placements: 2, links: 1 })
@@ -395,7 +494,7 @@ describe('Workspace resources', () => {
     expect(workspace.root.resourceOf(first.id)).toBe(nested.resourceOf(second.id))
     workspace.root.resourceOf(first.id)!.setName('Renamed')
     expect(nested.resourceOf(second.id)!.name).toBe('Renamed')
-    workspace.setPorts(first.resourceId, 'inputs', [{ name: 'in', typeId: null }])
+    workspace.setPorts(first.resourceId, 'inputs', [{ name: 'in', typeIds: [] }])
     expect(nested.resourceOf(second.id)!.definition!.inputs).toHaveLength(1)
     // Geometry stays private to each Placement.
     expect(second.position).toEqual({ x: 7, y: 7 })
@@ -475,8 +574,8 @@ describe('Workspace configuration ports', () => {
     const ctx = setupComponents()
     const placement = ctx.workspace.createPlacedResource(ctx.workspace.root, { kind: 'configuration', name: 'env' }, { x: 0, y: 0 })
     ctx.workspace.setConfigEntries(placement.resourceId, [
-      { key: 'A', typeId: null, note: '' },
-      { key: 'B', typeId: null, note: '' },
+      { key: 'A', typeIds: [], note: '' },
+      { key: 'B', typeIds: [], note: '' },
     ])
     const config = ctx.workspace.resources.get(placement.resourceId)!
     return { ...ctx, config, entryIds: config.entries!.map((e) => e.id), placement }
@@ -495,7 +594,7 @@ describe('Workspace configuration ports', () => {
     showAllPorts(outer)
     const history = new History(workspace, { reconcile: () => {} })
     history.start()
-    workspace.setConfigEntries(config.id, [{ id: entryIds[0], key: 'A', typeId: null, note: '' }, { key: 'C', typeId: null, note: '' }])
+    workspace.setConfigEntries(config.id, [{ id: entryIds[0], key: 'A', typeIds: [], note: '' }, { key: 'C', typeIds: [], note: '' }])
     const live = workspace.componentResources().find((r) => r.definition!.configurationIds.length > 0)!.definition!
     expect(nodeOf(live, entryIds[1])).toBeUndefined()
     expect(live.configurationEntries().map((e) => e.key)).toEqual(['A', 'C'])

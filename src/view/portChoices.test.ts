@@ -5,10 +5,12 @@ function setup() {
   const ws = Workspace.empty({ next: () => crypto.randomUUID() })
   const placed = ws.createPlacedResource(ws.root, { kind: 'component', name: 'C' }, { x: 0, y: 0 })
   const def = ws.resources.get(placed.resourceId)!.definition!
-  ws.setPorts(placed.resourceId, 'inputs', [{ name: 'request', typeId: null, optional: true }])
-  ws.setPorts(placed.resourceId, 'outputs', [{ name: 'response', typeId: null }])
+  ws.setPorts(placed.resourceId, 'inputs', [{ name: 'request', typeIds: [], optional: true }])
+  ws.setPorts(placed.resourceId, 'outputs', [{ name: 'response', typeIds: [] }])
   def.setEnvironmentVariables([ws.addEnvironmentVariable('DATABASE_URL').id])
   def.setLocalVariables([{ name: 'counter' }])
+  def.setExceptions([ws.addException('Timeout').id])
+  def.setLogs([ws.addLogChannel('audit').id])
   return { ws, def }
 }
 describe('portChoices', () => {
@@ -17,6 +19,8 @@ describe('portChoices', () => {
     expect(portChoices(def, ws).map((c) => [c.role, c.name, c.shown])).toEqual([
       ['input', 'request?', false],
       ['output', 'response', false],
+      ['exception', 'Timeout', false],
+      ['log', 'audit', false],
       ['environment', 'DATABASE_URL', false],
       ['local', 'counter', false],
     ])
@@ -31,7 +35,7 @@ describe('portChoices', () => {
     const all = portChoices(def, ws)
     expect(filterPortChoices(all, 'COUNT').map((c) => c.name)).toEqual(['counter'])
     expect(filterPortChoices(all, 'environ').map((c) => c.name)).toEqual(['DATABASE_URL'])
-    expect(filterPortChoices(all, '  ')).toHaveLength(4)
+    expect(filterPortChoices(all, '  ')).toHaveLength(6)
     expect(filterPortChoices(all, 'zzz')).toEqual([])
   })
 })

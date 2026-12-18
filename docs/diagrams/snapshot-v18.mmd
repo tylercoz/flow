@@ -1,0 +1,155 @@
+classDiagram
+    class WorkspaceSnapshot {
+        <<plain data>>
+        schemaVersion: 18  %% v16 and v17 load and are rewritten as 18
+        project: ProjectDto
+        types: DataType list
+        exceptions: ExceptionType list
+        logs: LogChannel list, optional, NEW in 18
+        environmentVariables: EnvironmentVariable list
+        resources: ResourceDto list
+        diagrams: NamedDiagramDto list, at least one
+        annotations: AnnotationDto list, optional, NEW in 18, written only when non-empty
+    }
+    class ProjectDto {
+        name
+        description
+        createdAt
+        updatedAt
+    }
+    class DataType {
+        id
+        name
+        kind: primitive, enum or struct, optional, NEW
+        values: string list, optional, NEW
+        fields: StructField list, optional, NEW
+    }
+    class StructField {
+        name
+        typeId
+    }
+    class LogChannel {
+        id
+        name
+    }
+    class ResourceDto {
+        id
+        kind: includes directory and library, NEW
+        name
+        typeId: string or null, artifact and input-object keep one
+        remote: optional
+        format: optional
+        entries: ConfigEntry list, optional
+        note: optional, NEW
+        example: optional, NEW
+        showPreview: optional, NEW, missing loads as false
+        importedFrom: optional, NEW
+        path: optional, NEW, directory only
+        members: string list, optional, NEW, directory and library
+        component: ComponentDto or null
+    }
+    class ConfigEntry {
+        id
+        key
+        typeIds: MIGRATED from typeId
+        nullable: optional, NEW
+        note
+        options: optional, NEW
+        default: optional, NEW
+        section: optional, NEW
+        definesEnvVariableId: optional, NEW
+    }
+    class ComponentDto {
+        inputs: Port list
+        outputs: Port list
+        portNodes: PortPlacementDto list
+        notes
+        exceptionIds
+        logIds: optional, NEW
+        environmentVariableIds
+        configurationIds: optional
+        localVariables: LocalVariable list
+        diagram: DiagramDto
+    }
+    class Port {
+        id
+        name
+        typeIds: MIGRATED from typeId, null becomes an empty list
+        nullable: optional, NEW
+        multiple: optional
+        optional: optional
+        validation: optional, NEW
+    }
+    class LocalVariable {
+        id
+        name
+        typeIds: optional, NEW
+        nullable: optional, NEW
+        format: optional, NEW
+    }
+    class PortPlacementDto {
+        id
+        portId
+        position: Position or null  %% v16 saves lose the nodes nobody linked
+    }
+    class NamedDiagramDto {
+        name
+        diagram: DiagramDto
+    }
+    class DiagramDto {
+        id
+        viewport
+        placements: PlacementDto list
+        shapes: ShapeDto list, optional
+        links: LinkDto list
+    }
+    class ShapeDto {
+        id
+        kind: box, diamond or frame, frame is NEW
+        name
+        position
+        size: optional
+        members: string list, optional, NEW, frame only
+    }
+    class LinkDto {
+        id
+        name
+        sourceId
+        targetId
+        sourcePortId  %% may be a side handle id on a component, NEW use
+        targetPortId  %% may be a side handle id on a component, NEW use
+        waypoints: optional
+    }
+    class AnnotationDto {
+        id
+        kind: decision, issue, todo, change, edge-case or assumption
+        text
+        status: open or done
+        targetId
+        targetKind: resource or placement
+    }
+    class SnapshotMigrator {
+        <<module>>
+        migrateSnapshot(obj)  %% runs first in WorkspaceSerializer.deserialize
+        hideUnlinkedPortNodes  %% v16 only
+        migrateTypeIds  %% v16 and v17, typeId to typeIds on component ports and configuration entries
+    }
+    WorkspaceSnapshot *-- ProjectDto
+    WorkspaceSnapshot *-- DataType
+    WorkspaceSnapshot *-- LogChannel
+    WorkspaceSnapshot *-- ResourceDto
+    WorkspaceSnapshot *-- NamedDiagramDto
+    WorkspaceSnapshot *-- AnnotationDto
+    DataType *-- StructField
+    ResourceDto *-- ConfigEntry
+    ResourceDto *-- ComponentDto
+    ComponentDto *-- Port
+    ComponentDto *-- LocalVariable
+    ComponentDto *-- PortPlacementDto
+    ComponentDto *-- DiagramDto
+    NamedDiagramDto *-- DiagramDto
+    DiagramDto *-- ShapeDto
+    DiagramDto *-- LinkDto
+    SnapshotMigrator ..> Port : typeId to typeIds
+    SnapshotMigrator ..> ConfigEntry : typeId to typeIds
+    SnapshotMigrator ..> PortPlacementDto : v16 drops unlinked nodes

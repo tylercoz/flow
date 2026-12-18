@@ -3,13 +3,14 @@ import type { ComponentDefinition } from '../domain/ComponentDefinition'
 import { useApp } from './AppProvider'
 import { filterPortChoices, portChoices, ROLE_LABELS } from './portChoices'
 import { useStore } from './useStore'
-interface PortPickerProps {
+interface PortVisibilityListProps {
   owner: ComponentDefinition
+  disabled: boolean
   onShow: (portId: string) => void
   onHide: (portId: string) => void
 }
-// Ports are hidden inside a component until chosen here. Choosing a shown port hides it again.
-export function PortPicker({ owner, onShow, onHide }: PortPickerProps) {
+// Ports are hidden inside a component until shown here; the list stays open so several can be toggled.
+export function PortVisibilityList({ owner, disabled, onShow, onHide }: PortVisibilityListProps) {
   const { workspace } = useApp()
   useStore(workspace)
   const [open, setOpen] = useState(false)
@@ -37,33 +38,22 @@ export function PortPicker({ owner, onShow, onHide }: PortPickerProps) {
   const choices = filterPortChoices(portChoices(owner, workspace), query)
   return (
     <div className="dropdown" ref={root}>
-      <button type="button" aria-haspopup="menu" aria-expanded={open} title="Choose which ports to show" onClick={() => setOpen(!open)}>
+      <button type="button" aria-haspopup="true" aria-expanded={open} title="Show or hide ports" onClick={() => setOpen(!open)}>
         Ports
       </button>
       {open && (
-        <div className="dropdown-menu dropdown-menu-right port-picker" role="menu">
+        <div className="dropdown-menu dropdown-menu-right port-visibility" role="group" aria-label="Port visibility">
           <input type="search" aria-label="Search ports" placeholder="Search ports" value={query} onChange={(e) => setQuery(e.target.value)} autoFocus />
           {choices.map((c) => (
-            <button
-              type="button"
-              role="menuitem"
-              key={c.portId}
-              className="port-choice"
-              title={c.shown ? 'Hide this port' : 'Show this port'}
-              onClick={() => {
-                if (c.shown) onHide(c.portId)
-                else onShow(c.portId)
-                setOpen(false)
-                setQuery('')
-              }}
-            >
+            <label key={c.portId} className="port-choice" title={c.shown ? 'Hide this port' : 'Show this port'}>
+              <input type="checkbox" checked={c.shown} disabled={disabled} aria-label={`Show ${c.name || 'Unnamed'}`} onChange={() => (c.shown ? onHide(c.portId) : onShow(c.portId))} />
               {/* The role names are also the names of the colour variables in index.css. */}
               <span className="port-swatch" style={{ background: `var(--${c.role})` }} role="img" aria-label={ROLE_LABELS[c.role]} />
               <span className="port-choice-name">{c.name || 'Unnamed'}</span>
               {c.typeName && <span className="port-choice-type">{c.typeName}</span>}
-            </button>
+            </label>
           ))}
-          {choices.length === 0 && <p className="port-picker-empty">{query.trim() ? 'No ports match' : 'This component has no ports'}</p>}
+          {choices.length === 0 && <p className="port-visibility-empty">{query.trim() ? 'No ports match' : 'This component has no ports'}</p>}
         </div>
       )}
     </div>

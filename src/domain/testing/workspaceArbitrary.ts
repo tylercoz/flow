@@ -28,7 +28,7 @@ export const viewportArb: fc.Arbitrary<Viewport> = fc.record({
 // Generated workspaces have no ids to point at, so ports are untyped here; type references are covered by unit tests.
 // Inputs and outputs get different id prefixes: a port id names one node on its component's Level, so no id is both.
 const portArb = (prefix: string) =>
-  fc.record({ id: fc.nat({ max: 20 }).map((n) => `${prefix}${n}`), name: fc.string(), typeId: fc.constant(null) })
+  fc.record({ id: fc.nat({ max: 20 }).map((n) => `${prefix}${n}`), name: fc.string(), typeIds: fc.constant<string[]>([]) })
 export type ComponentPatch = { inputs?: Port[]; outputs?: Port[]; notes?: string }
 export const componentPatchArb: fc.Arbitrary<ComponentPatch> = fc.record(
   { inputs: fc.array(portArb('i')), outputs: fc.array(portArb('o')), notes: fc.string() },

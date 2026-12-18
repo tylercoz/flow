@@ -21,6 +21,10 @@ export class ResourceRegistry {
   add(resource: Resource): void {
     this._resources.set(resource.id, resource)
   }
+  // Keeps the entry's position, so the listing order survives a kind change.
+  replace(resource: Resource): void {
+    this._resources.set(resource.id, resource)
+  }
   remove(id: string): void {
     this._resources.delete(id)
   }

@@ -1,5 +1,7 @@
 import type { KeyboardEvent } from 'react'
 import type { Resource } from '../domain/Resource'
+import { useApp } from './AppProvider'
+import { displayName } from './displayName'
 import { ResourceIcon } from './resourceIcons'
 
 type Props = {
@@ -13,6 +15,7 @@ type Props = {
 
 // A Find-style bar over the canvas that steps through every Placement of one Resource.
 export function PlacementFinder({ resource, index, count, onStep, onClose }: Props) {
+  const { workspace } = useApp()
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Escape') onClose()
     // Enter on a focused button would otherwise click it, so Close keeps its own Enter.
@@ -24,7 +27,7 @@ export function PlacementFinder({ resource, index, count, onStep, onClose }: Pro
   return (
     <div className="find-bar" role="search" aria-label="Find placements" onKeyDown={onKeyDown}>
       <ResourceIcon kind={resource.kind} />
-      <span className="find-name">{resource.name || 'Unnamed'}</span>
+      <span className="find-name">{displayName(resource, workspace.types, 'Unnamed')}</span>
       <span className="find-count" aria-live="polite">
         {index + 1} of {count}
       </span>

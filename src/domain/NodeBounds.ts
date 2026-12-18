@@ -28,6 +28,11 @@ export class NodeBounds {
     this._size = { width: s.width, height: s.height }
     this.onChange()
   }
+  // For batch moves: the caller notifies once for the whole batch.
+  setPositionSilently(p: Position): void {
+    this.lock.assertEditable()
+    this._position = { x: p.x, y: p.y }
+  }
   setPosition(p: Position): void {
     this.lock.assertEditable()
     this._position = { x: p.x, y: p.y }

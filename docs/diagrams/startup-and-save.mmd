@@ -12,7 +12,8 @@ sequenceDiagram
     alt data found
         R-->>L: raw
         L->>S: deserialize(raw)
-        Note over S: rejects schemaVersion other than 16, a project with no diagram, unknown resource or port, a Link end that is neither a Placement nor a port node of its component, a wrong-direction port node Link, a port node of an unknown port, a port with no node, and Diagram cycles
+        S->>S: migrateSnapshot (SnapshotMigrator): v16 hides unlinked port nodes, v16 and v17 map typeId to typeIds, then the parsers read the v18 shape
+        Note over S: rejects schemaVersion other than 16, 17 or 18, a project with no diagram, unknown resource or port, a Link end that is neither a Placement nor a port node of its component, a wrong-direction port node Link, a port node of an unknown port, a port with no node, and Diagram cycles
         S-->>L: snapshot (plain data)
         L->>W: Workspace.restore(snapshot, ids)
     else none stored

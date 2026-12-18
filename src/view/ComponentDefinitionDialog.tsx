@@ -3,6 +3,7 @@ import type { NewPort, Port } from '../domain/Port'
 import { useApp } from './AppProvider'
 import { FocusGroup } from './FocusGroup'
 import { IdListEditor } from './IdListEditor'
+import { TypePicker } from './TypePicker'
 import { useEscapeKey } from './useEscapeKey'
 import { useStore } from './useStore'
 
@@ -11,6 +12,7 @@ const TABS = [
   { id: 'inputs', label: 'Inputs' },
   { id: 'outputs', label: 'Outputs' },
   { id: 'exceptions', label: 'Exceptions' },
+  { id: 'logs', label: 'Log channels' },
   { id: 'environment', label: 'Environment variables' },
   { id: 'configuration', label: 'Configuration' },
   { id: 'locals', label: 'Local variables' },
@@ -38,14 +40,8 @@ export function ComponentDefinitionDialog({ resourceId, onClose }: { resourceId:
         {current.map((port, i) => (
           <div className="field-row" key={port.id}>
             <input type="text" aria-label={`${noun} ${i + 1} name`} value={port.name} onChange={(e) => update(i, { name: e.target.value })} />
-            <select aria-label={`${noun} ${i + 1} type`} value={port.typeId ?? ''} onChange={(e) => update(i, { typeId: e.target.value || null })}>
-              <option value="">No type</option>
-              {workspace.types.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name || 'Unnamed type'}
-                </option>
-              ))}
-            </select>
+            <TypePicker label={`${noun} ${i + 1} type`} value={{ typeIds: port.typeIds, nullable: !!port.nullable }} onChange={(t) => update(i, { typeIds: [...t.typeIds], nullable: t.nullable || undefined })} />
+            <input type="text" aria-label={`${noun} ${i + 1} validation`} placeholder="Validation" value={port.validation ?? ''} onChange={(e) => update(i, { validation: e.target.value || undefined })} />
             {field === 'inputs' && (
               <>
                 <label className="port-flag" title="Accepts multiple links">
@@ -63,7 +59,7 @@ export function ComponentDefinitionDialog({ resourceId, onClose }: { resourceId:
             </button>
           </div>
         ))}
-        <button type="button" className="add-row" onClick={() => set([...current, { name: '', typeId: null }])}>
+        <button type="button" className="add-row" onClick={() => set([...current, { name: '', typeIds: [] }])}>
           Add {noun}
         </button>
       </>
@@ -81,6 +77,16 @@ export function ComponentDefinitionDialog({ resourceId, onClose }: { resourceId:
         chosen={definition.exceptionIds}
         idPrefix={idPrefix}
         onChange={(ids) => definition.setExceptions(ids)}
+      />
+    ),
+    logs: () => (
+      <IdListEditor
+        label="Log channels"
+        noun="log channel"
+        entries={workspace.logChannels}
+        chosen={definition.logIds}
+        idPrefix={idPrefix}
+        onChange={(ids) => definition.setLogs(ids)}
       />
     ),
     environment: () => (
@@ -112,6 +118,18 @@ export function ComponentDefinitionDialog({ resourceId, onClose }: { resourceId:
               aria-label={`Local variable ${i + 1} name`}
               value={variable.name}
               onChange={(e) => definition.setLocalVariables(definition.localVariables.map((v, j) => (j === i ? { ...v, name: e.target.value } : v)))}
+            />
+            <TypePicker
+              label={`Local variable ${i + 1} type`}
+              value={{ typeIds: variable.typeIds ?? [], nullable: !!variable.nullable }}
+              onChange={(t) => definition.setLocalVariables(definition.localVariables.map((v, j) => (j === i ? { ...v, typeIds: [...t.typeIds], nullable: t.nullable || undefined } : v)))}
+            />
+            <input
+              type="text"
+              aria-label={`Local variable ${i + 1} format`}
+              placeholder="Format"
+              value={variable.format ?? ''}
+              onChange={(e) => definition.setLocalVariables(definition.localVariables.map((v, j) => (j === i ? { ...v, format: e.target.value || undefined } : v)))}
             />
             <button
               type="button"

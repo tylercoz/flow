@@ -11,12 +11,16 @@ import { TimerScheduler } from './domain/Scheduler'
 import { UuidGenerator } from './domain/IdGenerator'
 import { ViewState } from './domain/ViewState'
 import { AutoSaver } from './persistence/AutoSaver'
-import { BrowserFileTransfer } from './persistence/FileTransfer'
+import { ClipboardStore } from './persistence/ClipboardStore'
+import { BrowserFileTransfer, readTextFile } from './persistence/FileTransfer'
+import { ProjectImporter } from './persistence/ProjectImporter'
+import { browserFileSaver } from './persistence/ProjectFileSaver'
 import { LocalStorageRepository } from './persistence/LocalStorageRepository'
 import { ProjectFiles } from './persistence/ProjectFiles'
 import { WorkspaceLoader } from './persistence/WorkspaceLoader'
 import { WorkspaceSerializer } from './persistence/WorkspaceSerializer'
 import { AppProvider } from './view/AppProvider'
+import { EditorLauncher } from './view/EditorLauncher'
 
 async function main() {
   const ids = new UuidGenerator()
@@ -29,14 +33,16 @@ async function main() {
   const history = new History(workspace, navigator)
   history.start()
   const views = new ViewState(workspace.lock)
-  const projectFiles = new ProjectFiles(workspace, serializer, history, navigator, notifier, new BrowserFileTransfer(), ids)
+  const fileTransfer = new BrowserFileTransfer()
+  const projectFiles = new ProjectFiles(workspace, serializer, history, navigator, notifier, fileTransfer, browserFileSaver(fileTransfer), ids)
 
+  const importer = new ProjectImporter(serializer, { readText: async (accept) => (await readTextFile(accept))?.text ?? null })
   // Saving after a failed load would overwrite stored data the user may still recover (requirement 5.5).
   if (canSave) new AutoSaver(workspace, serializer, repository, notifier, scheduler).start()
 
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <AppProvider services={{ workspace, navigator, history, notifier, scheduler, projectFiles, views }}>
+      <AppProvider services={{ workspace, navigator, history, notifier, scheduler, projectFiles, importer, views, clipboard: new ClipboardStore(), launcher: new EditorLauncher() }}>
         <App />
       </AppProvider>
     </StrictMode>,

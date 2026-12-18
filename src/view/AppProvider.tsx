@@ -5,7 +5,10 @@ import type { Notifier } from '../domain/Notifier'
 import type { Scheduler } from '../domain/Scheduler'
 import type { ViewState } from '../domain/ViewState'
 import type { Workspace } from '../domain/Workspace'
+import type { ClipboardStore } from '../persistence/ClipboardStore'
 import type { ProjectFiles } from '../persistence/ProjectFiles'
+import type { ProjectImporter } from '../persistence/ProjectImporter'
+import type { EditorLauncher } from './EditorLauncher'
 
 interface AppServices {
   workspace: Workspace
@@ -14,7 +17,10 @@ interface AppServices {
   notifier: Notifier
   scheduler: Scheduler
   projectFiles: ProjectFiles
+  importer: ProjectImporter
   views: ViewState
+  clipboard: ClipboardStore
+  launcher: EditorLauncher
 }
 
 const AppContext = createContext<AppServices | null>(null)

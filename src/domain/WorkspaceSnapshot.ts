@@ -1,14 +1,17 @@
+import type { Annotation } from './Annotation'
 import type { Position, Size } from './NodeBounds'
 import type { ConfigEntry } from './ConfigEntry'
 import type { DataType } from './DataType'
 import type { Port } from './Port'
 import type { EnvironmentVariable } from './EnvironmentVariable'
 import type { ExceptionType } from './ExceptionType'
+import type { LogChannel } from './LogChannel'
 import type { LocalVariable } from './LocalVariable'
 import type { ResourceKind } from './ResourceKinds'
 import type { ShapeKind } from './Shape'
 import type { Viewport } from './Viewport'
 
+export type AnnotationDto = Annotation
 // Plain data only, so persistence can depend on the domain without the reverse.
 export type LinkDto = {
   id: string
@@ -30,6 +33,8 @@ export type ComponentDto = {
   portNodes: PortPlacementDto[]
   notes: string
   exceptionIds: string[]
+  // Optional so data saved before logs existed still loads, as empty.
+  logIds?: string[]
   environmentVariableIds: string[]
   // Ids of configuration Resources. Optional so data saved before it existed still loads, as empty.
   configurationIds?: string[]
@@ -53,6 +58,8 @@ export type ShapeDto = {
   name: string
   position: Position
   size?: Size
+  // Frames only; ids of nodes in the same Diagram. Omitted when empty.
+  members?: string[]
 }
 export type ResourceDto = {
   id: string
@@ -65,6 +72,18 @@ export type ResourceDto = {
   format?: string
   // Only a configuration has them. Optional so data saved before it existed still loads.
   entries?: ConfigEntry[]
+  // Omitted when empty or false, so data saved before these existed still loads.
+  note?: string
+  // Only an artifact or input-object has one.
+  example?: string
+  // Only a configuration has it.
+  showPreview?: boolean
+  // Only a component has it.
+  importedFrom?: string
+  // Only a directory has a path. Omitted when empty, so data saved before it existed still loads.
+  path?: string
+  // Only a directory or library has them. Omitted when empty.
+  members?: string[]
   component: ComponentDto | null
 }
 
@@ -86,15 +105,21 @@ export type ProjectDto = {
   createdAt: string
   updatedAt: string
 }
+// One constant so the serializer, the snapshot and the Project details dialog cannot disagree.
+export const SCHEMA_VERSION = 18
 export type WorkspaceSnapshot = {
-  schemaVersion: 17
+  schemaVersion: typeof SCHEMA_VERSION
   project: ProjectDto
   types: DataType[]
   exceptions: ExceptionType[]
+  // Optional: saves from before Log Channels have none, and load as empty.
+  logs?: LogChannel[]
   environmentVariables: EnvironmentVariable[]
   resources: ResourceDto[]
   // At least one; the first is the one shown on start.
   diagrams: NamedDiagramDto[]
+  // Optional: saves from before Annotations have none, and load as empty. Written only when non-empty.
+  annotations?: AnnotationDto[]
 }
 // Detached copy of Placements, Shapes and the Links between them, as produced by Workspace.copy.
 export type Fragment = { placements: PlacementDto[]; shapes: ShapeDto[]; links: LinkDto[] }

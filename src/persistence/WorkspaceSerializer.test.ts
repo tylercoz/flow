@@ -28,6 +28,7 @@ const componentResource = (id: string, over: Record<string, unknown> = {}, child
       portNodes: ports.map((p) => ({ id: `${p.id}-node`, portId: p.id, position: null })),
       notes: '',
       exceptionIds: [],
+      logIds: [],
       environmentVariableIds: [],
       configurationIds: [],
       localVariables: [],
@@ -37,12 +38,13 @@ const componentResource = (id: string, over: Record<string, unknown> = {}, child
   }
 }
 const configResource = (id: string) => ({ id, kind: 'configuration', name: '', typeId: null, format: '', entries: [], component: null })
-const port = (id: string) => ({ id, name: id, typeId: null })
+const port = (id: string) => ({ id, name: id, typeIds: [] })
 const valid = (root = diagram('root'), resources: unknown[] = [], over: Record<string, unknown> = {}) => ({
-  schemaVersion: 17,
+  schemaVersion: 18,
   project: { name: 'P', description: '', createdAt: '2024-01-01T00:00:00.000Z', updatedAt: '2024-01-01T00:00:00.000Z' },
   types: [],
   exceptions: [],
+  logs: [],
   environmentVariables: [],
   resources,
   diagrams: [{ name: 'Diagram 1', diagram: root }],
@@ -60,12 +62,20 @@ describe('WorkspaceSerializer', () => {
     expect(serializer.deserialize(JSON.parse(JSON.stringify(snapshot)))).toEqual(snapshot)
   })
 
+  it('saves and loads a Link from a component side handle to a database', () => {
+    const ws = Workspace.empty({ next: () => crypto.randomUUID() })
+    const c = ws.createPlacedResource(ws.root, { kind: 'component', name: 'C' }, { x: 0, y: 0 })
+    const db = ws.createPlacedResource(ws.root, { kind: 'database', name: 'D' }, { x: 5, y: 5 })
+    ws.root.addLink(c.id, db.id, 'right', 'left')
+    const snapshot = serializer.serialize(ws)
+    expect(serializer.deserialize(JSON.parse(JSON.stringify(snapshot)))).toEqual(snapshot)
+  })
   it('serializes exactly the Workspace snapshot, including viewports', () => {
     const ws = Workspace.empty({ next: (() => { let n = 0; return () => `s${++n}` })() })
     ws.root.setViewport({ x: 3, y: 4, zoom: 2 })
     ws.createPlacedResource(ws.root, { kind: 'component', name: 'a' }, { x: 1, y: 1 })
     expect(serializer.serialize(ws)).toEqual(ws.toSnapshot())
-    expect(serializer.serialize(ws).schemaVersion).toBe(17)
+    expect(serializer.serialize(ws).schemaVersion).toBe(18)
     expect(serializer.serialize(ws).diagrams[0].diagram.viewport).toEqual({ x: 3, y: 4, zoom: 2 })
   })
 
@@ -75,6 +85,17 @@ describe('WorkspaceSerializer', () => {
     const inputs = serializer.deserialize(JSON.parse(JSON.stringify(raw))).resources[0].component!.inputs
     expect(inputs).toEqual([flagged, port('q')])
     expect(inputs[1]).not.toHaveProperty('multiple')
+  })
+  it('round-trips port validation and loads ports saved without it', () => {
+    const checked = { ...port('p'), validation: 'must be positive' }
+    const raw = valid(diagram('root'), [componentResource('c', { inputs: [checked, port('q')] })])
+    const inputs = serializer.deserialize(JSON.parse(JSON.stringify(raw))).resources[0].component!.inputs
+    expect(inputs).toEqual([checked, port('q')])
+    expect(inputs[1]).not.toHaveProperty('validation')
+  })
+  it('rejects port validation that is not text', () => {
+    const raw = valid(diagram('root'), [componentResource('c', { inputs: [{ ...port('p'), validation: 3 }] })])
+    expect(() => serializer.deserialize(raw)).toThrow(PersistenceError)
   })
   it('rejects a port flag that is not a boolean', () => {
     const raw = valid(diagram('root'), [componentResource('c', { inputs: [{ ...port('p'), optional: 'yes' }] })])
@@ -125,6 +146,26 @@ describe('WorkspaceSerializer', () => {
       const raw = withShapes([shape('a'), shape('b', { kind: 'diamond', size: { width: 150, height: 90 } })], [link])
       expect(serializer.deserialize(raw)).toEqual(raw)
     })
+    describe('frames', () => {
+      const frame = (members?: string[], id = 'f') => ({ id, kind: 'frame', name: '', position: { x: 0, y: 0 }, ...(members && { members }) })
+      const box = { id: 'b', kind: 'box', name: '', position: { x: 0, y: 0 } }
+      it('round-trips members and loads a frame saved without them', () => {
+        const loaded = serializer.deserialize(withShapes([frame(['b']), box])).diagrams[0].diagram.shapes!
+        expect(loaded[0].members).toEqual(['b'])
+        expect(serializer.deserialize(withShapes([frame(), box])).diagrams[0].diagram.shapes![0].members).toBeUndefined()
+      })
+      it.each([
+        ['an unknown member', [frame(['x'])]],
+        ['a self reference', [frame(['f'])]],
+        ['members on a box', [{ ...box, members: ['f'] }, frame()]],
+      ])('rejects %s', (_, shapes) => {
+        expect(() => serializer.deserialize(withShapes(shapes))).toThrow()
+      })
+      it('rejects a Link to a frame', () => {
+        const link = { id: 'l', name: '', sourceId: 'b', targetId: 'f', sourcePortId: 'right', targetPortId: 'left' }
+        expect(() => serializer.deserialize(withShapes([frame(), box], [link]))).toThrow()
+      })
+    })
     it('loads a Diagram saved without shapes', () => {
       const old = { ...diagram('root'), shapes: undefined }
       expect(serializer.deserialize(valid(old as unknown as ReturnType<typeof diagram>)).diagrams[0].diagram.shapes).toEqual([])
@@ -143,12 +184,27 @@ describe('WorkspaceSerializer', () => {
   })
 
   it('keeps types and port type references', () => {
-    const typed = [{ id: 'p', name: 'o', typeId: 't1' }]
+    const typed = [{ id: 'p', name: 'o', typeIds: ['t1'] }]
     const raw = valid(diagram('r'), [componentResource('a', { outputs: typed })], { types: [{ id: 't1', name: 'number' }] })
     expect(serializer.deserialize(raw)).toEqual(raw)
   })
+  it('loads types saved without a kind as primitives, and keeps enum and struct shapes', () => {
+    const old = serializer.deserialize(valid(diagram('r'), [], { types: [{ id: 't1', name: 'number' }] }))
+    expect(old.types).toEqual([{ id: 't1', name: 'number' }])
+    const types = [
+      { id: 't1', name: 'number' },
+      { id: 'e', name: 'color', kind: 'enum', values: ['red'] },
+      { id: 's', name: 'point', kind: 'struct', fields: [{ name: 'x', typeId: 't1' }] },
+    ]
+    expect(serializer.deserialize(valid(diagram('r'), [], { types })).types).toEqual(types)
+  })
+  it('rejects a struct field naming a missing type, and a struct that contains itself', () => {
+    const struct = (typeId: string) => [{ id: 's', name: 'p', kind: 'struct', fields: [{ name: 'x', typeId }] }]
+    expect(() => serializer.deserialize(valid(diagram('r'), [], { types: struct('ghost') }))).toThrow(PersistenceError)
+    expect(() => serializer.deserialize(valid(diagram('r'), [], { types: struct('s') }))).toThrow(PersistenceError)
+  })
   it('rejects a port that names a missing type', () => {
-    const typed = [{ id: 'p', name: 'o', typeId: 'ghost' }]
+    const typed = [{ id: 'p', name: 'o', typeIds: ['ghost'] }]
     expect(() => serializer.deserialize(valid(diagram('r'), [componentResource('a', { outputs: typed })]))).toThrow(PersistenceError)
   })
   it('keeps exceptions and the exception ids of component Resources', () => {
@@ -157,6 +213,16 @@ describe('WorkspaceSerializer', () => {
   })
   it('rejects a component Resource that names a missing exception', () => {
     expect(() => serializer.deserialize(valid(diagram('r'), [componentResource('a', { exceptionIds: ['ghost'] })]))).toThrow(PersistenceError)
+  })
+  it('loads a save without `logs` as an empty catalog', () => {
+    const old: Record<string, unknown> = valid(diagram('r'), [componentResource('a', { logIds: undefined })])
+    delete old.logs
+    expect(serializer.deserialize(old).logs).toEqual([])
+  })
+  it('keeps log channels and rejects a component naming a missing one', () => {
+    const raw = valid(diagram('r'), [componentResource('a', { logIds: ['l1'] })], { logs: [{ id: 'l1', name: 'audit' }] })
+    expect(serializer.deserialize(raw)).toEqual(raw)
+    expect(() => serializer.deserialize(valid(diagram('r'), [componentResource('a', { logIds: ['ghost'] })]))).toThrow(PersistenceError)
   })
   it('keeps environment variables and the variable ids of component Resources', () => {
     const raw = valid(diagram('r'), [componentResource('a', { environmentVariableIds: ['v1'], portNodes: [{ id: 'n1', portId: 'v1', position: null }] })], {
@@ -173,14 +239,35 @@ describe('WorkspaceSerializer', () => {
     const loaded = serializer.deserialize(raw)
     expect(loaded.resources[0].component?.configurationIds).toEqual([])
   })
+  it('keeps the log ids of component Resources and accepts a Link to a log port node', () => {
+    const link = { id: 'l', name: '', sourceId: 'in1-node', targetId: 'log-node', sourcePortId: 'right', targetPortId: 'left' }
+    const raw = valid(diagram('r'), [
+      componentResource('a', { inputs: [port('in1')], logIds: ['log1'], portNodes: [{ id: 'in1-node', portId: 'in1', position: null }, { id: 'log-node', portId: 'log1', position: null }] }, diagram('a-d', [], [link])),
+    ], { logs: [{ id: 'log1', name: 'audit' }] })
+    expect(serializer.deserialize(raw)).toEqual(raw)
+  })
+  it('loads a save from before logs existed as having none', () => {
+    const raw = valid(diagram('r'), [componentResource('a', { logIds: undefined })])
+    expect(serializer.deserialize(raw).resources[0].component?.logIds).toEqual([])
+  })
   it('keeps port nodes for the entries of a listed configuration, and accepts a save that lacks them', () => {
-    const config = { ...configResource('cfg'), entries: [{ id: 'e1', key: 'A', typeId: null, note: '' }] }
+    const config = { ...configResource('cfg'), entries: [{ id: 'e1', key: 'A', typeIds: [], note: '' }] }
     const withNode = valid(diagram('r'), [componentResource('a', { configurationIds: ['cfg'], portNodes: [{ id: 'n1', portId: 'e1', position: null }] }), config])
     expect(serializer.deserialize(withNode)).toEqual(withNode)
     expect(() => serializer.deserialize(valid(diagram('r'), [componentResource('a', { configurationIds: ['cfg'] }), config]))).not.toThrow()
   })
+  it('loads entries saved without options, default, section or defined variable, and keeps the new fields', () => {
+    const old = { id: 'e1', key: 'A', typeIds: [], note: '' }
+    const next = { id: 'e2', key: 'B', typeIds: [], note: '', options: ['x'], default: 'x', section: 's', definesEnvVariableId: 'v1' }
+    const raw = valid(diagram('r'), [{ ...configResource('cfg'), format: 'ini', entries: [old, next] }], { environmentVariables: [{ id: 'v1', name: 'V' }] })
+    expect(serializer.deserialize(raw)).toEqual(raw)
+  })
+  it('rejects an entry that defines an unknown environment variable', () => {
+    const entry = { id: 'e1', key: 'A', typeIds: [], note: '', definesEnvVariableId: 'ghost' }
+    expect(() => serializer.deserialize(valid(diagram('r'), [{ ...configResource('cfg'), entries: [entry] }]))).toThrow(PersistenceError)
+  })
   it('rejects a port node for an entry of a configuration the component does not list', () => {
-    const config = { ...configResource('cfg'), entries: [{ id: 'e1', key: 'A', typeId: null, note: '' }] }
+    const config = { ...configResource('cfg'), entries: [{ id: 'e1', key: 'A', typeIds: [], note: '' }] }
     expect(() => serializer.deserialize(valid(diagram('r'), [componentResource('a', { portNodes: [{ id: 'n1', portId: 'e1', position: null }] }), config]))).toThrow(PersistenceError)
   })
   it('rejects a component Resource that names a missing configuration', () => {
@@ -240,7 +327,7 @@ describe('WorkspaceSerializer', () => {
       ]
       const old = { ...withLinks([link('l1', 'in-node', 'p', 'right', 'left')], { portNodes }), schemaVersion: 16 }
       const loaded = serializer.deserialize(old)
-      expect(loaded.schemaVersion).toBe(17)
+      expect(loaded.schemaVersion).toBe(18)
       expect(loaded.resources.find((r) => r.id === 'a')!.component!.portNodes).toEqual([portNodes[0]])
     })
     it('keeps a port that has no node, which is a hidden port', () => {
@@ -264,11 +351,20 @@ describe('WorkspaceSerializer', () => {
     ])
     expect(serializer.deserialize(raw)).toEqual(raw)
   })
+  it('accepts Links into and out of a local variable port node', () => {
+    const into = { id: 'l1', name: '', sourceId: 'p', targetId: 'n1', sourcePortId: 'right', targetPortId: 'left' }
+    const out = { id: 'l2', name: '', sourceId: 'n1', targetId: 'p', sourcePortId: 'right', targetPortId: 'left' }
+    const raw = valid(diagram('r'), [
+      componentResource('a', { localVariables: [{ id: 'v1', name: 'counter' }], portNodes: [{ id: 'n1', portId: 'v1', position: null }] }, diagram('a-d', [placement('p', 'b')], [into, out])),
+      componentResource('b'),
+    ])
+    expect(serializer.deserialize(raw)).toEqual(raw)
+  })
   it('keeps a local variable with no node', () => {
     const raw = valid(diagram('r'), [componentResource('a', { localVariables: [{ id: 'l1', name: 'counter' }] })])
     expect(serializer.deserialize(raw)).toEqual(raw)
   })
-  it.each([[1], [2], [3], [4], [5], [6], [7], [8], [9], [10], [11], [12], [18], [undefined], ['13']])('rejects schemaVersion %s', (schemaVersion) => {
+  it.each([[1], [2], [3], [4], [5], [6], [7], [8], [9], [10], [11], [12], [19], [undefined], ['13']])('rejects schemaVersion %s', (schemaVersion) => {
     expect(() => serializer.deserialize({ ...valid(), schemaVersion })).toThrow(PersistenceError)
   })
 
@@ -372,16 +468,61 @@ describe('WorkspaceSerializer', () => {
       const bad = withResources(diagram('r'), { resources: [{ ...resources[0], format: 'PDF' }] })
       expect(() => serializer.deserialize(bad)).toThrow(PersistenceError)
     })
+    it('round-trips note, example, preview flag and import source, and rejects them on the wrong kind or type', () => {
+      const artifact = { ...resources[1], note: 'n', example: 'a.pdf' }
+      const config = { ...configResource('r4'), showPreview: true }
+      const comp = { ...componentResource('c'), importedFrom: 'lib.json' }
+      const raw = withResources(diagram('r'), { resources: [{ ...resources[0], note: 'x' }, artifact, config, comp] })
+      expect(serializer.deserialize(JSON.parse(JSON.stringify(raw)))).toEqual(raw)
+      for (const bad of [{ ...resources[0], example: 'x' }, { ...resources[0], showPreview: true }, { ...resources[0], importedFrom: 'x' }, { ...config, showPreview: 'yes' }, { ...resources[0], note: 1 }]) {
+        expect(() => serializer.deserialize(withResources(diagram('r'), { resources: [bad] }))).toThrow(PersistenceError)
+      }
+    })
+    it('loads an older snapshot lacking note, example, preview flag and import source with their defaults', () => {
+      const old = withResources(diagram('r'), { resources: [resources[0], resources[1], configResource('r4'), componentResource('c')] })
+      let n = 0
+      const ws = Workspace.restore(serializer.deserialize(JSON.parse(JSON.stringify(old))), { next: () => `g${n++}` })
+      const [db, artifact, config, comp] = ws.resources.all
+      expect([db.note, artifact.example, config.showPreview, comp.importedFrom]).toEqual(['', '', false, null])
+    })
+    it('round-trips directory path and members, library members, and loads older snapshots without them', () => {
+      const dir = { id: 'd1', kind: 'directory', name: 'src', typeId: null, path: '/src', members: ['r2', 'd2'], component: null }
+      const dir2 = { id: 'd2', kind: 'directory', name: 'sub', typeId: null, component: null }
+      const lib = { id: 'l', kind: 'library', name: 'Lib', typeId: null, members: ['c'], component: null }
+      const raw = withResources(diagram('r'), { resources: [resources[1], dir, dir2, lib, componentResource('c')] })
+      expect(serializer.deserialize(JSON.parse(JSON.stringify(raw)))).toEqual(raw)
+      const old = withResources(diagram('r'), { resources: [dir2, { ...lib, members: undefined }] })
+      let n = 0
+      const ws = Workspace.restore(serializer.deserialize(JSON.parse(JSON.stringify(old))), { next: () => `g${n++}` })
+      expect(ws.resources.all.map((r) => [r.path, r.members])).toEqual([['', []], [null, []]])
+    })
+    it('rejects members that are missing, of a disallowed kind, cyclic or on another kind, and a path on another kind', () => {
+      const dir = { id: 'd1', kind: 'directory', name: '', typeId: null, component: null }
+      const dir2 = { id: 'd2', kind: 'directory', name: '', typeId: null, component: null }
+      const lib = { id: 'l', kind: 'library', name: '', typeId: null, component: null }
+      const bads = [
+        [{ ...dir, members: ['nope'] }],
+        [{ ...dir, members: ['l'] }, lib],
+        [{ ...lib, members: ['r2'] }, resources[1]],
+        [{ ...dir, members: ['d2'] }, { ...dir2, members: ['d1'] }],
+        [{ ...dir, members: ['d1'] }],
+        [{ ...resources[0], members: [] }],
+        [{ ...resources[0], path: 'x' }],
+      ]
+      for (const rs of bads) {
+        expect(() => serializer.deserialize(withResources(diagram('r'), { resources: rs }))).toThrow(PersistenceError)
+      }
+    })
     it('round-trips configuration entries and rejects entries on another kind or with an unknown type', () => {
-      const entry = { id: 'e1', key: 'PORT', typeId: 't1', note: 'http' }
+      const entry = { id: 'e1', key: 'PORT', typeIds: ['t1'], note: 'http' }
       const config = { id: 'r4', kind: 'configuration', name: 'App', typeId: null, format: '.env', entries: [entry], component: null }
       const raw = withResources(diagram('r'), { resources: [config] })
       expect(serializer.deserialize(JSON.parse(JSON.stringify(raw)))).toEqual(raw)
       expect(() => serializer.deserialize(withResources(diagram('r'), { resources: [{ ...resources[0], entries: [entry] }] }))).toThrow(PersistenceError)
-      expect(() => serializer.deserialize(withResources(diagram('r'), { resources: [{ ...config, entries: [{ ...entry, typeId: 'nope' }] }] }))).toThrow(PersistenceError)
+      expect(() => serializer.deserialize(withResources(diagram('r'), { resources: [{ ...config, entries: [{ ...entry, typeIds: ['nope'] }] }] }))).toThrow(PersistenceError)
     })
     it('loads an older snapshot whose configuration entries still carry a value, and drops it', () => {
-      const entry = { id: 'e1', key: 'PORT', typeId: null, note: 'http' }
+      const entry = { id: 'e1', key: 'PORT', typeIds: [], note: 'http' }
       const config = { id: 'r4', kind: 'configuration', name: 'App', typeId: null, format: '.env', entries: [entry], component: null }
       const old = withResources(diagram('r'), { resources: [{ ...config, entries: [{ ...entry, value: '80' }] }] })
       expect(serializer.deserialize(JSON.parse(JSON.stringify(old)))).toEqual(withResources(diagram('r'), { resources: [config] }))

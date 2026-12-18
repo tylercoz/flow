@@ -1,3 +1,4 @@
+import { SCHEMA_VERSION } from '../domain/WorkspaceSnapshot'
 import { useApp } from './AppProvider'
 import { FocusGroup } from './FocusGroup'
 import { useEscapeKey } from './useEscapeKey'
@@ -28,6 +29,7 @@ export function ProjectDialog({ onClose }: { onClose: () => void }) {
         </FocusGroup>
         <p className="dialog-meta">Created {formatTime(createdAt)}</p>
         <p className="dialog-meta">Last saved to a file {formatTime(updatedAt)}</p>
+        <p className="dialog-meta">Schema version {SCHEMA_VERSION}</p>
         <button type="button" onClick={onClose}>
           Close
         </button>

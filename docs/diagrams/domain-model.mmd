@@ -24,12 +24,25 @@ classDiagram
         types: list of DataType
         addType(name)
         renameType(id, name)
-        removeType(id)
+        setTypeShape(id, shape)  %% TYPE_CYCLE for a struct cycle, via checkStructs
+        removeType(id)  %% TYPE_IN_USE when a port, entry, local variable, Resource, union or struct field uses it
         exceptions: list of ExceptionType
         addException(name)
         renameException(id, name)
         exceptionUsage(id)
         removeException(id)
+        logChannels: list of LogChannel
+        addLogChannel(name)
+        renameLogChannel(id, name)
+        logChannelUsage(id)
+        removeLogChannel(id)
+        setMembers(resourceId, ids)  %% directory or library; validated by ResourceMembers
+        transformResource(id, newKind, options)  %% same id, one change, drops links that fail checkLink
+        annotations: list of Annotation
+        addAnnotation(spec)
+        updateAnnotation(id, patch)
+        removeAnnotation(id)
+        filterAnnotations(filter)
         environmentVariables: list of EnvironmentVariable
         addEnvironmentVariable(name)
         renameEnvironmentVariable(id, name)
@@ -49,6 +62,8 @@ classDiagram
         copy(diagram, nodeIds)
         paste(diagram, fragment, offset)
         moveIntoComponent(from, nodeIds, componentPlacementId, origin)
+        relocate(from, to, nodeIds, origin)
+        importComponents(snapshot, componentIds, into, origin)  %% validates first, copies via SnapshotRemapper, places each top-level copy in a row, one notification
         toSnapshot(includeViewports)
         capture()
         replaceContent(snapshot)
@@ -83,6 +98,7 @@ classDiagram
         goTo(rootId, path)  %% opens a Level in one notification
         currentComponent: ComponentDefinition or null at the root
         trail() Resource[]
+        parent() parent Level and component Placement id, or null at the root
         open(placementId)
         navigateTo(index)
         reconcile()
@@ -115,6 +131,8 @@ classDiagram
         shape(id)
         resourceOf(placementId)
         addShape(kind, name, position)
+        moveNodes(positions)  %% Placements and Shapes, one change; NOT_IN_DIAGRAM checked first
+        refreshFrames(sizeOf)  %% smallest frame holding a node's centre owns it; one change
         removeShape(id)  %% NOT_IN_DIAGRAM; drops its Links
         setViewport(v)
         addPlacement(resourceId, position)
@@ -134,7 +152,7 @@ classDiagram
         portPlacements: list of PortPlacement, a port may have none (hidden) or several
         portPlacement(id)
         portOf(nodeId) the Port a node shows
-        portRole(nodeId) input, output, environment, configuration, local or undefined
+        portRole(nodeId) input, output, exception, log, environment, configuration, local or undefined
         setPortPlacementPosition(id, p)
         addPortPlacements(items)  %% one change; refuses an unknown port
         removePortPlacements(ids)  %% one change, drops their Links; removing a port's last node hides the port
@@ -142,10 +160,13 @@ classDiagram
         setPorts(field, ports)
         setNotes(notes)
         diagram: the one child Diagram, shared by every Placement
-        exceptionIds: ExceptionType ids
+        exceptionIds: ExceptionType ids, held by a SideChannel of kind exception
         environmentVariableIds: EnvironmentVariable ids
         setExceptions(ids)
         dropException(id)
+        logIds: LogChannel ids, held by a SideChannel of kind log
+        setLogs(ids)
+        dropLog(id)
         setEnvironmentVariables(ids)  %% each variable gets a port node that only starts Links
         dropEnvironmentVariable(id)
         configurationIds: ids of configuration Resources
@@ -154,7 +175,7 @@ classDiagram
         syncConfigurationPorts()  %% after a listed configuration's entries change
         dropConfiguration(id)  %% called when that Resource is removed
         localVariables: list of LocalVariable, owned by this component
-        setLocalVariables(variables)  %% replaces the list; each gets a port node that only starts Links
+        setLocalVariables(variables)  %% replaces the list; each gets a port node that both starts and ends Links
     }
     class NodeBounds {
         Position
@@ -162,7 +183,15 @@ classDiagram
         position
         size
         setPosition(p)
+        setPositionSilently(p)  %% no notification, for batch moves
         setBounds(p, size)
+    }
+    class Geometry {
+        <<module>>
+        align(nodes, mode)
+        distribute(nodes, axis)
+        snapCentre(node, grid)
+        FrameMembership.membersAt(frame, nodes)
     }
     class Placement {
         id
@@ -172,10 +201,12 @@ classDiagram
     }
     class Shape {
         id
-        kind: ShapeKind, box or diamond
+        kind: ShapeKind, box, diamond or frame
         name
         position
         size
+        members  %% frame only: ids of nodes in the same Diagram
+        setMembers(ids)
         setName(name)
         setBounds(p, size)
         setPosition(p)
@@ -191,11 +222,21 @@ classDiagram
         RESOURCE_KINDS: typed per kind
         FIXED_HANDLES: source and target ids per non-component kind
         SIDE_PORTS
-        handleIds(kind, ports, role)  %% a component's ids come from the given ports
+        handleIds(kind, ports, role)  %% a component's ids are the given ports plus the four side ids
         kindInvariantError(kind, typeId, hasDefinition)
         hasFormat(kind)
+        hasMembers(kind)
+        MEMBER_KINDS: allowed member kinds per directory or library
+        KIND_FIELDS: optional fields each non-component kind carries
         isResourceKind(v)
     }
+    class ResourceTransformer {
+        <<module>>
+        plan(resource, newKind, diagrams, kindOf, options)  %% dropped fields and link count; throws NOT_TRANSFORMABLE or TYPE_REQUIRED
+        build(resource, newKind, options, kindOf, onChange, lock)  %% same id, carried fields only
+        invalidLinks(resourceId, newKind, diagrams)
+    }
+    ResourceTransformer --> ResourceKinds : KIND_FIELDS, handleIds
     class LinkRules {
         <<module>>
         checkLink(sourceIds, sourcePortId, targetIds, targetPortId)
@@ -207,8 +248,19 @@ classDiagram
         typeId: DataType id or null
         remote: web link, non-null only for repository
         format: free text, non-null only for artifact or configuration
-        entries: ConfigEntry list (key, typeId, note), non-null only for configuration
+        entries: ConfigEntry list (key, typeIds, nullable, note), non-null only for configuration
         definition: ComponentDefinition, non-null only for component
+        path: free text, non-null only for directory
+        members: ordered Resource ids, non-null only for directory or library
+        note: free text, every kind
+        example: free text, non-null only for artifact or input-object
+        showPreview: flag, non-null only for configuration, false when missing
+        importedFrom: project name, non-null only for a component copied by import
+        setPath(path)
+        setMembers(ids)  %% Workspace.setMembers validates via ResourceMembers and notifies once
+        setNote(note)
+        setExample(example)
+        setShowPreview(on)
         setName(name)
         setType(typeId)
         setRemote(remote)
@@ -218,13 +270,19 @@ classDiagram
     }
     class ResourceKind {
         <<type>>
-        database, repository, artifact, user, input-object, component, text or configuration
+        database, repository, artifact, user, input-object, component, text, configuration, directory or library
+    }
+    class ResourceMembers {
+        <<module>>
+        dedupe(ids)
+        check(ownerId, ownerKind, ids, lookup)  %% allow-list per kind (MEMBER_KINDS) and no directory cycle
     }
     class ResourceRegistry {
         all
         get(id)
         byKind(kind)
         add(resource)
+        replace(resource)  %% same id, keeps position
         remove(id)
     }
     class Link {
@@ -241,10 +299,30 @@ classDiagram
         <<module>>
         id
         name
-        typeId: DataType id or null
+        typeIds: DataType ids, empty when untyped, a TypeExpression with nullable
+        nullable: flag, omitted when false
         multiple, optional: flags on an input, omitted when false
-        PortRole: input, output, environment or local
-        portNodeHandleIds(portRole, linkRole)  %% an input, environment or local port node only starts Links, an output port node only ends them
+        validation: free text, omitted when empty
+        PortRole: input, output, exception, log, environment, configuration or local
+        portNodeHandleIds(portRole, linkRole)  %% an input, environment or configuration port node only starts Links, a local port node starts and ends them, an output, exception or log port node only ends them
+    }
+    class Annotation {
+        <<type>>
+        id
+        kind: decision, issue, todo, change, edge-case or assumption
+        text
+        status: open or done
+        targetId
+        targetKind: resource or placement
+    }
+    class AnnotationStore {
+        all
+        add(spec)
+        update(id, patch)
+        remove(id)
+        removeTarget(targetId)
+        filter(kind, status)
+        replace(list)
     }
     class Catalog {
         all: list of entries
@@ -258,12 +336,70 @@ classDiagram
         <<type>>
         id
         name
+        kind: primitive, enum or struct, optional
+        values: enum values, optional
+        fields: struct fields of name and typeId, optional
+    }
+    class StructField {
+        <<type>>
+        name
+        typeId
+    }
+    DataType *-- StructField
+    class TypeShapeRules {
+        <<module>>
+        checkStructs(types) DomainError TYPE_CYCLE or null
+    }
+    TypeShapeRules --> DiagramGraph : reaches
+    TypeShapeRules ..> DataType : reads
+    class TypeExpression {
+        <<type>>
+        typeIds: DataType ids, a union when more than one
+        nullable
+        formatType(expr, nameOf)  %% A or B, then a question mark when nullable
+        usesType(expr, id)
+    }
+    TypeExpression ..> DataType : by id
+    Port ..> TypeExpression : typeIds, nullable
+    ConfigEntry ..> TypeExpression : typeIds, nullable
+    LocalVariable ..> TypeExpression : typeIds, nullable
+    class ConfigEntry {
+        <<type>>
+        id
+        key
+        typeIds, nullable
+        note
+        options: optional list
+        default: optional
+        section: optional
+        definesEnvVariableId: optional
+    }
+    class ConfigEntryRules {
+        <<module>>
+        check(entry, format)  %% INVALID_CONFIG_ENTRY unless options are empty or hold the default
+    }
+    ConfigEntryRules ..> ConfigEntry
+    Resource *-- ConfigEntry : configuration only
+    class SideChannel {
+        kind: exception or log
+        ids
+        set(ids)
+        drop(id)
+    }
+    ComponentDefinition *-- SideChannel : one per kind
+    SideChannel ..> ExceptionType : kind exception, by id
+    SideChannel ..> LogChannel : kind log, by id
+    class LogChannel {
+        <<type>>
+        id
+        name
     }
     class ExceptionType {
         <<type>>
         id
         name
     }
+    Workspace *-- Catalog : logs too
     class EnvironmentVariable {
         <<type>>
         id
@@ -273,6 +409,7 @@ classDiagram
         <<type>>
         id
         name
+        typeIds, nullable, format: optional
     }
     class Notifier {
         messages
@@ -297,7 +434,7 @@ classDiagram
     }
     class UuidGenerator
     class DomainError {
-        code: SELF_LINK, NOT_IN_DIAGRAM, INVALID_PORT, TYPE_IN_USE, MISSING_RESOURCE, INVALID_RESOURCE, TYPE_REQUIRED, NO_TYPES, UNKNOWN_TYPE, REFERENCE_CYCLE or NOT_A_COMPONENT
+        code: SELF_LINK, NOT_IN_DIAGRAM, INVALID_PORT, TYPE_IN_USE, MISSING_RESOURCE, INVALID_RESOURCE, TYPE_REQUIRED, NO_TYPES, UNKNOWN_TYPE, REFERENCE_CYCLE, NOT_A_COMPONENT, MISSING_DIAGRAM, LAST_DIAGRAM, READ_ONLY, TYPE_CYCLE, INVALID_CONFIG_ENTRY, MISSING_TARGET, MISSING_ANNOTATION, INVALID_MEMBER, MEMBER_CYCLE or NOT_TRANSFORMABLE
     }
     class Viewport {
         x
@@ -306,13 +443,15 @@ classDiagram
     }
     class WorkspaceSnapshot {
         <<plain data>>
-        schemaVersion: 16
+        schemaVersion: 18, the SCHEMA_VERSION constant; 16 and 17 load through SnapshotMigrator
         project: ProjectDto, name, description, createdAt, updatedAt
         types: list of DataType
         exceptions: list of ExceptionType
+        logs: optional list of LogChannel, missing loads as empty
         environmentVariables: list of EnvironmentVariable
         resources: list of ResourceDto, a component carries ComponentDto with its child DiagramDto and portNodes
         diagrams: list of NamedDiagramDto, at least one
+        annotations: optional list of Annotation, missing loads as empty
     }
     class Fragment {
         <<plain data>>
@@ -322,6 +461,20 @@ classDiagram
     }
     Workspace ..> Fragment : copy returns, paste reads with fresh ids and throws MISSING_RESOURCE first
     Workspace ..> Diagram : paste calls addAll
+    class SnapshotRemapper {
+        remapComponents(snapshot, componentIds, ids, target)  %% pure; new ids everywhere, catalogs matched by case-insensitive name
+    }
+    Workspace ..> SnapshotRemapper : importComponents
+    Workspace ..> ResourceTransformer : transformResource
+    Workspace ..> ResourceMembers : setMembers, removeResource drops the id
+    Resource ..> ResourceMembers : members of a directory or library
+    Workspace ..> TypeShapeRules : setTypeShape, removeType
+    Diagram ..> Geometry : moveNodes, refreshFrames use FrameMembership
+    Resource ..> ConfigEntryRules : setEntries checks each entry
+    SnapshotRemapper ..> WorkspaceSnapshot : reads
+    Workspace *-- AnnotationStore
+    AnnotationStore o-- Annotation
+    Diagram ..> AnnotationStore : dropNode calls removeTarget
     ChangeSignal ..|> ObservableStore
     Workspace ..|> ObservableStore
     Navigator ..|> ObservableStore
@@ -344,7 +497,7 @@ classDiagram
     Workspace *-- Diagram : one or more top-level diagrams, each named
     Diagram *-- Link
     Diagram *-- Placement
-    Diagram *-- Shape : a Link may end on a Shape, which has the four side handles
+    Diagram *-- Shape : a Link may end on a box or diamond (four side handles), never on a frame
     Shape *-- NodeBounds
     Diagram --> LinkRules : addLink calls checkLink
     Diagram --> ResourceRegistry : reads kind through ResourceLookup

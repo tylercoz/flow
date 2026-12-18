@@ -70,6 +70,52 @@ describe('Workspace moveIntoComponent', () => {
   })
 })
 
+describe('Workspace relocate', () => {
+  const origin = { x: 10, y: 20 }
+
+  it('moves nodes to the parent Level keeping Resources and counts the Links that cannot cross', () => {
+    const { workspace, root, component } = setup()
+    const outer = component()
+    const inner = workspace.resources.get(outer.resourceId)!.definition!.diagram
+    const a = workspace.createPlacedResource(inner, { kind: 'user', name: 'a' }, { x: 100, y: 100 })
+    const b = workspace.createPlacedResource(inner, { kind: 'user', name: 'b' }, { x: 200, y: 100 })
+    const c = workspace.createPlacedResource(inner, { kind: 'user', name: 'c' }, { x: 300, y: 100 })
+    inner.addLink(a.id, b.id, 'right', 'left')
+    inner.addLink(b.id, c.id, 'right', 'left')
+    const resources = workspace.resources.all.length
+    const { moved, droppedLinks } = workspace.relocate(inner, root, new Set([a.id, b.id]), origin)
+    expect(droppedLinks).toBe(1)
+    expect(moved.map((p) => p.position)).toEqual([{ x: 10, y: 20 }, { x: 110, y: 20 }])
+    expect(moved.map((p) => p.resourceId)).toEqual([a.resourceId, b.resourceId])
+    expect(inner.placements.map((p) => p.id)).toEqual([c.id])
+    expect(root.links).toHaveLength(1)
+    expect(inner.links).toHaveLength(0)
+    expect(workspace.resources.all).toHaveLength(resources)
+  })
+
+  it('changes nothing when rejected', () => {
+    const { workspace, root, component } = setup()
+    const outer = component()
+    const inner = workspace.resources.get(outer.resourceId)!.definition!.diagram
+    const nested = workspace.createPlacedResource(inner, { kind: 'component', name: '' }, { x: 0, y: 0 })
+    const before = workspace.capture()
+    // Moving the nested component's container into the nested Level would close a loop.
+    const nestedInner = workspace.resources.get(nested.resourceId)!.definition!.diagram
+    expect(() => workspace.relocate(root, nestedInner, new Set([outer.id]), origin)).toThrow(/contain itself/)
+    expect(workspace.capture()).toBe(before)
+  })
+
+  it('refuses in a locked workspace', () => {
+    const { workspace, root, component } = setup()
+    const outer = component()
+    const inner = workspace.resources.get(outer.resourceId)!.definition!.diagram
+    const a = workspace.createPlacedResource(inner, { kind: 'user', name: 'a' }, { x: 0, y: 0 })
+    workspace.lock.setLocked(true)
+    expect(() => workspace.relocate(inner, root, new Set([a.id]), origin)).toThrowError(expect.objectContaining({ code: 'READ_ONLY' }))
+    expect(inner.placements).toHaveLength(1)
+  })
+})
+
 describe('Workspace copy and paste', () => {
   it('keeps only Links between copied Placements', () => {
     const { workspace, root, component } = setup()
@@ -137,7 +183,7 @@ describe('Workspace copy and paste', () => {
   it('keeps Link port ids when a Placement of a database and a component are pasted together', () => {
     const { workspace, root, component } = setup()
     const a = component()
-    workspace.setPorts(a.resourceId, 'inputs', [{ name: 'in', typeId: null }])
+    workspace.setPorts(a.resourceId, 'inputs', [{ name: 'in', typeIds: [] }])
     const p = workspace.createPlacedResource(root, { kind: 'database', name: 'db' }, { x: 50, y: 0 })
     const input = workspace.resources.get(a.resourceId)!.definition!.inputs[0]
     const link = root.addLink(p.id, a.id, 'right', input.id)

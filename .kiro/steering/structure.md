@@ -6,7 +6,8 @@
 
 - `.kiro/` - Kiro specs, steering, and hooks
 - `docs/diagrams/` - Mermaid diagrams (`.mmd`), indexed in `docs/diagrams/README.md`. Keep them current when code, specs, or structure change.
-- `docs/clear-saved-data.md` - Console commands to back up or clear the saved workspace after a `schemaVersion` bump.
+- `e2e/` - Playwright browser tests (`*.spec.ts`) and their shared `fixtures.ts`. Output goes to the git-ignored `e2e-results/` and `e2e-report/`.
+- `docs/clear-saved-data.md` - Console commands to back up or clear the saved workspace and the clipboard after a `schemaVersion` bump.
 
 ## Naming Conventions
 

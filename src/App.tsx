@@ -10,11 +10,14 @@ import { LevelControls } from './view/LevelControls'
 import { HistoryControls } from './view/HistoryControls'
 import { PlacementFinder } from './view/PlacementFinder'
 import { ResourcesMenu } from './view/ResourcesMenu'
+import { AnnotationPanel } from './view/AnnotationPanel'
+import { PopoverMenu } from './view/PopoverMenu'
 import { Sidebar } from './view/Sidebar'
 import { locatePlacements } from './domain/PlacementLocator'
 import { DropdownMenu } from './view/DropdownMenu'
 import { EnvironmentVariablesDialog } from './view/EnvironmentVariablesDialog'
 import { ExceptionsDialog } from './view/ExceptionsDialog'
+import { LogChannelsDialog } from './view/LogChannelsDialog'
 import { TypesDialog } from './view/TypesDialog'
 import { ViewSelector } from './view/ViewSelector'
 import { NotificationBar } from './view/NotificationBar'
@@ -35,14 +38,22 @@ export default function App() {
 }
 
 function Layout() {
-  const { workspace, navigator, views } = useApp()
+  const { workspace, navigator, views, history } = useApp()
   useStore(workspace)
   useStore(navigator)
   useStore(views)
   // One instance: the Delete key, the Inspector and ConfirmDialog must share the pending confirmation.
-  const [deleteFlow] = useState(() => new DeleteFlow(workspace))
+  const [deleteFlow] = useState(() => new DeleteFlow(workspace, (fn) => {
+    history.beginGroup()
+    try {
+      fn()
+    } finally {
+      history.endGroup()
+    }
+  }))
   const [typesOpen, setTypesOpen] = useState(false)
   const [exceptionsOpen, setExceptionsOpen] = useState(false)
+  const [logChannelsOpen, setLogChannelsOpen] = useState(false)
   const [environmentVariablesOpen, setEnvironmentVariablesOpen] = useState(false)
   const [selection, setSelection] = useState<{ diagramId: string; id: string } | null>(null)
 
@@ -100,12 +111,21 @@ function Layout() {
         <HistoryControls />
         <ViewSelector />
         <ResourcesMenu onFind={startFind} />
+        <PopoverMenu label="Annotations">
+          <AnnotationPanel
+            onReveal={({ rootId, path, placementId }) => {
+              navigator.goTo(rootId, path)
+              setReveal(placementId)
+            }}
+          />
+        </PopoverMenu>
         <DropdownMenu
           label="Catalogs"
           align="right"
           items={[
             { label: 'Types', onSelect: () => setTypesOpen(true) },
             { label: 'Exceptions', onSelect: () => setExceptionsOpen(true) },
+            { label: 'Log Channels', onSelect: () => setLogChannelsOpen(true) },
             { label: 'Environment Variables', onSelect: () => setEnvironmentVariablesOpen(true) },
           ]}
         />
@@ -118,6 +138,7 @@ function Layout() {
             deleteFlow={deleteFlow}
             reveal={reveal}
             onRevealed={() => setReveal(null)}
+            onFind={startFind}
             // Links carry only a label, edited on the canvas, so only Placements and Shapes get an Inspector.
             onSelectionChange={(s) => setSelection(s && s.kind !== 'link' ? { diagramId: navigator.current.id, id: s.id } : null)}
           />
@@ -163,6 +184,7 @@ function Layout() {
       <ConfirmDialog deleteFlow={deleteFlow} />
       {typesOpen && <TypesDialog onClose={() => setTypesOpen(false)} />}
       {exceptionsOpen && <ExceptionsDialog onClose={() => setExceptionsOpen(false)} />}
+      {logChannelsOpen && <LogChannelsDialog onClose={() => setLogChannelsOpen(false)} />}
       {environmentVariablesOpen && <EnvironmentVariablesDialog onClose={() => setEnvironmentVariablesOpen(false)} />}
     </div>
   )

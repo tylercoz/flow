@@ -10,6 +10,9 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+# Playwright output
+e2e-results
+e2e-report
 *.local
 
 # Editor directories and files

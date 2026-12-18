@@ -74,6 +74,13 @@ export class Navigator implements ObservableStore {
     if (!steps) throw new DomainError('NOT_IN_DIAGRAM', 'Path placement no longer exists.')
     return steps.length === 0 ? null : steps[steps.length - 1].resource.definition
   }
+  // The Level above the one shown and the Placement id of the component being viewed, or null at the root.
+  parent(): { diagram: Diagram; componentPlacementId: string } | null {
+    const steps = this.resolvePath()
+    if (!steps) throw new DomainError('NOT_IN_DIAGRAM', 'Path placement no longer exists.')
+    if (steps.length === 0) return null
+    return { diagram: steps.length === 1 ? this.root : steps[steps.length - 2].diagram, componentPlacementId: this._path[this._path.length - 1] }
+  }
   open(placementId: string): void {
     const current = this.current
     if (!current.placement(placementId)) {

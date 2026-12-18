@@ -21,6 +21,9 @@ export class Placement {
   setBounds(p: Position, s: Size): void {
     this.bounds.setBounds(p, s)
   }
+  setPositionSilently(p: Position): void {
+    this.bounds.setPositionSilently(p)
+  }
   setPosition(p: Position): void {
     this.bounds.setPosition(p)
   }

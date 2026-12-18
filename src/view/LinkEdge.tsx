@@ -1,5 +1,5 @@
 import { useEffect, useState, type PointerEvent } from 'react'
-import { BaseEdge, EdgeLabelRenderer, getBezierPath, useReactFlow, type EdgeProps } from '@xyflow/react'
+import { BaseEdge, EdgeLabelRenderer, getBezierPath, Position as RfPosition, useReactFlow, type EdgeProps } from '@xyflow/react'
 import type { Position } from '../domain/NodeBounds'
 import { useApp } from './AppProvider'
 import { labelPoint, midpoint, roundedPath } from './linkPath'
@@ -9,10 +9,20 @@ import { useStore } from './useStore'
 // Pointer travel (px) before a press on a segment handle counts as a drag, so a plain click adds no bend.
 const DRAG_THRESHOLD = 3
 
+// Distance (px) before the target where merged links join into one line.
+const MERGE_DISTANCE = 24
+// The point MERGE_DISTANCE away from the handle, outward along the side the handle sits on.
+function joinPoint(target: Position, side: RfPosition): Position {
+  const d = MERGE_DISTANCE
+  if (side === RfPosition.Left) return { x: target.x - d, y: target.y }
+  if (side === RfPosition.Right) return { x: target.x + d, y: target.y }
+  if (side === RfPosition.Top) return { x: target.x, y: target.y - d }
+  return { x: target.x, y: target.y + d }
+}
 const at = (p: Position) => ({ transform: `translate(-50%, -50%) translate(${p.x}px, ${p.y}px)` })
 
 // Replaces React Flow's built-in label so the text can turn into an editor in place.
-export function LinkEdge({ id, markerEnd, selected, sourceX, sourceY, targetX, targetY, ...geometry }: EdgeProps) {
+export function LinkEdge({ id, markerEnd, selected, sourceX, sourceY, targetX, targetY, data, targetPosition, ...geometry }: EdgeProps) {
   const { navigator, workspace, views } = useApp()
   useStore(workspace)
   useStore(views)
@@ -55,8 +65,15 @@ export function LinkEdge({ id, markerEnd, selected, sourceX, sourceY, targetX, t
   const waypoints = preview ?? link?.waypoints ?? []
   const points = [{ x: sourceX, y: sourceY }, ...waypoints, { x: targetX, y: targetY }]
   // Without bends the automatic curve is kept, so existing diagrams look the same.
-  const [bezier, bezierX, bezierY] = getBezierPath({ sourceX, sourceY, targetX, targetY, ...geometry })
-  const path = waypoints.length ? roundedPath(points) : bezier
+  // targetPosition is destructured above for the merge join, so it must be passed back or the curve ends facing the default side.
+  const [bezier, bezierX, bezierY] = getBezierPath({ sourceX, sourceY, targetX, targetY, targetPosition, ...geometry })
+  // Merged edges of one target handle all pass through the same join point, so their last segment overlaps.
+  const join = data?.merged ? joinPoint({ x: targetX, y: targetY }, targetPosition) : null
+  const drawn = join ? [...points.slice(0, -1), join, points[points.length - 1]] : points
+  let path = waypoints.length ? roundedPath(drawn) : bezier
+  if (join && !waypoints.length) {
+    path = `${getBezierPath({ sourceX, sourceY, targetX: join.x, targetY: join.y, ...geometry, targetPosition })[0]} L ${targetX} ${targetY}`
+  }
   const label = waypoints.length ? labelPoint(points) : { x: bezierX, y: bezierY }
   const editing = !!link && controller.editingId === id
 
@@ -67,12 +84,12 @@ export function LinkEdge({ id, markerEnd, selected, sourceX, sourceY, targetX, t
 
   return (
     <>
-      <BaseEdge id={id} path={path} markerEnd={markerEnd} interactionWidth={20} />
+      <BaseEdge id={id} path={path} markerEnd={markerEnd} interactionWidth={20} className={data?.dashed ? 'link-portless' : undefined} />
       {link && (editing || link.name) && (
         <EdgeLabelRenderer>
           <div
             // EdgeLabelRenderer sits outside the edge's pointer-events, so the label opts back in to be editable.
-            className={`link-label nodrag nopan${selected ? ' selected' : ''}`}
+            className={`link-label nodrag nopan${selected ? ' selected' : ''}${editing ? ' editing' : ''}`}
             style={at(label)}
             onDoubleClick={() => controller.start(id)}
           >

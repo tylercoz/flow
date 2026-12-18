@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { applyPortName, movePort } from './portEdit'
 const ports = [
-  { name: 'a', typeId: 't1' },
-  { name: 'b', typeId: null },
+  { name: 'a', typeIds: ['t1'] },
+  { name: 'b', typeIds: [] },
 ]
 describe('applyPortName', () => {
   it('renames a port and keeps its type', () => {
-    expect(applyPortName(ports, 0, 'x')).toEqual([{ name: 'x', typeId: 't1' }, ports[1]])
+    expect(applyPortName(ports, 0, 'x')).toEqual([{ name: 'x', typeIds: ['t1'] }, ports[1]])
   })
   it('appends an untyped port when the index is past the end', () => {
-    expect(applyPortName(ports, 2, 'c')).toEqual([...ports, { name: 'c', typeId: null }])
+    expect(applyPortName(ports, 2, 'c')).toEqual([...ports, { name: 'c', typeIds: [] }])
   })
   it('removes an existing port when the name is emptied', () => {
     expect(applyPortName(ports, 0, '')).toEqual([ports[1]])

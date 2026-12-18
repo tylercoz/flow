@@ -55,6 +55,18 @@ const ICONS: Record<ResourceKind | ShapeKind, ReactElement> = {
       <path d="M5 6V4h14v2M12 4v16M9 20h6" />
     </svg>
   ),
+  // Folder: a tab on a box.
+  directory: (
+    <svg {...SVG_PROPS}>
+      <path d="M3 6h6l2 2h10v11H3z" />
+    </svg>
+  ),
+  // Books: three spines on a shelf.
+  library: (
+    <svg {...SVG_PROPS}>
+      <path d="M4 4h4v16H4zM10 4h4v16h-4zM16 6l4 1-3 13-4-1z" />
+    </svg>
+  ),
   // Sliders: two tracks with a knob each.
   configuration: (
     <svg {...SVG_PROPS}>
@@ -73,11 +85,26 @@ const ICONS: Record<ResourceKind | ShapeKind, ReactElement> = {
       <path d="M12 3l9 9-9 9-9-9z" />
     </svg>
   ),
+  frame: (
+    <svg {...SVG_PROPS}>
+      <path d="M4 4h16v16H4zM4 9h16" />
+    </svg>
+  ),
   'input-object': (
     <svg {...SVG_PROPS}>
       <path d="M4 5h16v14H4zM8 10h8M8 14h5" />
     </svg>
   ),
+}
+
+// Unlike the kind icons this one carries meaning on its own, so it has a title instead of aria-hidden.
+export function NoteIcon(): ReactElement {
+  return (
+    <svg {...SVG_PROPS} aria-hidden={undefined} role="img" width={12} height={12} className="note-icon">
+      <title>Has a note</title>
+      <path d="M5 3h14v18l-4-3H5zM8 8h8M8 12h6" />
+    </svg>
+  )
 }
 
 export function ResourceIcon({ kind }: { kind: ResourceKind | ShapeKind }): ReactElement {

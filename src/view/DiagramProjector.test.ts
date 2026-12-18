@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { handleIds } from '../domain/ResourceKinds'
 import { Workspace } from '../domain/Workspace'
 import { connect } from '../domain/testing/connect'
-import { toEdges, toNodes } from './DiagramProjector'
+import { isPortless, toEdges, toNodes } from './DiagramProjector'
 
 function setup() {
   const workspace = Workspace.empty({ next: () => crypto.randomUUID() })
@@ -30,8 +30,8 @@ describe('DiagramProjector', () => {
     function component() {
       const { workspace, diagram } = setup()
       const p = workspace.createPlacedResource(diagram, { kind: 'component', name: 'A' }, { x: 0, y: 0 })
-      workspace.setPorts(p.resourceId, 'inputs', [{ name: 'a', typeId: null }, { name: 'b', typeId: null }])
-      workspace.setPorts(p.resourceId, 'outputs', [{ name: 'c', typeId: null }])
+      workspace.setPorts(p.resourceId, 'inputs', [{ name: 'a', typeIds: [] }, { name: 'b', typeIds: [] }])
+      workspace.setPorts(p.resourceId, 'outputs', [{ name: 'c', typeIds: [] }])
       // Positionless nodes only come from saves made before ports could be hidden, so the component is reloaded from one.
       const snapshot = workspace.toSnapshot()
       const component = snapshot.resources.find((r) => r.id === p.resourceId)!.component!
@@ -104,6 +104,35 @@ describe('DiagramProjector', () => {
     expect(edges.every((e) => e.markerEnd && typeof e.markerEnd === 'object' && e.markerEnd.type === 'arrowclosed')).toBe(true)
   })
 
+  it('marks edges that share a target handle as merged and leaves the stored links alone', () => {
+    const { workspace, diagram } = setup()
+    const db = workspace.createPlacedResource(diagram, { kind: 'database', name: 'D' }, { x: 0, y: 0 })
+    const u1 = workspace.createPlacedResource(diagram, { kind: 'user', name: 'U1' }, { x: 0, y: 0 })
+    const u2 = workspace.createPlacedResource(diagram, { kind: 'user', name: 'U2' }, { x: 0, y: 0 })
+    const a = diagram.addLink(u1.id, db.id, 'right', 'left')
+    const b = diagram.addLink(u2.id, db.id, 'right', 'left')
+    const c = diagram.addLink(u2.id, db.id, 'right', 'top')
+    const edges = toEdges(diagram)
+    expect(edges.map((e) => e.data)).toEqual([{ merged: true, dashed: false }, { merged: true, dashed: false }, { merged: false, dashed: false }])
+    expect([a, b, c].map((l) => l.targetPortId)).toEqual(['left', 'left', 'top'])
+  })
+  it('marks a link on a component side handle as dashed and ordinary links not', () => {
+    const { workspace, diagram } = setup()
+    const a = workspace.createPlacedResource(diagram, { kind: 'component', name: 'A' }, { x: 0, y: 0 })
+    const b = workspace.createPlacedResource(diagram, { kind: 'component', name: 'B' }, { x: 1, y: 1 })
+    const db = workspace.createPlacedResource(diagram, { kind: 'database', name: 'D' }, { x: 2, y: 2 })
+    const ordinary = connect(workspace, diagram, a, b)
+    const portless = diagram.addLink(a.id, db.id, 'right', 'left')
+    const db2 = workspace.createPlacedResource(diagram, { kind: 'database', name: 'E' }, { x: 3, y: 3 })
+    const dbOnly = diagram.addLink(db.id, db2.id, 'top', 'bottom')
+    expect(isPortless(diagram, ordinary)).toBe(false)
+    expect(isPortless(diagram, portless)).toBe(true)
+    expect(isPortless(diagram, dbOnly)).toBe(false)
+    const edges = toEdges(diagram, true)
+    expect(edges.map((e) => e.data?.dashed)).toEqual([false, true, false])
+    // The side id is kept in the side-handles view instead of being remapped to a port side.
+    expect(edges[1]).toMatchObject({ sourceHandle: 'right', targetHandle: 'left' })
+  })
   it('moves links on component ports to the left (inputs) and right (outputs) side handles in the side-handles view', () => {
     const { workspace, diagram } = setup()
     const a = workspace.createPlacedResource(diagram, { kind: 'component', name: 'A' }, { x: 0, y: 0 })

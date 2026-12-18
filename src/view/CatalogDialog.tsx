@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useApp } from './AppProvider'
 import { FocusGroup } from './FocusGroup'
 import { useStore } from './useStore'
 import { useEscapeKey } from './useEscapeKey'
+import { sortEntries } from './sortEntries'
 
 interface CatalogDialogProps {
   title: string
@@ -11,13 +12,15 @@ interface CatalogDialogProps {
   entries: readonly { id: string; name: string }[]
   /** How many Components use an entry. Omit when removal needs no confirmation. */
   usage?: (id: string) => number
+  /** Extra editors shown at the end of an entry's row; `n` is the row number for aria-labels. */
+  renderExtra?: (id: string, n: number, locked: boolean) => ReactNode
   onAdd: () => void
   onRename: (id: string, name: string) => void
   onRemove: (id: string) => void
   onClose: () => void
 }
 
-export function CatalogDialog({ title, noun, entries, usage, onAdd, onRename, onRemove, onClose }: CatalogDialogProps) {
+export function CatalogDialog({ title, noun, entries, usage, renderExtra, onAdd, onRename, onRemove, onClose }: CatalogDialogProps) {
   const { views } = useApp()
   useStore(views)
   // In View Mode the catalog can be read but not changed.
@@ -26,6 +29,15 @@ export function CatalogDialog({ title, noun, entries, usage, onAdd, onRename, on
   const [pending, setPending] = useState<{ id: string; uses: number } | null>(null)
   // Escape backs out of the nested confirmation first, then closes the dialog.
   useEscapeKey(() => (pending ? setPending(null) : onClose()))
+  // The order is fixed when the dialog opens so rows don't jump while typing a name.
+  const [openOrder] = useState(() => sortEntries(entries).map((e) => e.id))
+  const byId = new Map(entries.map((e) => [e.id, e]))
+  const known = new Set(openOrder)
+  const ordered = [
+    ...openOrder.flatMap((id) => byId.get(id) ?? []),
+    // Entries added since opening go last, in insertion order.
+    ...entries.filter((e) => !known.has(e.id)),
+  ]
   const label = noun[0].toUpperCase() + noun.slice(1)
   const titleId = `confirm-${noun.replace(' ', '-')}-title`
   // Removing an unused entry loses nothing, so only used ones need a confirmation.
@@ -42,12 +54,13 @@ export function CatalogDialog({ title, noun, entries, usage, onAdd, onRename, on
     <div className="dialog-backdrop">
       <div className="dialog" role="dialog" aria-modal="true" aria-label={title}>
         <FocusGroup className="dialog-fields">
-          {entries.map((entry, i) => (
+          {ordered.map((entry, i) => (
             <div className="field-row" key={entry.id}>
               <input type="text" aria-label={`${label} ${i + 1} name`} value={entry.name} readOnly={locked} onChange={(e) => onRename(entry.id, e.target.value)} />
               <button type="button" aria-label={`Remove ${noun} ${i + 1}`} disabled={locked} onClick={() => remove(entry.id)}>
                 ×
               </button>
+              {renderExtra?.(entry.id, i + 1, locked)}
             </div>
           ))}
         </FocusGroup>
