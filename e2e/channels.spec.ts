@@ -47,6 +47,8 @@ test('inside the component the exception port node can be shown and accepts a li
   await page.getByRole('button', { name: 'Open component' }).click()
   await page.getByRole('button', { name: 'Ports' }).click()
   await page.getByRole('checkbox', { name: 'Show Timeout' }).check()
+  // The open list can cover the database, so it is closed first, as a user would.
+  await page.keyboard.press('Escape')
   const port = page.locator('.react-flow__node-port', { hasText: 'Timeout' })
   await expect(port).toBeVisible()
   // The port node ends links, so the drag starts at the database and finishes on the exception node.
@@ -63,6 +65,7 @@ test('a log channel port node accepts a link the same way', async ({ page, seed 
   await page.getByRole('button', { name: 'Open component' }).click()
   await page.getByRole('button', { name: 'Ports' }).click()
   await page.getByRole('checkbox', { name: 'Show audit' }).check()
+  await page.keyboard.press('Escape')
   const port = page.locator('.react-flow__node-port', { hasText: 'audit' })
   await expect(port).toBeVisible()
   await dragBetween(page, node(page, 'inner-db').locator('.react-flow__handle.source').first(), port)

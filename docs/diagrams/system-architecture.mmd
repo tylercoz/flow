@@ -40,7 +40,8 @@ flowchart TD
         ComponentDefinitionDialog["ComponentDefinitionDialog: tabs for inputs, outputs, exceptions, environment variables, configuration, local variables, description"]
         CatalogDialog["CatalogDialog: shared list dialog"]
         TypePicker["TypePicker: multi-select of Data Types, nullable, New type"]
-        IdListEditor["IdListEditor: chosen ids plus add select"]
+        IdListEditor["IdListEditor: chosen ids plus add select, optional New entry"]
+        NewNameField["NewNameField: inline name for a new catalog entry"]
         idListEdit["idListEdit: availableEntries"]
         RenameInput["RenameInput: RenameContext, useRenameController"]
         NotificationBar
@@ -212,6 +213,7 @@ flowchart TD
     ResourcePicker --> useEscapeKey
     Inspector -->|"Edit button: openEntries"| EditorLauncher
     Breadcrumb -->|"component click: openDefinition"| EditorLauncher
+    CanvasView -->|"Edit definition button inside a component: openDefinition"| EditorLauncher
     Sidebar -->|"renders current editor"| EditorLauncher
     EditorLauncher -->|entries| ConfigEntriesDialog
     ConfigEntriesDialog --> FocusGroup
@@ -243,6 +245,9 @@ flowchart TD
     ComponentDefinitionDialog --> FocusGroup
     ComponentDefinitionDialog --> IdListEditor
     IdListEditor -->|availableEntries| idListEdit
+    IdListEditor --> NewNameField
+    TypePicker --> NewNameField
+    ComponentDefinitionDialog -->|addException, addLogChannel, addEnvironmentVariable, grouped in History| Workspace
     EnvironmentVariablesDialog --> FocusGroup
     FocusGroup -->|"beginGroup on focus, endGroup on blur"| History
     FocusGroup -->|filters targets| shortcutAction

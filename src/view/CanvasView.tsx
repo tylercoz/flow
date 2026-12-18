@@ -678,6 +678,12 @@ function Level({ gridMode, onGridModeChange, viewports, diagram, notifier, clipb
           </ViewportPortal>
           <Panel position="top-right" className="canvas-controls">
             {owner && <PortVisibilityList owner={owner} disabled={readOnly} onShow={showPort} onHide={hidePort} />}
+            {/* The component being viewed is the last step of the trail; a read-only view opens the dialog read-only. */}
+            {owner && (
+              <button type="button" title="Edit this component's definition" onClick={() => launcher.openDefinition(navigator.trail().at(-1)!.id)}>
+                Edit definition
+              </button>
+            )}
             <button type="button" aria-pressed={gridMode} title="Lock placements to the grid" onClick={() => onGridModeChange(!gridMode)}>
               Snap
             </button>

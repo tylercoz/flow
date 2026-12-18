@@ -888,38 +888,132 @@ form.dialog-fields button[type='submit'] {
   max-height: 80vh;
   overflow-y: auto;
 }
-/* Tabs sit on their own line above the panel; the dialog otherwise wraps its children. */
-.dialog-tabs {
-  flex-basis: 100%;
-  /* Seven tabs overflow a narrow dialog, so they wrap onto a second row instead of being clipped. */
-  flex-wrap: wrap;
-  gap: 2px;
-  justify-content: flex-start;
+/* Header, then a section list beside the open section. Columns instead of the base dialog's wrapping row. */
+.definition-dialog {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 0;
+  width: min(880px, 92vw);
+  max-width: none;
+  height: min(560px, 85vh);
+  padding: 0;
+  overflow: hidden;
+}
+.definition-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 14px 20px;
   border-bottom: 1px solid var(--border);
 }
-.definition-dialog {
-  width: min(820px, 90vw);
+.definition-header h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
 }
-/* Browser-tab look: rounded top, no bottom edge, and the selected tab overlaps the strip's rule to join the panel. */
-.dialog-tabs .tab {
-  margin-bottom: -1px;
-  padding: 6px 14px;
-  white-space: nowrap;
+.icon-button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--muted);
+  background: transparent;
+  border-color: transparent;
+}
+.icon-button:hover:not(:disabled) {
+  color: var(--text);
   background: var(--bg);
-  border-bottom-color: transparent;
-  border-radius: 8px 8px 0 0;
 }
-.dialog-tabs .tab[aria-selected='true'] {
+.definition-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.definition-nav {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  width: 210px;
+  padding: 12px 8px;
+  overflow-y: auto;
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+}
+/* Plain list rows; the open section is marked by a soft fill and an accent bar instead of a box. */
+.definition-nav button {
+  padding: 8px 12px;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--muted);
+  background: transparent;
+  border: none;
+  border-left: 3px solid transparent;
+  border-radius: 6px;
+}
+.definition-nav button:hover {
+  color: var(--text);
   background: var(--surface);
-  border-color: var(--border);
-  border-top-color: var(--accent);
-  border-bottom-color: var(--surface);
+}
+.definition-nav button[aria-selected='true'] {
+  color: var(--text);
+  background: var(--accent-soft);
+  border-left-color: var(--accent);
+}
+.definition-content {
+  flex: 1;
+  min-width: 0;
+  padding: 18px 20px;
+  overflow-y: auto;
 }
 .dialog-panel {
   display: flex;
   flex-direction: column;
+  gap: 8px;
+  min-height: 100%;
+}
+.dialog-panel h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+/* The section heading already names the list, so the editor's own label is kept for screen readers only. */
+.dialog-panel .id-list > label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.dialog-panel .id-list {
+  display: flex;
+  flex-direction: column;
   gap: 6px;
-  min-height: 160px;
+}
+/* Each chosen entry is a row: name on the left, remove on the right, like the port rows. */
+.dialog-panel .id-list > .field-row {
+  justify-content: space-between;
+  padding: 4px 4px 4px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.dialog-panel .id-list > .field-row > button {
+  width: 28px;
+  padding: 4px 0;
+  color: var(--muted);
+  background: transparent;
+  border-color: transparent;
+}
+.dialog-panel .id-list > .field-row > button:hover {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.definition-description {
+  flex: 1;
+  min-height: 200px;
+  resize: none;
 }
 /* Name takes the spare width; the type select keeps a fixed share so rows line up. */
 .dialog-panel .field-row {

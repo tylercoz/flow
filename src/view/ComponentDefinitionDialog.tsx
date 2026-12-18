@@ -20,10 +20,19 @@ const TABS = [
 type TabId = (typeof TABS)[number]['id']
 
 export function ComponentDefinitionDialog({ resourceId, onClose }: { resourceId: string; onClose: () => void }) {
-  const { workspace } = useApp()
+  const { workspace, history } = useApp()
   useStore(workspace)
   useEscapeKey(onClose)
   const [tab, setTab] = useState<TabId>('description')
+  // Adding to the catalog and listing on this component are two notifications; grouped, one Undo reverts both.
+  const createAndList = (add: () => { id: string }, list: (id: string) => void) => {
+    history.beginGroup()
+    try {
+      list(add().id)
+    } finally {
+      history.endGroup()
+    }
+  }
   const resource = workspace.resources.get(resourceId)
   const definition = resource?.definition
   // A removed Resource (e.g. via undo) leaves nothing to edit.
@@ -77,6 +86,7 @@ export function ComponentDefinitionDialog({ resourceId, onClose }: { resourceId:
         chosen={definition.exceptionIds}
         idPrefix={idPrefix}
         onChange={(ids) => definition.setExceptions(ids)}
+        onCreate={(name) => createAndList(() => workspace.addException(name), (id) => definition.setExceptions([...definition.exceptionIds, id]))}
       />
     ),
     logs: () => (
@@ -87,6 +97,7 @@ export function ComponentDefinitionDialog({ resourceId, onClose }: { resourceId:
         chosen={definition.logIds}
         idPrefix={idPrefix}
         onChange={(ids) => definition.setLogs(ids)}
+        onCreate={(name) => createAndList(() => workspace.addLogChannel(name), (id) => definition.setLogs([...definition.logIds, id]))}
       />
     ),
     environment: () => (
@@ -97,6 +108,9 @@ export function ComponentDefinitionDialog({ resourceId, onClose }: { resourceId:
         chosen={definition.environmentVariableIds}
         idPrefix={idPrefix}
         onChange={(ids) => definition.setEnvironmentVariables(ids)}
+        onCreate={(name) =>
+          createAndList(() => workspace.addEnvironmentVariable(name), (id) => definition.setEnvironmentVariables([...definition.environmentVariableIds, id]))
+        }
       />
     ),
     configuration: () => (
@@ -146,37 +160,52 @@ export function ComponentDefinitionDialog({ resourceId, onClose }: { resourceId:
       </>
     ),
     description: () => (
-      <textarea aria-label="Description" rows={8} value={definition.notes} onChange={(e) => definition.setNotes(e.target.value)} />
+      <textarea
+        className="definition-description"
+        aria-label="Description"
+        placeholder="What this component does, and why it exists"
+        value={definition.notes}
+        onChange={(e) => definition.setNotes(e.target.value)}
+      />
     ),
   }[tab]
 
   return (
     <div className="dialog-backdrop">
-      <div className="dialog dialog-wide definition-dialog" role="dialog" aria-modal="true" aria-label={`Edit ${resource.name || 'component'}`}>
-        <div className="tab-list dialog-tabs" role="tablist">
-          {TABS.map(({ id, label }) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              id={`${idPrefix}-tab-${id}`}
-              aria-selected={tab === id}
-              aria-controls={`${idPrefix}-panel`}
-              className="tab"
-              onClick={() => setTab(id)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <FocusGroup className="dialog-fields">
-          <div role="tabpanel" id={`${idPrefix}-panel`} aria-labelledby={`${idPrefix}-tab-${tab}`} className="dialog-panel">
-            {panel()}
+      <div className="dialog definition-dialog" role="dialog" aria-modal="true" aria-label={`Edit ${resource.name || 'component'}`}>
+        <header className="definition-header">
+          <div>
+            <h2>{resource.name || 'Unnamed component'}</h2>
+            <p className="dialog-meta">Component definition</p>
           </div>
-        </FocusGroup>
-        <button type="button" onClick={onClose}>
-          Close
-        </button>
+          <button type="button" className="icon-button" aria-label="Close" title="Close (Esc)" onClick={onClose}>
+            ×
+          </button>
+        </header>
+        <div className="definition-body">
+          {/* Vertical, so all sections fit without wrapping onto a second row. */}
+          <nav className="definition-nav" role="tablist" aria-orientation="vertical" aria-label="Definition sections">
+            {TABS.map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                id={`${idPrefix}-tab-${id}`}
+                aria-selected={tab === id}
+                aria-controls={`${idPrefix}-panel`}
+                onClick={() => setTab(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+          <FocusGroup className="definition-content">
+            <div role="tabpanel" id={`${idPrefix}-panel`} aria-labelledby={`${idPrefix}-tab-${tab}`} className="dialog-panel">
+              <h3>{TABS.find((t) => t.id === tab)!.label}</h3>
+              {panel()}
+            </div>
+          </FocusGroup>
+        </div>
       </div>
     </div>
   )

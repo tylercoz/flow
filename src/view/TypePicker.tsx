@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { formatType, type TypeExpression } from '../domain/TypeExpression'
 import { useApp } from './AppProvider'
+import { NewNameField } from './NewNameField'
 import { toggleType } from './typeToggle'
 import { useStore } from './useStore'
 interface TypePickerProps {
@@ -25,7 +26,7 @@ export function TypePicker({ value, onChange, mode = 'multi', label, disabled }:
     const { id } = workspace.addType(name.trim())
     onChange(mode === 'single' ? { typeIds: [id], nullable: false } : toggleType(value, id))
   }
-  if (naming) return <NewTypeField label={label} onDone={create} onCancel={() => setNaming(false)} />
+  if (naming) return <NewNameField label={`${label}: new type name`} placeholder="New type name" onDone={create} onCancel={() => setNaming(false)} />
   if (mode === 'single') {
     return (
       <select
@@ -68,29 +69,3 @@ export function TypePicker({ value, onChange, mode = 'multi', label, disabled }:
   )
 }
 const NEW = '__new__'
-function NewTypeField({ label, onDone, onCancel }: { label: string; onDone: (name: string) => void; onCancel: () => void }) {
-  const [name, setName] = useState('')
-  return (
-    <input
-      type="text"
-      autoFocus
-      aria-label={`${label}: new type name`}
-      placeholder="New type name"
-      value={name}
-      onChange={(e) => setName(e.target.value)}
-      onKeyDown={(e) => {
-        // Escape is consumed here so it cancels the field without also closing the surrounding dialog.
-        if (e.key === 'Escape') {
-          e.stopPropagation()
-          onCancel()
-        }
-        if (e.key === 'Enter') {
-          e.preventDefault()
-          e.stopPropagation()
-          onDone(name)
-        }
-      }}
-      onBlur={onCancel}
-    />
-  )
-}
