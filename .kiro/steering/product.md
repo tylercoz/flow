@@ -8,4 +8,7 @@
 
 ## Key Features
 
+- Canvas editor (`src/`): build nested diagrams by hand.
+- DSL app (`dsl/`): write a text language, mostly by LLM, and see the diagram update live. The chart is read-only and laid out automatically.
+
 ## Business Objectives

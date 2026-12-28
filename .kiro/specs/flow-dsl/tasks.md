@@ -1,0 +1,92 @@
+# Implementation Plan: flow-dsl
+
+## Overview
+
+Shared pieces come first: the scaffold and copied domain, then the language front end, the compiler, layout, the app state, and last the views. Property tests are optional (`*`), one per design property. Run `npm run build`, `npm test` and `npm run lint` in `dsl/` after each numbered group. The root `src/` is never changed.
+
+## Tasks
+
+- [x] 1. Scaffold `dsl/`
+  - [x] 1.1 Create `dsl/` with `package.json`, `tsconfig*.json`, `vite.config.ts`, `eslint.config.js`, `index.html` and a Playwright config on port 5299, mirroring the root app; add `monaco-editor` and `elkjs`
+    - _Requirements: 1.1_
+  - [x] 1.2 Copy `src/domain` (with its tests) into `dsl/src` and the pure view helpers and icons the design lists; make build, test and lint pass
+    - _Requirements: 1.1_
+- [x] 2. Language front end
+  - [x] 2.1 Add `SourceRange`, `Diagnostic` and `DiagnosticSink`
+    - _Requirements: 12.1_
+  - [x] 2.2 Build `Lexer` (comments, strings with escapes, triple-quoted strings, hyphenated keywords) with unit tests
+    - _Requirements: 10.1, 10.2, 12.1_
+  - [x] 2.3 Define `Ast` and build `Parser` for every grammar rule, with statement-level error recovery and unit tests per rule
+    - _Requirements: 2.1, 2.2, 2.3, 3.1, 3.2, 4.1, 4.2, 4.3, 5.1, 6.1, 6.4, 6.5, 7.1, 7.2, 7.4, 8.1, 12.3_
+  - [x] 2.4 Build `AstPrinter` (test support)
+    - _Requirements: 18.1_
+  - [x]* 2.5 Write property test for Property 4: print round trip
+    - **Property 4: Print round trip**
+    - **Validates: Requirements 18.1**
+- [x] 3. Binding and ids
+  - [x] 3.1 Build `ScopedIdGenerator`
+    - _Requirements: 11.2, 11.3_
+  - [x] 3.2 Build `Binder`: symbol table, alias and shape scopes, handle resolution, duplicate and unknown names, handle clashes in a component, one frame per node
+    - _Requirements: 2.2, 4.4, 6.3, 6.4, 6.5, 7.2, 7.4_
+- [x] 4. Compiler
+  - [x] 4.1 Compile the catalogs and types (built-ins, auto-declaration, enum, struct, unions, nullable)
+    - _Requirements: 3.1, 3.2, 3.3, 3.4_
+  - [x] 4.2 Compile every resource kind with its fields, note and annotations; compile configuration entries and report domain entry errors
+    - _Requirements: 2.1, 2.2, 2.3, 5.1, 5.2, 8.1_
+  - [x] 4.3 Compile components: ports, listings, local variables, and the port-node rule
+    - _Requirements: 4.1, 4.2, 4.3, 9.1, 9.2_
+  - [x] 4.4 Compile diagrams: root rule, implicit and aliased placement, shapes and frames, links with `self` and side handles, placement annotations; map every `DomainError` to a diagnostic
+    - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 7.1, 7.2, 7.3, 7.4, 7.5, 8.1_
+  - [x] 4.5 Build `compileSource` with the catch-all diagnostic
+    - _Requirements: 11.1, 11.4, 12.1_
+  - [x]* 4.6 Write property tests for Property 1 (determinism), Property 2 (id stability) and Property 3 (total)
+    - **Properties 1, 2, 3**
+    - **Validates: Requirements 11.2, 11.3, 11.4**
+- [x] 5. Layout
+  - [x] 5.1 Build `NodeSizes`
+    - _Requirements: 13.5_
+  - [x] 5.2 Build `LayoutGraphBuilder`: nodes, edges with fixed sides, frame hierarchy, layer constraints, declaration order
+    - _Requirements: 13.1, 13.3, 13.4, 13.6_
+  - [x] 5.3 Define `LayoutEngine`; build `ElkLayoutEngine` in a worker with model-order ties
+    - _Requirements: 13.1, 13.2, 13.4_
+  - [x] 5.4 Build `LayoutScheduler` (300 ms debounce, stale result dropped)
+    - _Requirements: 13.7_
+  - [x]* 5.5 Write property test for Property 5: no overlap
+    - **Property 5: No overlap**
+    - **Validates: Requirements 13.1, 13.2**
+- [x] 6. App state and files
+  - [x] 6.1 Add `starter`, `ProjectStorage` and `TextFiles`
+    - _Requirements: 1.3, 16.1, 16.2, 16.3_
+  - [x] 6.2 Build `LiveProject`: save and compile on change, keep the last good workspace, publish diagnostics, tell `onSwap` listeners
+    - _Requirements: 1.2, 11.1, 12.2, 16.4_
+  - [x]* 6.3 Write property test for Property 6: diagnostics keep the last good chart
+    - **Property 6: Diagnostics keep the last good chart**
+    - **Validates: Requirements 12.2**
+- [x] 7. Read-only chart
+  - [x] 7.1 Change `DiagramProjector` to read positions and sizes from the `LayoutResult`
+    - _Requirements: 13.1, 14.3_
+  - [x] 7.2 Write read-only `PlacementNode`, `ShapeNode`, `PortNode` and `LinkEdge`, and build `ReadOnlyCanvas` (it asks for layouts and reports node sizes); zoom down to 0.1
+    - _Requirements: 14.1, 14.2, 14.3_
+  - [x] 7.3 Add `ViewportMemory`; wire `Navigator`, `Breadcrumb` and `DiagramTabs` (double-click opens a component; a vanished level falls back); move nodes with a transition
+    - _Requirements: 13.7, 14.4, 14.5, 14.6_
+- [x] 8. Editor and shell
+  - [x] 8.1 Bundle Monaco locally; build `FlowLanguage`, `MarkerAdapter`, `EditorBridge` and `EditorPane`, lazy-loaded
+    - _Requirements: 15.1, 15.2, 15.3_
+  - [x] 8.2 Build `DiagnosticsPanel` (with layout failures), `ProjectBar` (New, Import, Export with confirmation) and the side-by-side `App`
+    - _Requirements: 15.2, 16.2, 16.3, 16.4_
+- [x] 9. LLM guide
+  - [x] 9.1 Write `dsl/docs/flow-dsl-guide.md` (grammar, rules, mistakes to avoid, valid and invalid examples)
+    - _Requirements: 17.1_
+  - [x] 9.2 Write the guide test: every `valid` block compiles clean and the blocks together use every statement form
+    - _Requirements: 17.2, 17.3_
+- [x] 10. Browser tests
+  - [x] 10.1 Playwright: typing shows nodes, an error shows a marker and keeps the old chart, double-click opens a component, import and export, reload restores text
+    - _Requirements: 12.2, 14.4, 15.2, 16.1, 16.2, 16.3_
+- [x] 11. Prune the domain
+  - [x] 11.1 Remove the canvas-gesture features from the copied domain (see the design) along with their tests; add `Workspace.createResource`; build, test and lint pass
+    - _Requirements: 1.1_
+- [x] 12. Documentation
+  - [x] 12.1 Add a compatibility test that parses older-syntax samples; keep it growing with each grammar change
+    - _Requirements: 18.1_
+  - [x] 12.2 Update `.kiro/steering/` (structure, tech, product, and the saved-data rule, now about older DSL text) and add `docs/diagrams/` for the DSL pipeline and app; update the README index
+    - _Requirements: 18.2_

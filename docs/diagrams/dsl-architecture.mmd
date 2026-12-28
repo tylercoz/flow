@@ -1,0 +1,65 @@
+flowchart TD
+  subgraph editor[Text, view/EditorPane]
+    MON[Monaco editor, bundled locally and lazy-loaded]
+    FL[FlowLanguage: highlighting]
+    MA[MarkerAdapter: diagnostics to markers]
+    DP[DiagnosticsPanel]
+  end
+  subgraph app[app]
+    LP[LiveProject: text, diagnostics, last good Workspace]
+    PS[ProjectStorage: debounced localStorage]
+    TF[TextFiles: Export, Import]
+    ST[starter]
+  end
+  subgraph language[language, no workspace until Compiler]
+    CS[compileSource]
+    LX[Lexer] --> PA[Parser, recovers per statement]
+    PA --> AST[Ast with source ranges]
+    AST --> BD[Binder: names, handles, frames]
+    BD --> CP[Compiler: domain calls under ScopedIdGenerator]
+    DS[DiagnosticSink]
+  end
+  subgraph domain[domain, copied from src/domain]
+    WS[Workspace: Resources, Diagrams, Placements, Links, ports]
+    NAV[Navigator]
+  end
+  subgraph layout[layout]
+    LGB[LayoutGraphBuilder]
+    LS[LayoutScheduler: debounce, stale results dropped]
+    ELK[ElkLayoutEngine in a worker]
+    NS[NodeSizes: measured sizes]
+  end
+  subgraph chart[Read-only chart, view]
+    RC[ReadOnlyCanvas: React Flow, no drag or connect]
+    PRJ[DiagramProjector]
+    NODES[PlacementNode, ShapeNode, PortNode, LinkEdge]
+    VM[ViewportMemory]
+    NB[Breadcrumb, DiagramTabs]
+  end
+  MON -->|setText| LP
+  LP -->|save| PS
+  LP --> CS
+  CS --> LX
+  CP --> WS
+  LX -.-> DS
+  PA -.-> DS
+  BD -.-> DS
+  CP -.-> DS
+  DS -->|diagnostics| LP
+  LP --> DP
+  LP --> MA --> MON
+  LP -->|onSwap: reconcile| NAV
+  TF -->|Import replaces the text| LP
+  ST -->|first visit, New| LP
+  RC --> LGB --> LS
+  WS --> LGB
+  NS --> LGB
+  LS --> ELK
+  LS -->|LayoutResult| PRJ
+  PRJ --> RC
+  RC --> NODES
+  NODES -->|measured sizes| NS
+  NS -->|changed size| LS
+  VM --> RC
+  NAV --> RC
+  NB --> NAV

@@ -97,9 +97,6 @@ Difficulty key: **S** = small UI or one-file change. **M** = new field in the mo
 - Q20.2: Should deleting also apply to multi-select deletes of many items? *Yes, threshold 5 total.*
 - Q20.3: Is undo enough protection for you, or do you want the confirm regardless?
 
-### 21. "Output should just be the return type"
-- Q21.1: I don't understand this one. Which "output"? Options: (a) a component has a single return value instead of a list of output ports, (b) the output port shows only its type and not the name, (c) something else.
-- If (a): this removes multiple outputs, which is a breaking model change. Please confirm.
 
 ### 22. Types get a "format" (enum, struct) and multi-type / None
 - Q22.1: Is "format" a kind (`primitive | enum | struct`) with a body (enum values, struct fields)? *Yes: `kind` plus `values: string[]` or `fields: {name, typeId}[]`.*
@@ -229,21 +226,13 @@ These need an explicit decision from you before I write anything, per the engine
 
 ### 46. Workflows support
 - Q46.1: What is a workflow compared to a diagram? A sequence of steps through components (an ordered path highlighted over the diagram), or a separate diagram type with steps and branches?
-- Q46.2: Related to loops/recursion (item 47)?
-- Q46.3: Is it documentation only, or should it be executable/simulated? *Documentation only.*
-
-### 47. Modeling loops and recursion
-- Q47.1: Loops: a link back to an earlier component is already possible? Do you want a "loop" marker on a link (e.g. "for each item")? Recursion: a component containing a placement of itself is blocked today by the reference-cycle check. Do you want that allowed, flagged as "recursive"?
-- *Proposal:* allow self-reference only through an explicit "recursive" flag on the placement, and add a `repeat` label on links. Do you accept?
+- Q46.2: Is it documentation only, or should it be executable/simulated? *Documentation only.*
 
 ### 48. AI-readable export
 - Q48.1: What format: JSON of the snapshot (already exists), a Markdown document (components, ports, links in prose), or a structured spec designed for a coding agent? *Markdown plus the JSON.*
 - Q48.2: One export for the whole project or per component? *Both, with a per-component option.*
 - Q48.3: Should I include a `docs/` or steering file that tells Kiro how to read it?
 
-### 49. "Get rid of files altogether"
-- This is a design question, not a feature. Components already act as the container. I recommend not acting on this until items 38 (Directory) and 39 (Library) are decided, because they change what "file" means in the model.
-- Q49.1: Is this a rename (files become "components" in the UI) or removing a concept from the model? *Please decide; no work is planned until you do.*
 
 ---
 

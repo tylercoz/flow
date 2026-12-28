@@ -19,6 +19,10 @@
 - Playwright 1.66 (Chromium) for browser tests in `e2e/*.spec.ts`. `e2e/fixtures.ts` seeds the saved workspace with the real domain API (`seed`) and fails a test on any uncaught page error. Add one when a change affects what the canvas draws or how it responds to the pointer, since jsdom cannot lay out React Flow.
 - ESLint 10 with typescript-eslint and `eslint-plugin-react-hooks`. `src/domain` and `src/persistence` may not import `react` or `@xyflow/react`.
 
+## DSL app (`dsl/`)
+
+Same stack as above, plus `monaco-editor` (bundled locally, lazy-loaded) for the text editor and `elkjs` (in a worker) for auto-layout. Its browser tests use port 5299. Run `npm run build`, `npm test`, `npm run lint` and `npm run test:e2e` from `dsl/`.
+
 ## Common Commands
 
 ```bash

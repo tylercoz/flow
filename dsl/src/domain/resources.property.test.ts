@@ -1,0 +1,260 @@
+import fc from 'fast-check'
+import { describe, expect, it } from 'vitest'
+import { DomainError } from './DomainError'
+import { RESOURCE_KINDS, type ResourceKind } from './ResourceKinds'
+import { Workspace } from './Workspace'
+import type { WorkspaceSnapshot } from './WorkspaceSnapshot'
+import { buildWorkspace, CounterIds, commandsArb, positionArb } from './testing/workspaceArbitrary'
+
+const kindArb = fc.constantFrom<ResourceKind>(...(Object.keys(RESOURCE_KINDS) as ResourceKind[]))
+
+describe('resources properties', () => {
+  // Feature: resource-nodes, Property 1: Resource creation respects the type rule
+  // **Validates: Requirements 1.2, 3.4, 3.5**
+  it('creation succeeds for a typed kind only with a catalog type, and untyped kinds never get one', () => {
+    fc.assert(
+      fc.property(
+        kindArb,
+        fc.array(fc.string(), { maxLength: 4 }),
+        // null means no type chosen; a number picks from the catalog modulo its size.
+        fc.option(fc.nat({ max: 100 }), { nil: null }),
+        fc.string(),
+        positionArb,
+        (kind, typeNames, choice, name, position) => {
+          const workspace = Workspace.empty(new CounterIds())
+          // Defaults are unused, so they can be removed to reach an empty catalog.
+          workspace.types.slice().forEach((t) => workspace.removeType(t.id))
+          typeNames.forEach((n) => workspace.addType(n))
+          const typeId = choice === null || workspace.types.length === 0 ? undefined : workspace.types[choice % workspace.types.length].id
+          const typed = RESOURCE_KINDS[kind].typed
+          const before = workspace.capture()
+          const versionBefore = workspace.getVersion()
+
+          let created = null
+          let error: unknown = null
+          try {
+            created = workspace.createPlacedResource(workspace.root, { kind, name, typeId }, position)
+          } catch (e) {
+            error = e
+          }
+
+          const expectSuccess = !typed || typeId !== undefined
+          if (!expectSuccess) {
+            expect(error).toBeInstanceOf(DomainError)
+            expect(workspace.capture()).toBe(before)
+            expect(workspace.getVersion()).toBe(versionBefore)
+            return
+          }
+          expect(error).toBeNull()
+          const resource = workspace.resources.get(created!.resourceId)!
+          expect(resource.kind).toBe(kind)
+          if (typed) {
+            expect(resource.typeId).toBe(typeId)
+            expect(workspace.types.some((t) => t.id === resource.typeId)).toBe(true)
+          } else {
+            expect(resource.typeId).toBeNull()
+          }
+          expect(workspace.root.placements.map((p) => p.id)).toContain(created!.id)
+        },
+      ),
+      { numRuns: 100 },
+    )
+  })
+
+  // Feature: resource-nodes, Property 2: Resource edits reach every Placement
+  // **Validates: Requirements 1.5, 4.3**
+  it('a rename or retype changes only that Resource entry, and Placements still reference it', () => {
+    fc.assert(
+      fc.property(
+        commandsArb,
+        fc.nat({ max: 1000 }),
+        fc.nat({ max: 1000 }),
+        fc.string(),
+        fc.boolean(),
+        (commands, resourcePick, typePick, newName, retype) => {
+          const workspace = buildWorkspace(commands)
+          const resources = workspace.resources.all
+          if (resources.length === 0) return
+          const resource = resources[resourcePick % resources.length]
+          const before = JSON.parse(workspace.capture()) as WorkspaceSnapshot
+
+          const expected = before.resources.map((r) => ({ ...r }))
+          const entry = expected.find((r) => r.id === resource.id)!
+          // Untyped kinds and empty catalogs cannot be retyped, so they fall back to a rename.
+          if (retype && RESOURCE_KINDS[resource.kind].typed && workspace.types.length > 0) {
+            const type = workspace.types[typePick % workspace.types.length]
+            workspace.setResourceType(resource.id, type.id)
+            entry.typeId = type.id
+          } else {
+            resource.setName(newName)
+            entry.name = newName
+          }
+
+          const after = JSON.parse(workspace.capture()) as WorkspaceSnapshot
+          expect(after).toEqual({ ...before, resources: expected })
+          const placements = workspace.allDiagrams().flatMap((d) => d.placements.filter((p) => p.resourceId === resource.id))
+          placements.forEach((p) => expect(workspace.resources.get(p.resourceId)).toBe(resource))
+        },
+      ),
+      { numRuns: 100 },
+    )
+  })
+
+  // Feature: components-as-resources, Property 1: Resource edits are visible through every Placement
+  // **Validates: Requirements 1.4**
+  it('an edit to a component Resource changes only its snapshot entry, and every Placement of it sees the edit', () => {
+    const editArb = fc.constantFrom('name', 'notes', 'inputs', 'outputs', 'exception', 'variable')
+    fc.assert(
+      fc.property(
+        commandsArb,
+        fc.nat({ max: 1000 }),
+        fc.array(fc.nat({ max: 1000 }), { minLength: 1, maxLength: 3 }),
+        editArb,
+        fc.string(),
+        (commands, resourcePick, diagramPicks, edit, text) => {
+          const workspace = buildWorkspace(commands)
+          const components = workspace.componentResources()
+          if (components.length === 0) return
+          const resource = components[resourcePick % components.length]
+          const definition = resource.definition!
+
+          // Several Placements of one Resource, wherever a cycle would not result.
+          // The root is never inside a component, so it always accepts one; the Resource may have been unplaced.
+          workspace.root.addPlacement(resource.id, { x: 0, y: 0 })
+          const diagrams = workspace.allDiagrams()
+          diagramPicks.forEach((pick, i) => {
+            const target = diagrams[pick % diagrams.length]
+            if (!workspace.wouldCreateCycle(target, resource.id)) target.addPlacement(resource.id, { x: i, y: i })
+          })
+          // Catalog entries are created before the snapshot so the edit itself is the only change.
+          const exception = workspace.addException('e')
+          const variable = workspace.addEnvironmentVariable('v')
+
+          const before = JSON.parse(workspace.capture()) as WorkspaceSnapshot
+          const portsBefore = { inputs: definition.inputs, outputs: definition.outputs }
+
+          // Ports are only appended, because removal also prunes Links elsewhere (covered by the port-removal property).
+          if (edit === 'name') resource.setName(text)
+          else if (edit === 'notes') definition.setNotes(text)
+          else if (edit === 'inputs' || edit === 'outputs') {
+            workspace.setPorts(resource.id, edit, [...portsBefore[edit], { name: text, typeIds: [] }])
+          } else if (edit === 'exception') definition.setExceptions([...definition.exceptionIds, exception.id])
+          else definition.setEnvironmentVariables([...definition.environmentVariableIds, variable.id])
+
+          const after = JSON.parse(workspace.capture()) as WorkspaceSnapshot
+          const others = (s: WorkspaceSnapshot) => ({ ...s, resources: s.resources.filter((r) => r.id !== resource.id) })
+          expect(others(after)).toEqual(others(before))
+
+          const entry = after.resources.find((r) => r.id === resource.id)!.component!
+          const entryBefore = before.resources.find((r) => r.id === resource.id)!.component!
+          if (edit === 'name') expect(after.resources.find((r) => r.id === resource.id)!.name).toBe(text)
+          if (edit === 'notes') expect(entry.notes).toBe(text)
+          if (edit === 'inputs' || edit === 'outputs') {
+            expect(entry[edit]).toHaveLength(entryBefore[edit].length + 1)
+            expect(entry[edit].slice(0, -1)).toEqual(entryBefore[edit])
+          }
+          if (edit === 'exception') expect(entry.exceptionIds).toEqual([...entryBefore.exceptionIds, exception.id])
+          if (edit === 'variable') expect(entry.environmentVariableIds).toEqual([...entryBefore.environmentVariableIds, variable.id])
+
+          // Every Placement resolves to the one live Resource, so the edit is visible through each of them.
+          const placed = workspace.allDiagrams().flatMap((d) => d.placements.filter((p) => p.resourceId === resource.id).map((p) => ({ d, p })))
+          expect(placed.length).toBeGreaterThan(0)
+          placed.forEach(({ d, p }) => {
+            const seen = d.resourceOf(p.id)
+            expect(seen).toBe(resource)
+            const live = seen!.definition!
+            expect({ inputs: live.inputs, outputs: live.outputs, notes: live.notes }).toEqual({ inputs: entry.inputs, outputs: entry.outputs, notes: entry.notes })
+          })
+        },
+      ),
+      { numRuns: 100 },
+    )
+  })
+
+  // Feature: resource-nodes, Property 3: Placement bounds are kept
+  // **Validates: Requirements 1.4**
+  it('setPosition or setBounds changes only that Placement in the snapshot', () => {
+    // Quarter steps stay exact through JSON.
+    const dimension = fc.integer({ min: 1, max: 4000 }).map((n) => n / 4)
+    fc.assert(
+      fc.property(
+        commandsArb,
+        fc.nat({ max: 1000 }),
+        positionArb,
+        fc.option(fc.record({ width: dimension, height: dimension }), { nil: undefined }),
+        (commands, pick, position, size) => {
+          const workspace = buildWorkspace(commands)
+          const placements = workspace.allDiagrams().flatMap((d) => [...d.placements])
+          if (placements.length === 0) return
+          const placement = placements[pick % placements.length]
+          const before = JSON.parse(workspace.capture()) as WorkspaceSnapshot
+
+          // Without a size only the position moves, and any stored size stays.
+          if (size) placement.setBounds(position, size)
+          else placement.setPosition(position)
+
+          const expected = structuredClone(before)
+          const dtos = [...expected.diagrams[0].diagram.placements, ...expected.resources.flatMap((r) => r.component?.diagram.placements ?? [])]
+          const dto = dtos.find((d) => d.id === placement.id)!
+          dto.position = position
+          if (size) dto.size = size
+
+          expect(JSON.parse(workspace.capture())).toEqual(expected)
+          expect(placement.position).toEqual(position)
+          if (size) expect(placement.size).toEqual(size)
+        },
+      ),
+      { numRuns: 100 },
+    )
+  })
+
+  // Feature: resource-nodes, Property 8: A Data Type in use cannot be removed
+  // **Validates: Requirements 6.1, 6.2**
+  it('removeType throws TYPE_IN_USE and keeps the type exactly when a component port or typed Resource references it', () => {
+    const usageArb = fc.constantFrom('none', 'componentPort', 'resource')
+    fc.assert(
+      fc.property(commandsArb, fc.array(fc.tuple(usageArb, fc.nat({ max: 1000 })), { minLength: 1, maxLength: 4 }), (commands, usages) => {
+        const workspace = buildWorkspace(commands)
+        // The generated content is untyped, so references to fresh types are added here.
+        usages.forEach(([usage, pick], i) => {
+          const type = workspace.addType(`t${i}`)
+          if (usage === 'componentPort') {
+            const owners = workspace.componentResources()
+            if (owners.length === 0) return
+            const owner = owners[pick % owners.length]
+            workspace.setPorts(owner.id, 'inputs', [...owner.definition!.inputs, { name: 'typed', typeIds: [type.id] }])
+          } else if (usage === 'resource') {
+            const typed = workspace.resources.all.filter((r) => RESOURCE_KINDS[r.kind].typed)
+            if (typed.length === 0) return
+            workspace.setResourceType(typed[pick % typed.length].id, type.id)
+          }
+        })
+
+        // Computed from the snapshot, independently of Workspace's own scan.
+        const snapshot = JSON.parse(workspace.capture()) as WorkspaceSnapshot
+        const referenced = new Set<string>()
+        const ports = (d: { inputs: { typeIds: string[] }[]; outputs: { typeIds: string[] }[] }): void =>
+          [...d.inputs, ...d.outputs].forEach((p) => p.typeIds.forEach((t) => referenced.add(t)))
+        snapshot.resources.forEach((r) => {
+          if (r.typeId) referenced.add(r.typeId)
+          if (!r.component) return
+          ports(r.component)
+        })
+
+        workspace.types.slice().forEach((type) => {
+          const versionBefore = workspace.getVersion()
+          if (referenced.has(type.id)) {
+            expect(() => workspace.removeType(type.id)).toThrow(expect.objectContaining({ code: 'TYPE_IN_USE' }))
+            expect(workspace.types.some((t) => t.id === type.id)).toBe(true)
+            expect(workspace.getVersion()).toBe(versionBefore)
+          } else {
+            workspace.removeType(type.id)
+            expect(workspace.types.some((t) => t.id === type.id)).toBe(false)
+          }
+        })
+      }),
+      { numRuns: 100 },
+    )
+  })
+
+})

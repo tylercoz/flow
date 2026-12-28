@@ -1,0 +1,45 @@
+import type { ComponentDefinition } from '../domain/ComponentDefinition'
+import type { Diagram } from '../domain/Diagram'
+import type { PortRole } from '../domain/Port'
+import type { LayoutGraph, LayoutNode } from './LayoutGraph'
+import type { SizeSource } from './NodeSizes'
+// Feeds enter the component from the left; what the component hands out leaves on the right.
+const LAYER: Partial<Record<PortRole, 'first' | 'last'>> = {
+  input: 'first',
+  environment: 'first',
+  configuration: 'first',
+  output: 'last',
+  exception: 'last',
+  log: 'last',
+}
+// Turns one Diagram into what a layout algorithm needs. Nodes keep the diagram's order, which the algorithm uses to
+// break ties, so the same diagram always lays out the same way.
+export class LayoutGraphBuilder {
+  private readonly sizes: SizeSource
+  constructor(sizes: SizeSource) {
+    this.sizes = sizes
+  }
+  // `owner` is the component whose Level this is, or null for a top-level diagram.
+  build(diagram: Diagram, owner: ComponentDefinition | null): LayoutGraph {
+    const byId = new Map<string, LayoutNode>()
+    const add = (node: LayoutNode): void => void byId.set(node.id, node)
+    for (const p of diagram.placements) add({ id: p.id, kind: 'placement', size: this.sizes.sizeOf(p.id, 'placement'), layer: null, children: [] })
+    for (const s of diagram.shapes) add({ id: s.id, kind: s.kind, size: this.sizes.sizeOf(s.id, s.kind), layer: null, children: [] })
+    for (const n of owner?.portPlacements ?? []) {
+      const role = owner?.portRole(n.id)
+      add({ id: n.id, kind: 'port', size: this.sizes.sizeOf(n.id, 'port'), layer: (role && LAYER[role]) || null, children: [] })
+    }
+    const inFrame = new Set<string>()
+    for (const s of diagram.shapes) {
+      for (const m of s.members) {
+        const member = byId.get(m)
+        if (!member || inFrame.has(m)) continue
+        inFrame.add(m)
+        byId.get(s.id)?.children.push(member)
+      }
+    }
+    const nodes = [...byId.values()].filter((n) => !inFrame.has(n.id))
+    const edges = diagram.links.map((l) => ({ id: l.id, source: l.sourceId, target: l.targetId }))
+    return { nodes, edges }
+  }
+}

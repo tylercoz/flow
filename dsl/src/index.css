@@ -1,0 +1,549 @@
+:root {
+  color-scheme: light dark;
+  /* Gruvbox Material, light variant. */
+  --bg: #f2e5bc;
+  --surface: #fbf1c7;
+  --border: #d5c4a1;
+  --text: #654735;
+  --muted: #928374;
+  --accent: #b47109;
+  --on-accent: #fbf1c7;
+  --accent-soft: rgba(180, 113, 9, 0.2);
+  --danger: #c14a4a;
+  /* Saturated pure hues, shared by both themes: the muted Gruvbox red and green turned muddy when tinted. */
+  --input: #e5303a;
+  --environment: #e6b800;
+  --configuration: #e67e22;
+  --local: #9b59d0;
+  --output: #1fb35a;
+  --exception: #d9534f;
+  --log: #3b82d6;
+  --shadow: 0 1px 2px rgba(101, 71, 53, 0.1), 0 4px 12px rgba(101, 71, 53, 0.1);
+  font-family: 'Roboto Mono Variable', ui-monospace, Menlo, monospace;
+  font-size: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Gruvbox Material, dark variant. */
+    --bg: #282828;
+    --surface: #32302f;
+    --border: #504945;
+    --text: #d4be98;
+    --muted: #928374;
+    --accent: #d8a657;
+    --on-accent: #282828;
+    --accent-soft: rgba(216, 166, 87, 0.25);
+    --danger: #ea6962;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 12px rgba(0, 0, 0, 0.35);
+  }
+}
+/* React Flow ships its own greys; point them at the palette so edges, labels and the grid match. */
+.react-flow {
+  --xy-background-color: var(--bg);
+  --xy-background-pattern-color: var(--border);
+  --xy-edge-stroke: var(--muted);
+  --xy-edge-stroke-selected: var(--accent);
+  --xy-edge-label-color: var(--text);
+  --xy-edge-label-background-color: var(--surface);
+}
+/* React Flow's default 1px stroke is hard to see against the grid. */
+.react-flow__edge-path {
+  stroke-width: 3;
+}
+/* A link that ends on a component's side handle rather than a port. */
+.react-flow__edge-path.link-portless {
+  stroke-dasharray: 6 4;
+}
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+button {
+  padding: 6px 12px;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+button:disabled {
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* --- shell --- */
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.app-title {
+  margin: 0;
+  font-size: 1rem;
+}
+.project-bar {
+  display: flex;
+  gap: 8px;
+}
+.app-main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.editor-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 42%;
+  min-width: 0;
+  border-right: 1px solid var(--border);
+}
+.editor-host {
+  flex: 1;
+  min-height: 0;
+}
+.editor-loading {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.chart-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.diagnostics {
+  max-height: 28%;
+  overflow: auto;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  font-size: 0.9em;
+}
+.diagnostics ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.diagnostics-empty {
+  margin: 0;
+  padding: 6px 12px;
+  color: var(--muted);
+}
+.diagnostics li button {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  padding: 4px 12px;
+  text-align: left;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+.diagnostic-position {
+  flex: none;
+  color: var(--muted);
+}
+.diagnostic-error .diagnostic-position {
+  color: var(--danger);
+}
+.tab-list {
+  display: flex;
+  gap: 4px;
+  padding: 4px 8px 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.tab {
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+}
+.tab[aria-selected='true'] {
+  background: var(--bg);
+  border-color: var(--accent);
+}
+.app-footer {
+  display: flex;
+  align-items: center;
+  padding: 6px 16px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.breadcrumb li + li::before {
+  content: '/';
+  margin-right: 4px;
+  color: var(--muted);
+}
+.breadcrumb button {
+  padding: 4px 8px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+.breadcrumb button:hover:not(:disabled) {
+  background: var(--bg);
+}
+.breadcrumb button:disabled {
+  color: var(--text);
+  font-weight: 600;
+}
+/* React Flow renders at 100% of its parent, so the parent needs a definite size. */
+.app-canvas {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.stale-badge {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  padding: 4px 12px;
+  background: var(--surface);
+  border: 1px solid var(--danger);
+  border-radius: 8px;
+  font-size: 0.85em;
+  pointer-events: none;
+}
+.notifications {
+  position: fixed;
+  right: 16px;
+  bottom: 48px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.notification {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--danger);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+/* --- nodes --- */
+/* The wrapper takes its size from the box, so a frame's size from the layout reaches the visible box. */
+.react-flow__node-placement,
+.react-flow__node-shape,
+.react-flow__node-port {
+  display: flex;
+}
+/* A node the layout has not placed yet waits at the origin, unseen. */
+.react-flow__node.unplaced {
+  opacity: 0;
+  pointer-events: none;
+}
+/* Only a node that was already placed glides; a new one appears in its place. */
+.react-flow__node.placed {
+  transition: transform 250ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .react-flow__node.placed {
+    transition: none;
+  }
+}
+.component-node {
+  /* The name box spans the top; the input and output lists sit below it, side by side and touching. */
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr auto auto;
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 200px;
+  min-height: 100px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  box-shadow: var(--shadow);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.component-node:hover,
+.react-flow__node.selected .component-node {
+  border-color: var(--accent);
+}
+.react-flow__node.selected .component-node {
+  box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow);
+}
+/* A translucent region drawn behind other nodes; the title sits on its top edge. */
+.frame-node {
+  flex: 1;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border: 1.5px dashed var(--border);
+  background: color-mix(in srgb, var(--border) 12%, transparent);
+}
+.frame-title {
+  font-weight: 600;
+  color: var(--muted, currentColor);
+}
+.placement-node {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 120px;
+  min-height: 48px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  box-shadow: var(--shadow);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+/* Absolute so it never takes a flex or grid cell; the React Flow node wrapper is its positioned ancestor. */
+.note-icon {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  color: var(--muted, currentColor);
+}
+/* Pinned to the title line; the entries below would otherwise pull a centered icon down the node. */
+.placement-node > svg:not(.diamond-shape) {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+.placement-node.text-node {
+  background: transparent;
+  box-shadow: none;
+  border-color: transparent;
+}
+.placement-node.diamond-node {
+  position: relative;
+  justify-content: center;
+  /* The four empty handle wrappers are flex items too; each gap would push the text left of centre. */
+  gap: 0;
+  min-width: 182px;
+  min-height: 104px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+.diamond-shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.diamond-shape polygon {
+  fill: var(--surface);
+  stroke: var(--border);
+  stroke-width: 1.5px;
+  transition: stroke 0.15s;
+}
+.placement-node.diamond-node:hover .diamond-shape polygon,
+.react-flow__node.selected .diamond-node .diamond-shape polygon {
+  stroke: var(--accent);
+}
+.diamond-node .placement-text {
+  position: relative;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  /* Keeps the text inside the inscribed rectangle, which is half the diamond's box. */
+  max-width: 50%;
+}
+.placement-node:hover,
+.react-flow__node.selected .placement-node {
+  border-color: var(--accent);
+}
+/* Same hues as the component's own port lists, so a port node reads as the port it stands for. */
+.input-port-node {
+  border-left: 4px solid var(--input);
+}
+.output-port-node {
+  border-right: 4px solid var(--output);
+}
+.environment-port-node {
+  border-left: 4px solid var(--environment);
+}
+.configuration-port-node {
+  border-left: 4px solid var(--configuration);
+}
+.local-port-node {
+  border-left: 4px solid var(--local);
+}
+.exception-port-node {
+  border-right: 4px solid var(--exception);
+}
+.log-port-node {
+  border-right: 4px solid var(--log);
+}
+/* Exceptions and log channels sit in a third row under the outputs. */
+.channel-ports {
+  grid-area: 3 / 2;
+  border-left: 1.5px solid var(--border);
+  border-top: 1.5px solid var(--border);
+}
+.channel-ports .port-exception {
+  background: color-mix(in srgb, var(--exception) 30%, var(--surface));
+}
+.channel-ports .port-log {
+  background: color-mix(in srgb, var(--log) 30%, var(--surface));
+}
+.placement-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.placement-name {
+  white-space: pre-wrap;
+}
+.placement-type {
+  font-size: 0.85em;
+  opacity: 0.7;
+}
+.placement-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.placement-format {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.85em;
+  opacity: 0.7;
+}
+/* Each entry is one line, so a long value is cut instead of resizing the node. */
+.placement-entries {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85em;
+}
+.placement-entries li {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.entry-key {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.entry-more {
+  opacity: 0.7;
+}
+.component-body {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 16px 28px;
+  text-align: center;
+  white-space: pre-wrap;
+  grid-area: 1 / 1 / 2 / 3;
+  border-bottom: 1.5px solid var(--border);
+}
+.component-ports {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+/* A tint over the surface keeps the text readable in both themes. */
+.input-ports {
+  grid-area: 2 / 1;
+  background: color-mix(in srgb, var(--input) 30%, var(--surface));
+}
+.output-ports {
+  grid-area: 2 / 2;
+  border-left: 1.5px solid var(--border);
+  background: color-mix(in srgb, var(--output) 30%, var(--surface));
+}
+/* Positioned so each port's Handle centers on its own row's outer edge. */
+.component-ports li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 1lh;
+  padding: 6px 8px;
+}
+.component-ports li + li {
+  border-top: 1.5px solid var(--border);
+}
+/* Opening a component is also a double-click on it; the square is the visible hint. */
+.open-button {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  transform: translateX(-50%);
+  cursor: pointer;
+  box-sizing: border-box;
+  background: transparent;
+  border: 1.5px solid var(--accent);
+  border-radius: 0;
+  opacity: 0.6;
+}
+.open-button:hover {
+  opacity: 1;
+}
+/* The chart cannot start links, so handles only anchor the ends of existing ones and stay out of sight. */
+.react-flow__handle {
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
+  border: 2px solid var(--surface);
+  opacity: 0;
+  pointer-events: none;
+}
+/* Labels are portalled outside the edge, where React Flow disables pointer events. */
+.link-label {
+  position: absolute;
+  padding: 2px 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.85em;
+  pointer-events: all;
+}
+/* React Flow lifts a selected edge to z-index 1000, which would draw its line over the label. */
+.link-label.selected {
+  z-index: 1001;
+  border-color: var(--accent);
+}
