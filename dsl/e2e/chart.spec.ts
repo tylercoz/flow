@@ -136,6 +136,19 @@ test('New project brings back the starter', async ({ page }) => {
   await expect(node(page, 'Canvas editor')).toBeVisible()
 })
 
+test('full screen hides the text, and Show text or Escape brings it back', async ({ page }) => {
+  await expect(page.locator('.editor-pane')).toBeVisible()
+  const before = (await page.locator('.chart-pane').boundingBox())!
+  await page.getByRole('button', { name: 'Full screen' }).click()
+  await expect(page.locator('.editor-pane')).toBeHidden()
+  await expect(node(page, 'Developer')).toBeVisible()
+  expect((await page.locator('.chart-pane').boundingBox())!.width).toBeGreaterThan(before.width)
+  await page.getByRole('button', { name: 'Show text' }).click()
+  await expect(page.locator('.editor-pane')).toBeVisible()
+  await page.getByRole('button', { name: 'Full screen' }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.editor-pane')).toBeVisible()
+})
 test('a narrow window stacks the editor above the chart', async ({ page }) => {
   await page.setViewportSize({ width: 600, height: 800 })
   await expect(node(page, 'Developer')).toBeVisible()

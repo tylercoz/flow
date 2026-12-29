@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Breadcrumb } from './view/Breadcrumb'
 import { DiagnosticsPanel } from './view/DiagnosticsPanel'
 import { DiagramTabs } from './view/DiagramTabs'
@@ -9,13 +9,23 @@ import { ReadOnlyCanvas } from './view/ReadOnlyCanvas'
 // Monaco is several megabytes, so the chart can show before the editor has loaded.
 const EditorPane = lazy(() => import('./view/EditorPane'))
 export default function App() {
+  const [chartOnly, setChartOnly] = useState(false)
+  useEffect(() => {
+    if (!chartOnly) return
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') setChartOnly(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [chartOnly])
   return (
     <div className="app">
       <header className="app-header">
         <h1 className="app-title">Flow DSL</h1>
         <ProjectBar />
       </header>
-      <main className="app-main">
+      {/* The editor is hidden, not unmounted, so its text, cursor and undo history survive. */}
+      <main className={`app-main${chartOnly ? ' chart-only' : ''}`}>
         <section className="editor-pane" aria-label="Text">
           <FileTabs />
           <Suspense fallback={<div className="editor-host editor-loading">Loading editor…</div>}>
@@ -28,6 +38,9 @@ export default function App() {
           <ReadOnlyCanvas />
           <footer className="app-footer">
             <Breadcrumb />
+            <button type="button" className="fullscreen-toggle" aria-pressed={chartOnly} onClick={() => setChartOnly(!chartOnly)}>
+              {chartOnly ? 'Show text' : 'Full screen'}
+            </button>
           </footer>
         </section>
       </main>

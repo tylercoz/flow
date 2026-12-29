@@ -226,9 +226,17 @@ button:disabled {
   text-decoration: underline wavy var(--danger);
   text-underline-offset: 3px;
 }
+.chart-only .editor-pane {
+  display: none;
+}
+.fullscreen-toggle {
+  margin-left: auto;
+  flex: none;
+}
 .app-footer {
   display: flex;
   align-items: center;
+  gap: 16px;
   padding: 6px 16px;
   background: var(--surface);
   border-top: 1px solid var(--border);
