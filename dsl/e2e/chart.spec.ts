@@ -194,3 +194,17 @@ diagram Main { Auth -> Users }`,
   await page.locator('.react-flow__pane').click({ position: { x: 5, y: 5 } })
   await expect(panel).toHaveCount(0)
 })
+test('a link label is drawn above every link line, selected node or not', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await box(page, 'DSL app')
+  const label = page.locator('.link-label', { hasText: 'writes DSL text' })
+  // The topmost element at the label's centre must be the label; a line over it would be an <svg> path instead.
+  const topIsLabel = async () => {
+    const b = (await label.boundingBox())!
+    return label.evaluate((el, p) => el.contains(document.elementFromPoint(p.x, p.y)), { x: b.x + b.width / 2, y: b.y + b.height / 2 })
+  }
+  expect(await topIsLabel()).toBe(true)
+  await node(page, 'DSL app').click()
+  await expect(page.locator('.react-flow__node.selected')).toHaveCount(1)
+  expect(await topIsLabel()).toBe(true)
+})
