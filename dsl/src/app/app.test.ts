@@ -32,7 +32,7 @@ describe('starter', () => {
   it('compiles with no diagnostics', () => {
     const { workspace, diagnostics } = compileSource(STARTER)
     expect(diagnostics).toEqual([])
-    expect(workspace!.diagrams.map((d) => d.name)).toEqual(['Main'])
+    expect(workspace!.diagrams.map((d) => d.name)).toEqual(['Main', 'Domain', 'Saving'])
   })
 })
 describe('ProjectStorage', () => {

@@ -5,6 +5,7 @@ import { ElkLayoutEngine } from './ElkLayoutEngine'
 import type { Box, LayoutEngine, LayoutGraph } from './LayoutGraph'
 import { LayoutGraphBuilder, labelSize } from './LayoutGraphBuilder'
 import { LayoutScheduler } from './LayoutScheduler'
+import { portCopies } from './PortCopies'
 import { NodeSizes } from './NodeSizes'
 const PROGRAM = `
 user Customer
@@ -57,6 +58,39 @@ describe('LayoutGraphBuilder', () => {
     const id = ws.root.placements[0].id
     sizes.report(id, { width: 321, height: 77 })
     expect(new LayoutGraphBuilder(sizes).build(ws.root, null).nodes[0].size).toEqual({ width: 321, height: 77 })
+  })
+})
+describe('port copies', () => {
+  const source = `component C {
+  out problems : string
+  inside {
+    box A
+    box B
+    box D
+    A -> self.problems
+    B -> self.problems
+    D -> self.problems
+  }
+}
+diagram Main { use C }`
+  const def = () => compileSource(source).workspace!.resources.all.find((r) => r.name === 'C')!.definition!
+  it('gives each link after the first its own copy of the port it ends on', () => {
+    const d = def()
+    const { targetOf, copies } = portCopies(d.diagram, d)
+    const port = d.portPlacements.find((n) => d.portRole(n.id) === 'output')!.id
+    const [first, second, third] = d.diagram.links
+    expect(copies.map((c) => c.of)).toEqual([port, port])
+    expect(targetOf.has(first.id)).toBe(false)
+    expect(targetOf.get(second.id)).not.toBe(targetOf.get(third.id))
+  })
+  it('lays the copies out as nodes of their own', async () => {
+    const d = def()
+    const graph = new LayoutGraphBuilder(new NodeSizes()).build(d.diagram, d)
+    const result = await engine().layout(graph)
+    const ports = graph.nodes.filter((n) => n.kind === 'port' && n.layer === 'last')
+    expect(ports).toHaveLength(3)
+    expect(new Set(graph.edges.map((e) => e.target)).size).toBe(3)
+    expect(new Set(ports.map((p) => result.get(p.id)!.y)).size).toBe(3)
   })
 })
 describe('NodeSizes', () => {
@@ -113,6 +147,13 @@ describe('ElkLayoutEngine', () => {
     const long = labelSize('a rather long link name')!
     expect(await gapFor('a rather long link name')).toBeCloseTo(long.width + 48, 0)
     expect(await gapFor('submits')).toBeCloseTo(180, 0)
+  })
+  it('leaves the same room for a link name between two members of a frame', async () => {
+    const box = (id: string) => ({ id, kind: 'box' as const, size: { width: 100, height: 50 }, layer: null, children: [] })
+    const frame = { id: 'f', kind: 'frame' as const, size: { width: 0, height: 0 }, layer: null, children: [box('a'), box('b')] }
+    const graph = { nodes: [frame], edges: [{ id: 'e', source: 'a', target: 'b', label: labelSize('submits') }] }
+    const result = await engine().layout(graph)
+    expect(result.get('b')!.x - (result.get('a')!.x + result.get('a')!.width)).toBeCloseTo(180, 0)
   })
   it('sizes a label from its text and gives none to an unnamed link', () => {
     expect(labelSize('')).toBeNull()

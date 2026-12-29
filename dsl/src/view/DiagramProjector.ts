@@ -3,7 +3,8 @@ import type { ComponentDefinition } from '../domain/ComponentDefinition'
 import type { Diagram } from '../domain/Diagram'
 import type { Link } from '../domain/Link'
 import { SIDE_PORTS } from '../domain/ResourceKinds'
-import type { LayoutResult } from '../layout/LayoutGraph'
+import type { Box, LayoutResult } from '../layout/LayoutGraph'
+import { portCopies } from '../layout/PortCopies'
 import { mergeGroups } from './LinkMerger'
 // A port-less link ends on a component's side handle instead of one of its ports.
 export function isPortless(diagram: Diagram, link: Link): boolean {
@@ -33,21 +34,38 @@ export function toNodes(diagram: Diagram, owner: ComponentDefinition | null, lay
     ...diagram.placements.map((p) => make(p.id, 'placement')),
     ...diagram.shapes.map((s) => make(s.id, 'shape', s.kind === 'frame' ? frameStyle(s.id) : {})),
     ...(owner?.portPlacements ?? []).map((n) => make(n.id, 'port')),
+    // A copy shows the same port as its original, so the node reads it through `portNodeId`.
+    ...portCopies(diagram, owner).copies.map((c) => make(c.id, 'port', { data: { portNodeId: c.of } })),
   ]
 }
-export function toEdges(diagram: Diagram): Edge[] {
+type Side = (typeof SIDE_PORTS)[number]
+const isSide = (handleId: string): handleId is Side => (SIDE_PORTS as readonly string[]).includes(handleId)
+// The compiler gives every link right-to-left sides, which suits a link that runs forward. One that runs back, or
+// between nodes of the same layer, would cross both nodes, so it leaves and enters on the sides that face each other:
+// a link back to an earlier layer loops under both nodes, and one within a layer joins the sides that face.
+export function sidesFor(from: Box | undefined, to: Box | undefined): { source: Side; target: Side } | null {
+  if (!from || !to || to.x >= from.x + from.width) return null
+  if (to.x + to.width <= from.x) return { source: 'bottom', target: 'bottom' }
+  return to.y < from.y ? { source: 'top', target: 'bottom' } : { source: 'bottom', target: 'top' }
+}
+export function toEdges(diagram: Diagram, owner: ComponentDefinition | null = null, layout?: LayoutResult): Edge[] {
+  const { targetOf } = portCopies(diagram, owner)
   const dashed = new Set(diagram.links.filter((l) => isPortless(diagram, l)).map((l) => l.id))
-  const edges = diagram.links.map((l) => ({
-    id: l.id,
-    source: l.sourceId,
-    target: l.targetId,
-    // Port ids double as the Handle ids rendered by the nodes, including side ids like 'right'.
-    sourceHandle: l.sourcePortId,
-    targetHandle: l.targetPortId,
-    type: 'link',
-    // Marker size scales with the 3px edge stroke, so the default 12.5 would be oversized.
-    markerEnd: { type: MarkerType.ArrowClosed, width: 9, height: 9 },
-  }))
+  const edges = diagram.links.map((l) => {
+    const target = targetOf.get(l.id) ?? l.targetId
+    const sides = sidesFor(layout?.get(l.sourceId), layout?.get(target))
+    return {
+      id: l.id,
+      source: l.sourceId,
+      target,
+      // Port ids double as the Handle ids rendered by the nodes, including side ids like 'right'. Only a side handle can move.
+      sourceHandle: sides && isSide(l.sourcePortId) ? sides.source : l.sourcePortId,
+      targetHandle: sides && isSide(l.targetPortId) ? sides.target : l.targetPortId,
+      type: 'link',
+      // Marker size scales with the 3px edge stroke, so the default 12.5 would be oversized.
+      markerEnd: { type: MarkerType.ArrowClosed, width: 9, height: 9 },
+    }
+  })
   // Display only: the stored links are untouched.
   const merged = mergeGroups(edges)
   return edges.map((e) => ({ ...e, data: { merged: merged.has(e.id), dashed: dashed.has(e.id) } }))

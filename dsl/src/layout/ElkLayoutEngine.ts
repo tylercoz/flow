@@ -48,6 +48,9 @@ function toElk(node: LayoutNode): ElkNode {
   if (node.layer) layoutOptions['elk.layered.layering.layerConstraint'] = LAYER_CONSTRAINT[node.layer]
   if (node.kind === 'frame') {
     layoutOptions['elk.padding'] = FRAME_PADDING
+    // ELK does not pass the root's spacing down to a frame, whose own default leaves no room for a link's label.
+    layoutOptions['elk.layered.spacing.nodeNodeBetweenLayers'] = ROOT_OPTIONS['elk.layered.spacing.nodeNodeBetweenLayers']
+    layoutOptions['elk.spacing.nodeNode'] = ROOT_OPTIONS['elk.spacing.nodeNode']
     return { id: node.id, layoutOptions, children: node.children.map(toElk) }
   }
   return { id: node.id, width: node.size.width, height: node.size.height, layoutOptions }

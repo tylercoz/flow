@@ -4,6 +4,7 @@ import type { Size } from '../domain/NodeBounds'
 import type { PortRole } from '../domain/Port'
 import type { LayoutGraph, LayoutNode } from './LayoutGraph'
 import type { SizeSource } from './NodeSizes'
+import { portCopies } from './PortCopies'
 // Feeds enter the component from the left; what the component hands out leaves on the right.
 const LAYER: Partial<Record<PortRole, 'first' | 'last'>> = {
   input: 'first',
@@ -39,6 +40,8 @@ export class LayoutGraphBuilder {
       const role = owner?.portRole(n.id)
       add({ id: n.id, kind: 'port', size: this.sizes.sizeOf(n.id, 'port'), layer: (role && LAYER[role]) || null, children: [] })
     }
+    const { targetOf, copies } = portCopies(diagram, owner)
+    for (const c of copies) add({ ...byId.get(c.of)!, id: c.id })
     const inFrame = new Set<string>()
     for (const s of diagram.shapes) {
       for (const m of s.members) {
@@ -49,7 +52,7 @@ export class LayoutGraphBuilder {
       }
     }
     const nodes = [...byId.values()].filter((n) => !inFrame.has(n.id))
-    const edges = diagram.links.map((l) => ({ id: l.id, source: l.sourceId, target: l.targetId, label: labelSize(l.name) }))
+    const edges = diagram.links.map((l) => ({ id: l.id, source: l.sourceId, target: targetOf.get(l.id) ?? l.targetId, label: labelSize(l.name) }))
     return { nodes, edges }
   }
 }

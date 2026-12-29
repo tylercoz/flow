@@ -8,19 +8,19 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/')
 })
 test('the starter text draws a laid-out chart and no problems', async ({ page }) => {
-  await expect(node(page, 'customer')).toBeVisible()
-  await expect(node(page, 'Authentication')).toBeVisible()
-  await expect(node(page, 'Users db')).toBeVisible()
+  await expect(node(page, 'Developer')).toBeVisible()
+  await expect(node(page, 'Canvas editor')).toBeVisible()
+  await expect(node(page, 'localStorage')).toBeVisible()
   await expect(page.getByText('No problems')).toBeVisible()
-  const [customer, auth] = [await box(page, 'customer'), await box(page, 'Canvas auth')]
+  const [developer, editor] = [await box(page, 'Developer'), await box(page, 'Canvas editor')]
   // Links run from left to right.
-  expect(customer.x).toBeLessThan(auth.x)
+  expect(developer.x).toBeLessThan(editor.x)
 })
 test('typing new text redraws the chart', async ({ page }) => {
-  await expect(node(page, 'Authentication')).toBeVisible()
+  await expect(node(page, 'Canvas editor')).toBeVisible()
   await setText(page, TWO)
   await expect(node(page, 'Users')).toBeVisible()
-  await expect(node(page, 'Authentication')).toHaveCount(0)
+  await expect(node(page, 'Canvas editor')).toHaveCount(0)
   await expect(page.locator('.link-label', { hasText: 'reads' })).toBeVisible()
   const [customer, users] = [await box(page, 'Customer'), await box(page, 'Users')]
   expect(customer.x).toBeLessThan(users.x)
@@ -40,18 +40,18 @@ test('a mistake shows in the problems list and keeps the last good chart', async
   await expect(page.getByText('No problems')).toBeVisible()
 })
 test('opening a component shows its level and the breadcrumb leads back', async ({ page }) => {
-  await node(page, 'Authentication').dblclick()
-  await expect(node(page, 'Verify password')).toBeVisible()
-  await expect(page.getByRole('navigation', { name: 'Diagram path' }).getByRole('button', { name: 'Authentication' })).toBeVisible()
+  await node(page, 'Canvas editor').dblclick()
+  await expect(node(page, 'React view')).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Diagram path' }).getByRole('button', { name: 'Canvas editor' })).toBeVisible()
   // Port nodes: inputs on the left, outputs on the right.
-  const [input, output] = [await box(page, 'credentials'), await box(page, 'token')]
+  const [input, output] = [await box(page, 'edits'), await box(page, 'snapshot')]
   expect(input.x).toBeLessThan(output.x)
   await page.getByRole('navigation', { name: 'Diagram path' }).getByRole('button', { name: 'Main', exact: true }).click()
-  await expect(node(page, 'customer')).toBeVisible()
+  await expect(node(page, 'Developer')).toBeVisible()
 })
 test('an edit that removes the open component moves the view to the level that remains', async ({ page }) => {
-  await node(page, 'Authentication').dblclick()
-  await expect(node(page, 'Verify password')).toBeVisible()
+  await node(page, 'Canvas editor').dblclick()
+  await expect(node(page, 'React view')).toBeVisible()
   await setText(page, TWO)
   await expect(node(page, 'Customer')).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Diagram path' }).getByRole('button')).toHaveCount(1)
@@ -65,15 +65,15 @@ test('several diagrams get a tab each', async ({ page }) => {
   await expect(node(page, 'A')).toHaveCount(0)
 })
 test('dragging a node pans the chart and does not move the node within it', async ({ page }) => {
-  const [customer, auth] = [await box(page, 'customer'), await box(page, 'Canvas auth')]
-  await page.mouse.move(customer.x + 20, customer.y + 20)
+  const [developer, editor] = [await box(page, 'Developer'), await box(page, 'Canvas editor')]
+  await page.mouse.move(developer.x + 20, developer.y + 20)
   await page.mouse.down()
-  await page.mouse.move(customer.x + 200, customer.y + 120, { steps: 5 })
+  await page.mouse.move(developer.x + 200, developer.y + 120, { steps: 5 })
   await page.mouse.up()
-  const [customer2, auth2] = [await box(page, 'customer'), await box(page, 'Canvas auth')]
+  const [developer2, editor2] = [await box(page, 'Developer'), await box(page, 'Canvas editor')]
   // Both nodes moved together, so the distance between them is the same.
-  expect(auth2.x - customer2.x).toBeCloseTo(auth.x - customer.x, 0)
-  expect(auth2.y - customer2.y).toBeCloseTo(auth.y - customer.y, 0)
+  expect(editor2.x - developer2.x).toBeCloseTo(editor.x - developer.x, 0)
+  expect(editor2.y - developer2.y).toBeCloseTo(editor.y - developer.y, 0)
 })
 test('the text survives a reload', async ({ page }) => {
   await setText(page, TWO)
@@ -82,7 +82,7 @@ test('the text survives a reload', async ({ page }) => {
   await page.waitForTimeout(800)
   await page.reload()
   await expect(node(page, 'Users')).toBeVisible()
-  await expect(node(page, 'Authentication')).toHaveCount(0)
+  await expect(node(page, 'Canvas editor')).toHaveCount(0)
 })
 test('export downloads each file and import replaces the project with the chosen files', async ({ page }) => {
   await setText(page, TWO)
@@ -133,12 +133,12 @@ test('New project brings back the starter', async ({ page }) => {
   await setText(page, 'user Only\ndiagram Main { use Only }')
   await expect(node(page, 'Only')).toBeVisible()
   await page.getByRole('button', { name: 'New project' }).click()
-  await expect(node(page, 'Authentication')).toBeVisible()
+  await expect(node(page, 'Canvas editor')).toBeVisible()
 })
 
 test('a narrow window stacks the editor above the chart', async ({ page }) => {
   await page.setViewportSize({ width: 600, height: 800 })
-  await expect(node(page, 'customer')).toBeVisible()
+  await expect(node(page, 'Developer')).toBeVisible()
   const editor = (await page.locator('.editor-pane').boundingBox())!
   const chart = (await page.locator('.chart-pane').boundingBox())!
   expect(chart.width).toBeGreaterThan(500)

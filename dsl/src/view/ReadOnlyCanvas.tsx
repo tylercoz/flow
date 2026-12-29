@@ -55,7 +55,7 @@ function Canvas() {
     const timer = setTimeout(() => void fitView(FIT), 100)
     return () => clearTimeout(timer)
   }, [result, diagram.id, viewports, fitView])
-  const edges = useMemo(() => toEdges(diagram), [diagram])
+  const edges = useMemo(() => toEdges(diagram, owner, result), [diagram, owner, result])
   const onChanges: OnNodesChange<Node> = (changes) => {
     for (const c of changes.toArray()) if (c.type === 'dimensions' && c.dimensions) sizes.report(c.id, c.dimensions)
     onNodesChange(changes)

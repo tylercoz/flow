@@ -28,6 +28,7 @@ flowchart TD
   end
   subgraph layout[layout]
     LGB[LayoutGraphBuilder]
+    PCP[PortCopies: one copy of a port per extra link that ends on it, display only]
     LS[LayoutScheduler: debounce, stale results dropped]
     ELK[ElkLayoutEngine in a worker]
     NS[NodeSizes: measured sizes]
@@ -59,6 +60,8 @@ flowchart TD
   ST -->|first visit, New| LP
   RC --> LGB --> LS
   WS --> LGB
+  PCP --> LGB
+  PCP --> PRJ
   NS --> LGB
   LS --> ELK
   LS -->|LayoutResult| PRJ

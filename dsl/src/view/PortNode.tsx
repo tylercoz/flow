@@ -6,7 +6,8 @@ import { portMarks } from './portMarks'
 import { useStore } from './useStore'
 // A port of the open component, shown as a node so links can join it to the nodes inside. It is read live from the
 // component, which the text defines.
-export function PortNode({ id }: NodeProps) {
+export function PortNode({ id: nodeId, data }: NodeProps) {
+  const id = (data.portNodeId as string | undefined) ?? nodeId
   const { project, navigator } = useApp()
   useStore(project)
   const workspace = project.workspace
