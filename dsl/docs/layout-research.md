@@ -168,6 +168,9 @@ Step 1 (do now): in `dsl/src/layout/ElkLayoutEngine.ts`, add to `ROOT_OPTIONS`:
 Keep `considerModelOrder.strategy = NODES_AND_EDGES` (the `*_NODE_ORDER` strategies read model order). `MODEL_ORDER` gave the same result in all samples; prefer `DFS_NODE_ORDER` because it starts from the sources, so a chart whose text begins in the middle of the flow is still read left to right. Do not use `DF_MODEL_ORDER` layering (rejected with layer constraints) and do not turn on `feedbackEdges`.
 
 Step 2 (then): make the back link read as a return.
+
+Built: 2026-12-29 in the commit "DSL: loop port back links under the row and colour every back link" (methods 3 and 4: `--backlink` colour on every back link, and a laned rounded path under the row for port-to-port back links; side-handle back links keep the stepped loop).
+
 - In `sidesFor` and `LinkEdge.tsx`, route a link whose target is left of the source along the bottom (rounded orthogonal path, one lane per back link), also for named-port links.
 - Give it a distinct colour (not the dashed style, which means "no port").
 

@@ -234,3 +234,59 @@ test('a link label is drawn above every link line, selected node or not', async 
   await expect(page.locator('.react-flow__node.selected')).toHaveCount(1)
   expect(await topIsLabel()).toBe(true)
 })
+
+// The colour --backlink resolves to, as the browser reports a computed stroke.
+const backColour = (page: Page) =>
+  page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement('i'))
+    probe.style.color = 'var(--backlink)'
+    const colour = getComputedStyle(probe).color
+    probe.remove()
+    return colour
+  })
+const strokes = (page: Page) => page.locator('.react-flow__edge-path').evaluateAll((els) => els.map((e) => ({ cls: e.getAttribute('class') ?? '', stroke: getComputedStyle(e).stroke })))
+const lowest = async (page: Page, selector: string) => {
+  let low = -Infinity
+  for (const p of await page.locator(selector).all()) {
+    const b = (await p.boundingBox())!
+    low = Math.max(low, b.y + b.height)
+  }
+  return low
+}
+for (const scheme of ['dark', 'light'] as const) {
+  test(`the starter's measured link loops under both nodes in the back-link colour (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await node(page, 'DSL app').dblclick()
+    const [scheduler, canvas] = [await box(page, 'LayoutScheduler'), await box(page, 'ReadOnlyCanvas')]
+    const label = page.locator('.link-label', { hasText: 'measured' })
+    await expect(label).toBeVisible()
+    const nodesBottom = Math.max(scheduler.y + scheduler.height, canvas.y + canvas.height)
+    const l = (await label.boundingBox())!
+    // The label sits on the bottom run, under both nodes.
+    expect(l.y).toBeGreaterThan(nodesBottom)
+    expect(await lowest(page, '.react-flow__edge-path.link-back')).toBeGreaterThan(nodesBottom)
+    const colour = await backColour(page)
+    const back = (await strokes(page)).filter((s) => s.cls.includes('link-back'))
+    expect(back.length).toBeGreaterThan(0)
+    for (const s of back) expect(s.stroke).toBe(colour)
+    // A forward link keeps the ordinary colour.
+    expect((await strokes(page)).some((s) => !s.cls.includes('link-back') && s.stroke !== colour)).toBe(true)
+  })
+}
+test('two port back links between the same pair run in different lanes, and a merged pair shares its last stretch', async ({ page }) => {
+  await setText(page, `component A { out o : string out p : string }\ncomponent B { in i : string in j : string }\ndiagram Main {\nB -> A\nA.o -> B.i "one"\nA.p -> B.j "two"\n}`)
+  await expect(page.getByText('No problems')).toBeVisible()
+  const [a, b] = [await box(page, 'A'), await box(page, 'B')]
+  expect(b.x).toBeLessThan(a.x)
+  const one = page.locator('.link-label', { hasText: 'one' })
+  const two = page.locator('.link-label', { hasText: 'two' })
+  await expect(two).toBeVisible()
+  const [y1, y2] = [(await one.boundingBox())!.y, (await two.boundingBox())!.y]
+  expect(Math.abs(y1 - y2)).toBeGreaterThanOrEqual(20)
+  expect(Math.min(y1, y2)).toBeGreaterThan(Math.max(a.y + a.height, b.y + b.height))
+  await setText(page, `component A { out o : string out p : string }\ncomponent B { in i : string }\ndiagram Main {\nB -> A\nA.o -> B.i "one"\nA.p -> B.i "two"\n}`)
+  await expect(page.locator('.react-flow__edge-path.link-back')).toHaveCount(2)
+  // Both end on the same port with the arrowhead on the line, so their paths share the final point.
+  const ends = await page.locator('.react-flow__edge-path.link-back').evaluateAll((els) => els.map((e) => (e as SVGPathElement).getPointAtLength((e as SVGPathElement).getTotalLength())).map((p) => `${Math.round(p.x)},${Math.round(p.y)}`))
+  expect(new Set(ends).size).toBe(1)
+})

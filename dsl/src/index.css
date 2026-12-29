@@ -18,6 +18,8 @@
   --output: #1fb35a;
   --exception: #d9534f;
   --log: #3b82d6;
+  /* Every link that runs back to an earlier layer. */
+  --backlink: #3a8f8f;
   --shadow: 0 1px 2px rgba(101, 71, 53, 0.1), 0 4px 12px rgba(101, 71, 53, 0.1);
   font-family: 'Roboto Mono Variable', ui-monospace, Menlo, monospace;
   font-size: 14px;
@@ -34,6 +36,7 @@
     --on-accent: #282828;
     --accent-soft: rgba(216, 166, 87, 0.25);
     --danger: #ea6962;
+    --backlink: #7fc4c4;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 12px rgba(0, 0, 0, 0.35);
   }
 }
@@ -49,6 +52,10 @@
 /* React Flow's default 1px stroke is hard to see against the grid. */
 .react-flow__edge-path {
   stroke-width: 3;
+}
+/* A back link has its own colour; a selected one still turns to the accent (React Flow's selected rule is more specific). */
+.react-flow__edge-path.link-back {
+  stroke: var(--backlink);
 }
 /* A link that ends on a component's side handle rather than a port. */
 .react-flow__edge-path.link-portless {

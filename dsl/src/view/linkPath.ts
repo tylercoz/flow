@@ -1,5 +1,45 @@
 import { Position as RfPosition } from '@xyflow/react'
+import type { Position } from '../domain/NodeBounds'
 // A link loops under its nodes when both ends sit on a bottom handle (a back link, see sidesFor).
 export function loopsUnder(source: RfPosition, target: RfPosition): boolean {
   return source === RfPosition.Bottom && target === RfPosition.Bottom
+}
+// Gap (px) between the lowest node and the first lane, and between lanes. A lane is tall enough for a label.
+const LANE_DROP = 28
+const LANE_GAP = 24
+// How far (px) the line leaves the source port before it turns down, and how much further each later lane goes, so lanes never share a vertical run.
+const STUB = 16
+const STUB_STEP = 8
+const RADIUS = 12
+// Where merged links join: every merged link rises at this distance left of the target port.
+const MERGE_DISTANCE = 24
+export interface BackLinkInput {
+  source: Position
+  target: Position
+  // Lowest bottom edge of the two nodes.
+  bottom: number
+  lane: number
+  merged: boolean
+}
+// A polyline with rounded corners; a corner's radius never exceeds half of either segment beside it.
+export function roundedPath(points: Position[], radius: number): string {
+  let d = `M ${points[0].x} ${points[0].y}`
+  for (let i = 1; i < points.length - 1; i++) {
+    const [a, b, c] = [points[i - 1], points[i], points[i + 1]]
+    const [la, lc] = [Math.hypot(b.x - a.x, b.y - a.y), Math.hypot(c.x - b.x, c.y - b.y)]
+    const r = Math.min(radius, la / 2, lc / 2)
+    const from = { x: b.x + ((a.x - b.x) / la) * r, y: b.y + ((a.y - b.y) / la) * r }
+    const to = { x: b.x + ((c.x - b.x) / lc) * r, y: b.y + ((c.y - b.y) / lc) * r }
+    d += ` L ${from.x} ${from.y} Q ${b.x} ${b.y} ${to.x} ${to.y}`
+  }
+  const last = points[points.length - 1]
+  return `${d} L ${last.x} ${last.y}`
+}
+// A back link between ports leaves the output on the right, drops below both nodes, runs left in its own lane, rises and enters the input from the left.
+export function backLinkPath({ source, target, bottom, lane, merged }: BackLinkInput): { path: string; labelX: number; labelY: number } {
+  const laneY = bottom + LANE_DROP + lane * LANE_GAP
+  const out = source.x + STUB + lane * STUB_STEP
+  const into = target.x - (merged ? MERGE_DISTANCE : MERGE_DISTANCE + lane * STUB_STEP)
+  const points = [source, { x: out, y: source.y }, { x: out, y: laneY }, { x: into, y: laneY }, { x: into, y: target.y }, target]
+  return { path: roundedPath(points, RADIUS), labelX: (out + into) / 2, labelY: laneY }
 }

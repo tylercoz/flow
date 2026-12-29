@@ -43,17 +43,24 @@ const isSide = (handleId: string): handleId is Side => (SIDE_PORTS as readonly s
 // The compiler gives every link right-to-left sides, which suits a link that runs forward. One that runs back, or
 // between nodes of the same layer, would cross both nodes, so it leaves and enters on the sides that face each other:
 // a link back to an earlier layer loops under both nodes, and one within a layer joins the sides that face.
+// The target's box lies wholly left of the source's.
+const isBack = (from: Box | undefined, to: Box | undefined): boolean => !!from && !!to && to.x + to.width <= from.x
 export function sidesFor(from: Box | undefined, to: Box | undefined): { source: Side; target: Side } | null {
   if (!from || !to || to.x >= from.x + from.width) return null
-  if (to.x + to.width <= from.x) return { source: 'bottom', target: 'bottom' }
+  if (isBack(from, to)) return { source: 'bottom', target: 'bottom' }
   return to.y < from.y ? { source: 'top', target: 'bottom' } : { source: 'bottom', target: 'top' }
 }
 export function toEdges(diagram: Diagram, owner: ComponentDefinition | null = null, layout?: LayoutResult): Edge[] {
   const { targetOf } = portCopies(diagram, owner)
   const dashed = new Set(diagram.links.filter((l) => isPortless(diagram, l)).map((l) => l.id))
+  // Port back links get a lane each, numbered in link order, so their runs under the nodes never overlap.
+  const lanes = new Map<string, { lane: number; bottom: number }>()
   const edges = diagram.links.map((l) => {
     const target = targetOf.get(l.id) ?? l.targetId
-    const sides = sidesFor(layout?.get(l.sourceId), layout?.get(target))
+    const [from, to] = [layout?.get(l.sourceId), layout?.get(target)]
+    const sides = sidesFor(from, to)
+    const back = isBack(from, to)
+    if (back && !isPortless(diagram, l)) lanes.set(l.id, { lane: lanes.size, bottom: Math.max(from!.y + from!.height, to!.y + to!.height) })
     return {
       id: l.id,
       source: l.sourceId,
@@ -63,10 +70,11 @@ export function toEdges(diagram: Diagram, owner: ComponentDefinition | null = nu
       targetHandle: sides && isSide(l.targetPortId) ? sides.target : l.targetPortId,
       type: 'link',
       // Marker size scales with the 3px edge stroke, so the default 12.5 would be oversized.
-      markerEnd: { type: MarkerType.ArrowClosed, width: 9, height: 9 },
+      markerEnd: { type: MarkerType.ArrowClosed, width: 9, height: 9, ...(back && { color: 'var(--backlink)' }) },
+      back,
     }
   })
   // Display only: the stored links are untouched.
   const merged = mergeGroups(edges)
-  return edges.map((e) => ({ ...e, data: { merged: merged.has(e.id), dashed: dashed.has(e.id) } }))
+  return edges.map(({ back, ...e }) => ({ ...e, data: { merged: merged.has(e.id), dashed: dashed.has(e.id), back, backLane: lanes.get(e.id) } }))
 }
