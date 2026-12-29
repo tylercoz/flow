@@ -2,6 +2,8 @@
 
 Built: 2026-12-29 in the commit "DSL: break cycles in text order so charts read left to right"
 
+Built: 2026-12-29 in the commit "DSL: route links and labels so nothing overlaps": every measured handle is an ELK port (`FIXED_POS`), the chart draws ELK's orthogonal routes and label spots for forward links, and a back link's lane clears every node it passes (`e2e/overlap.spec.ts` checks all starter levels).
+
 **Summary:** Today ELK breaks cycles with its default greedy rule, which can reverse the wrong link and scramble the whole row. Setting `elk.layered.cycleBreaking.strategy` to `DFS_NODE_ORDER` fixes the order in every sample, with no other code change.
 
 ## 1. How layout works today

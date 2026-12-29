@@ -16,8 +16,11 @@ const MERGE_DISTANCE = 24
 export interface BackLinkInput {
   source: Position
   target: Position
-  // Lowest bottom edge of the two nodes.
+  // Lowest bottom edge of the nodes the lane passes.
   bottom: number
+  // Rightmost edge of the nodes in the source's column and leftmost of those in the target's, so the vertical runs clear a wider neighbour.
+  right: number
+  left: number
   lane: number
   merged: boolean
 }
@@ -35,11 +38,20 @@ export function roundedPath(points: Position[], radius: number): string {
   const last = points[points.length - 1]
   return `${d} L ${last.x} ${last.y}`
 }
+// ELK routes between node boxes, but the link starts and ends on a port's row. The first and last bend sit on the
+// first and last run, so they take the rows' heights; every other bend stays where ELK put it, clear of the nodes.
+export function routePath(route: Position[], source: Position, target: Position): string {
+  const bends = route.slice(1, -1)
+  const mid = (source.x + target.x) / 2
+  const inner = bends.length >= 2 ? [{ x: bends[0].x, y: source.y }, ...bends.slice(1, -1), { x: bends[bends.length - 1].x, y: target.y }] : [{ x: mid, y: source.y }, { x: mid, y: target.y }]
+  const points = [source, ...inner, target].filter((p, i, all) => i === 0 || Math.hypot(p.x - all[i - 1].x, p.y - all[i - 1].y) > 0.5)
+  return roundedPath(points, RADIUS)
+}
 // A back link between ports leaves the output on the right, drops below both nodes, runs left in its own lane, rises and enters the input from the left.
-export function backLinkPath({ source, target, bottom, lane, merged }: BackLinkInput): { path: string; labelX: number; labelY: number } {
+export function backLinkPath({ source, target, bottom, right, left, lane, merged }: BackLinkInput): { path: string; labelX: number; labelY: number } {
   const laneY = bottom + LANE_DROP + lane * LANE_GAP
-  const out = source.x + STUB + lane * STUB_STEP
-  const into = target.x - (merged ? MERGE_DISTANCE : MERGE_DISTANCE + lane * STUB_STEP)
+  const out = Math.max(source.x, right) + STUB + lane * STUB_STEP
+  const into = Math.min(target.x, left) - (merged ? MERGE_DISTANCE : MERGE_DISTANCE + lane * STUB_STEP)
   const points = [source, { x: out, y: source.y }, { x: out, y: laneY }, { x: into, y: laneY }, { x: into, y: target.y }, target]
   return { path: roundedPath(points, RADIUS), labelX: (out + into) / 2, labelY: laneY }
 }

@@ -30,8 +30,8 @@ flowchart TD
     LGB[LayoutGraphBuilder]
     PCP[PortCopies: one copy of a port per extra link that ends on it, display only]
     LS[LayoutScheduler: debounce, stale results dropped]
-    ELK[ElkLayoutEngine in a worker]
-    NS[NodeSizes: measured sizes]
+    ELK[ElkLayoutEngine in a worker: boxes, link routes, label spots]
+    NS[NodeSizes: measured sizes and handle spots]
   end
   subgraph chart[Read-only chart, view]
     RC[ReadOnlyCanvas: React Flow, no drag or connect]
@@ -68,7 +68,7 @@ flowchart TD
   LS -->|LayoutResult| PRJ
   PRJ --> RC
   RC --> NODES
-  NODES -->|measured sizes| NS
+  NODES -->|measured sizes, handle spots| NS
   NS -->|changed size| LS
   VM --> RC
   NAV --> RC

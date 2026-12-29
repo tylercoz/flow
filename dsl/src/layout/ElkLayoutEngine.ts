@@ -1,6 +1,6 @@
-import type { ELK, ElkLabel, ElkNode } from 'elkjs/lib/elk-api'
+import type { ELK, ElkExtendedEdge, ElkLabel, ElkNode } from 'elkjs/lib/elk-api'
 import type { Size } from '../domain/NodeBounds'
-import type { Box, LayoutEngine, LayoutGraph, LayoutNode, LayoutResult } from './LayoutGraph'
+import type { Box, LayoutEngine, LayoutGraph, LayoutNode, LayoutResult, LinkRoute } from './LayoutGraph'
 const LAYER_GAP = 90
 // Room between a link's label and each of its ends.
 const LABEL_MARGIN = 24
@@ -9,6 +9,8 @@ const ROOT_OPTIONS = {
   'elk.algorithm': 'layered',
   'elk.direction': 'RIGHT',
   'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
+  // Route and label coordinates in diagram space, whichever frame a link crosses.
+  'org.eclipse.elk.json.edgeCoords': 'ROOT',
   'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
   // The greedy default reverses the link that is cheapest by degree, which can scramble the row. Walking in text order
   // reverses the link that closes the cycle, so the flow reads left to right and only that link points back.
@@ -35,8 +37,19 @@ export class ElkLayoutEngine implements LayoutEngine {
       children: graph.nodes.map(toElk),
       edges: graph.edges.map((e) => ({ id: e.id, sources: [e.source], targets: [e.target], labels: e.label ? [toElkLabel(e.id, e.label)] : [] })),
     }
-    collect(await this.elk.layout(root), 0, 0, result)
-    return result
+    const laidOut = await this.elk.layout(root)
+    collect(laidOut, 0, 0, result)
+    const routes = new Map<string, LinkRoute>()
+    for (const e of laidOut.edges ?? []) {
+      const section = (e as ElkExtendedEdge).sections?.[0]
+      if (!section) continue
+      const label = e.labels?.[0]
+      routes.set(e.id, {
+        points: [section.startPoint, ...(section.bendPoints ?? []), section.endPoint],
+        label: label ? { x: label.x ?? 0, y: label.y ?? 0, width: label.width ?? 0, height: label.height ?? 0 } : null,
+      })
+    }
+    return Object.assign(result, { routes })
   }
 }
 // ELK puts a label in a layer of its own, with a full layer gap on each side, and no option narrows those gaps. The
@@ -57,7 +70,10 @@ function toElk(node: LayoutNode): ElkNode {
     layoutOptions['elk.layered.cycleBreaking.strategy'] = ROOT_OPTIONS['elk.layered.cycleBreaking.strategy']
     return { id: node.id, layoutOptions, children: node.children.map(toElk) }
   }
-  return { id: node.id, width: node.size.width, height: node.size.height, layoutOptions }
+  // A port is a measured handle, so it must stay where the node draws it.
+  if (node.ports?.length) layoutOptions['elk.portConstraints'] = 'FIXED_POS'
+  const ports = node.ports?.map((p) => ({ id: p.id, x: p.x, y: p.y, width: 0, height: 0, layoutOptions: { 'elk.port.side': p.side } }))
+  return { id: node.id, width: node.size.width, height: node.size.height, layoutOptions, ...(ports && { ports }) }
 }
 // ELK positions a child relative to its parent; the chart wants diagram coordinates.
 function collect(node: ElkNode, offsetX: number, offsetY: number, out: Map<string, Box>): void {

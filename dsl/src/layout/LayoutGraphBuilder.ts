@@ -2,8 +2,8 @@ import type { ComponentDefinition } from '../domain/ComponentDefinition'
 import type { Diagram } from '../domain/Diagram'
 import type { Size } from '../domain/NodeBounds'
 import type { PortRole } from '../domain/Port'
-import type { LayoutGraph, LayoutNode } from './LayoutGraph'
-import type { SizeSource } from './NodeSizes'
+import type { LayoutGraph, LayoutNode, LayoutPort } from './LayoutGraph'
+import type { HandleSpot, SizeSource } from './NodeSizes'
 import { portCopies } from './PortCopies'
 // Feeds enter the component from the left; what the component hands out leaves on the right.
 const LAYER: Partial<Record<PortRole, 'first' | 'last'>> = {
@@ -14,6 +14,7 @@ const LAYER: Partial<Record<PortRole, 'first' | 'last'>> = {
   exception: 'last',
   log: 'last',
 }
+const SIDE: Record<HandleSpot['side'], LayoutPort['side']> = { left: 'WEST', right: 'EAST', top: 'NORTH', bottom: 'SOUTH' }
 // Must match `.link-label` in index.css: 0.85 × 14px monospace text, 5px × 10px padding and a 1px border.
 const LABEL_CHAR_WIDTH = 7.2
 const LABEL_EXTRA_WIDTH = 22
@@ -52,7 +53,22 @@ export class LayoutGraphBuilder {
       }
     }
     const nodes = [...byId.values()].filter((n) => !inFrame.has(n.id))
-    const edges = diagram.links.map((l) => ({ id: l.id, source: l.sourceId, target: targetOf.get(l.id) ?? l.targetId, label: labelSize(l.name) }))
+    // A link attaches to its handle's spot, so ELK routes it from the row it is drawn on. A side handle that sidesFor
+    // moves after layout is drawn without ELK's route, so the spot it was given here does no harm.
+    const portOf = (nodeId: string, handleId: string, type: HandleSpot['type']): string => {
+      const node = byId.get(nodeId)
+      const spot = node && this.sizes.handlesOf(nodeId).find((h) => h.id === handleId && h.type === type)
+      if (!node || !spot) return nodeId
+      const id = `${nodeId}|${type}|${handleId}`
+      if (!node.ports?.some((p) => p.id === id)) (node.ports ??= []).push({ id, side: SIDE[spot.side], x: spot.x, y: spot.y })
+      return id
+    }
+    const edges = diagram.links.map((l) => ({
+      id: l.id,
+      source: portOf(l.sourceId, l.sourcePortId, 'source'),
+      target: portOf(targetOf.get(l.id) ?? l.targetId, l.targetPortId, 'target'),
+      label: labelSize(l.name),
+    }))
     return { nodes, edges }
   }
 }

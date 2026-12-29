@@ -20,8 +20,8 @@ sequenceDiagram
     LP->>Nav: onSwap, reconcile (keep the longest path that still exists)
     LP-->>RC: notify
     RC->>LS: request(diagram), after 200 ms of quiet
-    LS->>ELK: layout(graph, measured sizes)
-    ELK-->>LS: boxes
+    LS->>ELK: layout(graph, measured sizes and handle spots as ports)
+    ELK-->>LS: boxes, link routes and label spots
     LS-->>RC: LayoutResult, nodes glide to their places
-    RC->>LS: report sizes; a changed size requests another layout
+    RC->>LS: report sizes and handle spots; a change requests another layout
   end

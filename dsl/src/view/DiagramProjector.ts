@@ -50,6 +50,21 @@ export function sidesFor(from: Box | undefined, to: Box | undefined): { source: 
   if (isBack(from, to)) return { source: 'bottom', target: 'bottom' }
   return to.y < from.y ? { source: 'top', target: 'bottom' } : { source: 'bottom', target: 'top' }
 }
+// A back link's lane must lie under every node it passes, and its two vertical runs beside every node in the column of
+// its ends, not only beside its own two nodes.
+function laneBounds(layout: LayoutResult, from: Box, to: Box) {
+  const [sx, tx] = [from.x + from.width, to.x]
+  let [bottom, right, left] = [-Infinity, sx, tx]
+  for (const b of layout.values()) {
+    if (b.x < sx && b.x + b.width > tx) bottom = Math.max(bottom, b.y + b.height)
+    // A frame that holds an end is not an obstacle.
+    const holds = (n: Box) => b.x <= n.x && b.y <= n.y && b.x + b.width >= n.x + n.width && b.y + b.height >= n.y + n.height
+    if (holds(from) || holds(to)) continue
+    if (b.x < sx && b.x + b.width >= sx) right = Math.max(right, b.x + b.width)
+    if (b.x <= tx && b.x + b.width > tx) left = Math.min(left, b.x)
+  }
+  return { bottom, right, left }
+}
 export function toEdges(diagram: Diagram, owner: ComponentDefinition | null = null, layout?: LayoutResult): Edge[] {
   const { targetOf } = portCopies(diagram, owner)
   const dashed = new Set(diagram.links.filter((l) => isPortless(diagram, l)).map((l) => l.id))
@@ -60,7 +75,7 @@ export function toEdges(diagram: Diagram, owner: ComponentDefinition | null = nu
     const [from, to] = [layout?.get(l.sourceId), layout?.get(target)]
     const sides = sidesFor(from, to)
     const back = isBack(from, to)
-    if (back && !isPortless(diagram, l)) lanes.set(l.id, { lane: lanes.size, bottom: Math.max(from!.y + from!.height, to!.y + to!.height) })
+    if (back && !isPortless(diagram, l)) lanes.set(l.id, { lane: lanes.size, ...laneBounds(layout!, from!, to!) })
     return {
       id: l.id,
       source: l.sourceId,
@@ -72,9 +87,11 @@ export function toEdges(diagram: Diagram, owner: ComponentDefinition | null = nu
       // Marker size scales with the 3px edge stroke, so the default 12.5 would be oversized.
       markerEnd: { type: MarkerType.ArrowClosed, width: 9, height: 9, ...(back && { color: 'var(--backlink)' }) },
       back,
+      // ELK's own route, for a link that runs forward between ports; the others are drawn from their sides.
+      route: sides ? undefined : layout?.routes?.get(l.id),
     }
   })
   // Display only: the stored links are untouched.
   const merged = mergeGroups(edges)
-  return edges.map(({ back, ...e }) => ({ ...e, data: { merged: merged.has(e.id), dashed: dashed.has(e.id), back, backLane: lanes.get(e.id) } }))
+  return edges.map(({ back, route, ...e }) => ({ ...e, data: { route, merged: merged.has(e.id), dashed: dashed.has(e.id), back, backLane: lanes.get(e.id) } }))
 }

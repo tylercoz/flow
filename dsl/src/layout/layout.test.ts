@@ -59,6 +59,20 @@ describe('LayoutGraphBuilder', () => {
     sizes.report(id, { width: 321, height: 77 })
     expect(new LayoutGraphBuilder(sizes).build(ws.root, null).nodes[0].size).toEqual({ width: 321, height: 77 })
   })
+  it('routes a link from the measured spot of its handle, so the line leaves on the row it is drawn on', async () => {
+    const sizes = new NodeSizes()
+    const ws = workspace()
+    const link = ws.root.links[1]
+    sizes.report(link.sourceId, { width: 200, height: 100 }, [{ id: link.sourcePortId, type: 'source', side: 'right', x: 200, y: 80 }])
+    const graph = new LayoutGraphBuilder(sizes).build(ws.root, null)
+    const edge = graph.edges[1]
+    expect(edge.source).toBe(`${link.sourceId}|source|${link.sourcePortId}`)
+    // No spot is known for the target yet, so that end attaches to the node.
+    expect(edge.target).toBe(link.targetId)
+    const result = await engine().layout(graph)
+    const [start, from] = [result.routes!.get(link.id)!.points[0], result.get(link.sourceId)!]
+    expect(start).toEqual({ x: from.x + 200, y: from.y + 80 })
+  })
 })
 describe('port copies', () => {
   const source = `component C {

@@ -5,6 +5,7 @@ import { toEdges, toNodes } from './DiagramProjector'
 import { LinkEdge } from './LinkEdge'
 import { PlacementNode } from './PlacementNode'
 import { PortNode } from './PortNode'
+import type { HandleSpot } from '../layout/NodeSizes'
 import { ResourceInfoPanel } from './ResourceInfoPanel'
 import { ShapeNode } from './ShapeNode'
 import { useStore } from './useStore'
@@ -24,6 +25,22 @@ export function ReadOnlyCanvas() {
       <Canvas />
     </ReactFlowProvider>
   )
+}
+const HANDLE_SIDES = ['left', 'right', 'top', 'bottom'] as const
+// Where each handle of a rendered node sits, in diagram units, so layout can route links to the rows they are drawn on.
+// The node's on-screen width over its own width undoes the zoom.
+function handleSpots(nodeId: string, width: number): HandleSpot[] {
+  const el = document.querySelector(`.react-flow__node[data-id="${CSS.escape(nodeId)}"]`)
+  if (!el || !width) return []
+  const box = el.getBoundingClientRect()
+  const scale = box.width / width
+  return [...el.querySelectorAll<HTMLElement>('.react-flow__handle')].flatMap((h) => {
+    const side = HANDLE_SIDES.find((s) => h.classList.contains(`react-flow__handle-${s}`))
+    const id = h.dataset.handleid
+    if (!side || !id) return []
+    const r = h.getBoundingClientRect()
+    return [{ id, type: h.classList.contains('source') ? 'source' : 'target', side, x: (r.x + r.width / 2 - box.x) / scale, y: (r.y + r.height / 2 - box.y) / scale } as const]
+  })
 }
 function Canvas() {
   const { project, navigator, layout, sizes, viewports } = useApp()
@@ -72,7 +89,7 @@ function Canvas() {
     }
   }, [selectedId])
   const onChanges: OnNodesChange<Node> = (changes) => {
-    for (const c of changes.toArray()) if (c.type === 'dimensions' && c.dimensions) sizes.report(c.id, c.dimensions)
+    for (const c of changes.toArray()) if (c.type === 'dimensions' && c.dimensions) sizes.report(c.id, c.dimensions, handleSpots(c.id, c.dimensions.width))
     onNodesChange(changes)
   }
   return (

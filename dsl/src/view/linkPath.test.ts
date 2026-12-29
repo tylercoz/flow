@@ -1,6 +1,6 @@
 import { Position } from '@xyflow/react'
 import { describe, expect, it } from 'vitest'
-import { backLinkPath, loopsUnder, roundedPath } from './linkPath'
+import { backLinkPath, loopsUnder, roundedPath, routePath } from './linkPath'
 describe('loopsUnder', () => {
   it('is true only when both ends are bottom handles', () => {
     expect(loopsUnder(Position.Bottom, Position.Bottom)).toBe(true)
@@ -9,7 +9,7 @@ describe('loopsUnder', () => {
     expect(loopsUnder(Position.Bottom, Position.Top)).toBe(false)
   })
 })
-const base = { source: { x: 500, y: 100 }, target: { x: 50, y: 150 }, bottom: 300, lane: 0, merged: false }
+const base = { source: { x: 500, y: 100 }, target: { x: 50, y: 150 }, bottom: 300, right: 500, left: 50, lane: 0, merged: false }
 const ys = (path: string) => [...path.matchAll(/[LQM] (?:[\d.-]+ [\d.-]+ )?([\d.-]+) ([\d.-]+)/g)].map((m) => Number(m[2]))
 describe('backLinkPath', () => {
   it('runs below both nodes and ends on the target port', () => {
@@ -33,5 +33,23 @@ describe('roundedPath', () => {
   it('leaves a straight line as it is and rounds a corner', () => {
     expect(roundedPath([{ x: 0, y: 0 }, { x: 10, y: 0 }], 12)).toBe('M 0 0 L 10 0')
     expect(roundedPath([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], 4)).toContain('Q 10 0 10 4')
+  })
+})
+describe('back link clearance', () => {
+  it('drops beside a wider neighbour in the column of the source, not through it', () => {
+    const { path } = backLinkPath({ ...base, right: 560 })
+    expect(path).toContain('L 576 ')
+  })
+})
+describe('routePath', () => {
+  it('puts the first and last run on the ports and keeps the middle bends', () => {
+    const route = [{ x: 100, y: 0 }, { x: 150, y: 0 }, { x: 150, y: 80 }, { x: 300, y: 80 }, { x: 300, y: 40 }, { x: 350, y: 40 }]
+    const path = routePath(route, { x: 100, y: 20 }, { x: 350, y: 60 })
+    expect(path.startsWith('M 100 20 L 138 20')).toBe(true)
+    expect(path).toContain('Q 150 80')
+    expect(path.endsWith('L 350 60')).toBe(true)
+  })
+  it('bends once between the ends when ELK gave a straight line', () => {
+    expect(routePath([{ x: 0, y: 0 }, { x: 100, y: 0 }], { x: 0, y: 0 }, { x: 100, y: 30 })).toContain('L 50 ')
   })
 })
