@@ -1,14 +1,13 @@
 import { useApp } from './AppProvider'
-import { resourceInfo } from './resourceInfo'
+import { nodeInfo } from './resourceInfo'
 import { useStore } from './useStore'
 
 // Read-only: the text is the only editor, so this lists what the model holds and offers nothing to change.
-export function ResourceInfoPanel({ placementId, onClose }: { placementId: string; onClose: () => void }) {
+export function ResourceInfoPanel({ nodeId, portNodeId, onClose }: { nodeId: string; portNodeId?: string; onClose: () => void }) {
   const { project, navigator } = useApp()
   useStore(project)
-  const resource = navigator.current.resourceOf(placementId)
-  if (!resource) return null
-  const info = resourceInfo(resource, project.workspace, placementId)
+  const info = nodeInfo(navigator.current, navigator.currentComponent, project.workspace, nodeId, portNodeId)
+  if (!info) return null
   return (
     <aside className="info-panel" aria-label="Resource information">
       <header className="info-header">

@@ -59,7 +59,7 @@ function Canvas() {
   }, [result, diagram.id, viewports, fitView])
   const edges = useMemo(() => toEdges(diagram, owner, result), [diagram, owner, result])
   // React Flow marks the clicked node selected and clears it on a click elsewhere, so the panel follows that.
-  const selectedId = nodes.find((n) => n.selected && n.type === 'placement')?.id ?? null
+  const selectedId = nodes.find((n) => n.selected)?.id ?? null
   // A double-click opens a component. The panel waits out the second click, because narrowing the chart between the two clicks
   // can move the node from under the pointer.
   const [shownId, setShownId] = useState<string | null>(null)
@@ -101,7 +101,7 @@ function Canvas() {
         </ReactFlow>
         {project.diagnostics.some((d) => d.severity === 'error') && <div className="stale-badge">Showing the last chart without errors</div>}
       </div>
-      {shownId && <ResourceInfoPanel placementId={shownId} onClose={() => setNodes((all) => all.map((n) => ({ ...n, selected: false })))} />}
+      {shownId && <ResourceInfoPanel nodeId={shownId} portNodeId={nodes.find((n) => n.id === shownId)?.data.portNodeId as string | undefined} onClose={() => setNodes((all) => all.map((n) => ({ ...n, selected: false })))} />}
     </div>
   )
 }
