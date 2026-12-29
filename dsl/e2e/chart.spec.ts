@@ -37,6 +37,20 @@ test('a chart with one back link keeps the text order from left to right', async
   expect(xs).toEqual([...xs].sort((a, b) => a - b))
   expect(new Set(xs).size).toBe(names.length)
 })
+test('a back link loops under its nodes', async ({ page }) => {
+  await setText(page, `component A\ncomponent B\ndiagram Main {\nA -> B\nB -> A "back"\n}`)
+  await expect(page.getByText('No problems')).toBeVisible()
+  const [a, b] = [await box(page, 'A'), await box(page, 'B')]
+  const nodesBottom = Math.max(a.y + a.height, b.y + b.height)
+  await expect(page.locator('.react-flow__edge')).toHaveCount(2)
+  const bottoms: number[] = []
+  for (const path of await page.locator('.react-flow__edge-path').all()) {
+    const p = await path.boundingBox()
+    bottoms.push(p!.y + p!.height)
+  }
+  // The forward link stays between the nodes; the back link drops below both.
+  expect(Math.max(...bottoms)).toBeGreaterThan(nodesBottom + 25)
+})
 test('a mistake shows in the problems list and keeps the last good chart', async ({ page }) => {
   await setText(page, TWO)
   await expect(node(page, 'Users')).toBeVisible()

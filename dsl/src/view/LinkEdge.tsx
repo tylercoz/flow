@@ -1,9 +1,12 @@
-import { BaseEdge, EdgeLabelRenderer, getBezierPath, Position as RfPosition, type EdgeProps } from '@xyflow/react'
+import { BaseEdge, EdgeLabelRenderer, getBezierPath, getSmoothStepPath, Position as RfPosition, type EdgeProps } from '@xyflow/react'
 import type { Position } from '../domain/NodeBounds'
 import { useApp } from './AppProvider'
+import { loopsUnder } from './linkPath'
 import { useStore } from './useStore'
 // Distance (px) before the target where merged links join into one line.
 const MERGE_DISTANCE = 24
+// How far (px) a link that loops under its nodes drops before it runs across.
+const LOOP_DROP = 28
 // The point MERGE_DISTANCE away from the handle, outward along the side the handle sits on.
 function joinPoint(target: Position, side: RfPosition): Position {
   const d = MERGE_DISTANCE
@@ -17,10 +20,14 @@ export function LinkEdge({ id, markerEnd, selected, sourceX, sourceY, targetX, t
   const { project, navigator } = useApp()
   useStore(project)
   const link = navigator.current.links.find((l) => l.id === id)
-  const [bezier, labelX, labelY] = getBezierPath({ sourceX, sourceY, targetX, targetY, targetPosition, ...geometry })
+  // A link that loops under both nodes needs room to drop, run across and rise; a Bezier between two bottom handles is almost flat, so its arrowhead floats beside the line instead of ending it.
+  const loops = loopsUnder(geometry.sourcePosition, targetPosition)
+  const pathTo = (x: number, y: number) =>
+    loops ? getSmoothStepPath({ sourceX, sourceY, targetX: x, targetY: y, targetPosition, borderRadius: 12, offset: LOOP_DROP, ...geometry }) : getBezierPath({ sourceX, sourceY, targetX: x, targetY: y, targetPosition, ...geometry })
+  const [bezier, labelX, labelY] = pathTo(targetX, targetY)
   // Merged edges of one target handle all pass through the same join point, so their last segment overlaps.
   const join = data?.merged ? joinPoint({ x: targetX, y: targetY }, targetPosition) : null
-  const path = join ? `${getBezierPath({ sourceX, sourceY, targetX: join.x, targetY: join.y, ...geometry, targetPosition })[0]} L ${targetX} ${targetY}` : bezier
+  const path = join ? `${pathTo(join.x, join.y)[0]} L ${targetX} ${targetY}` : bezier
   return (
     <>
       <BaseEdge id={id} path={path} markerEnd={markerEnd} interactionWidth={20} className={data?.dashed ? 'link-portless' : undefined} />
