@@ -33,6 +33,11 @@ test('exceptions and log channels are distinct output rows with source handles',
 test('a link is drawn by dragging from an exception handle to a database', async ({ page, seed }) => {
   await seed(build)
   await page.goto('/')
+  // The bundled font resizes the component's node when it loads, which moves the handle. A drag aimed at the handle's
+  // old position grabs the node instead and moves it, so the drag waits for the font.
+  await expect(node(page, 'errors')).toBeVisible()
+  await expect(handle(page, ids.exception)).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
   // A user drops on a handle: React Flow only snaps to one within about 20px, so the node's centre is too far.
   await dragBetween(page, handle(page, ids.exception), node(page, 'errors').locator('.react-flow__handle[data-handleid="left"]').first())
   await expect(page.locator('.react-flow__edge')).toHaveCount(1)

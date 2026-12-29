@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { MenuItem } from './MenuModel'
+import { focusFirstItem, menuKeyDown } from './menuKeys'
 import { useEscapeKey } from './useEscapeKey'
 interface ContextMenuProps {
   items: MenuItem[]
@@ -12,6 +13,16 @@ interface ContextMenuProps {
 export function ContextMenu({ items, at, onSelect, onClose, icon }: ContextMenuProps) {
   const root = useRef<HTMLDivElement>(null)
   useEscapeKey(onClose)
+  // The size is only known once rendered, so the menu is moved back inside the window before the first paint. It writes
+  // the style directly because the position is derived from the DOM, and a state update would paint the clipped menu first.
+  useLayoutEffect(() => {
+    const el = root.current
+    if (!el) return
+    el.style.left = `${Math.max(0, Math.min(at.x, window.innerWidth - el.offsetWidth))}px`
+    el.style.top = `${Math.max(0, Math.min(at.y, window.innerHeight - el.offsetHeight))}px`
+  }, [at, items])
+  // Once, on open: `items` is a new array on most renders, so this must not depend on it or focus would jump back.
+  useLayoutEffect(() => focusFirstItem(root.current), [])
   useEffect(() => {
     const outside = (e: Event) => {
       if (!root.current?.contains(e.target as Node)) onClose()
@@ -30,8 +41,27 @@ export function ContextMenu({ items, at, onSelect, onClose, icon }: ContextMenuP
   }, [onClose])
   if (items.length === 0) return null
   return (
-    <div ref={root} className="canvas-menu" role="menu" style={{ left: at.x, top: at.y }} onContextMenu={(e) => e.preventDefault()}>
+    <div ref={root} className="canvas-menu" role="menu" style={{ left: at.x, top: at.y }} onKeyDown={menuKeyDown} onContextMenu={(e) => e.preventDefault()}>
       <Items items={items} onSelect={onSelect} icon={icon} />
+    </div>
+  )
+}
+// Opens beside its parent item, flipped to the left or lifted when it would leave the window.
+function Submenu({ label, children }: { label: string; children: ReactNode }) {
+  const root = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = root.current
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    if (r.right > window.innerWidth) {
+      el.style.left = 'auto'
+      el.style.right = '100%'
+    }
+    if (r.bottom > window.innerHeight) el.style.top = `${Math.max(window.innerHeight - r.bottom, -r.top)}px`
+  }, [])
+  return (
+    <div ref={root} className="canvas-menu canvas-submenu" role="menu" aria-label={label}>
+      {children}
     </div>
   )
 }
@@ -57,9 +87,9 @@ function Items({ items, onSelect, icon }: Pick<ContextMenuProps, 'items' | 'onSe
               {item.children && <span aria-hidden="true" className="canvas-menu-arrow">▸</span>}
             </button>
             {item.children && open === item.id && (
-              <div className="canvas-menu canvas-submenu" role="menu" aria-label={item.label}>
+              <Submenu label={item.label}>
                 <Items items={item.children} onSelect={onSelect} icon={icon} />
-              </div>
+              </Submenu>
             )}
           </div>
         ),

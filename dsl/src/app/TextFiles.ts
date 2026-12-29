@@ -1,32 +1,34 @@
 export type PickedFile = { name: string; text: string }
 // Download and upload instead of the File System Access API, so it works in every browser.
 export interface TextFiles {
-  download(name: string, text: string): void
-  /** Null when the user cancels the picker. */
-  pick(): Promise<PickedFile | null>
+  download(fileName: string, text: string): void
+  /** Empty when the user cancels the picker. */
+  pick(): Promise<PickedFile[]>
 }
+const REVOKE_DELAY_MS = 10_000
 export class BrowserTextFiles implements TextFiles {
-  // The project name makes a file name; characters a file system rejects become dashes.
-  download(name: string, text: string): void {
+  // Project file names already exclude what a file system rejects.
+  download(fileName: string, text: string): void {
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
     const link = document.createElement('a')
     link.href = url
-    link.download = `${name.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'flow'}.flow`
+    link.download = fileName
     link.click()
-    URL.revokeObjectURL(url)
+    // The browser reads the URL after click() returns, and Safari and Firefox can drop the download if it is already revoked.
+    setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS)
   }
-  pick(): Promise<PickedFile | null> {
+  pick(): Promise<PickedFile[]> {
     return new Promise((resolve, reject) => {
       const input = document.createElement('input')
       input.type = 'file'
+      input.multiple = true
       input.accept = '.flow,.txt,text/plain'
       input.addEventListener('change', () => {
-        const file = input.files?.[0]
-        if (!file) return resolve(null)
-        file.text().then((text) => resolve({ name: file.name, text }), reject)
+        const files = [...(input.files ?? [])]
+        Promise.all(files.map(async (file) => ({ name: file.name, text: await file.text() }))).then(resolve, reject)
       })
       // Fires when the picker is dismissed, so the caller's promise does not hang.
-      input.addEventListener('cancel', () => resolve(null))
+      input.addEventListener('cancel', () => resolve([]))
       input.click()
     })
   }

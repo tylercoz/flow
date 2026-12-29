@@ -10,12 +10,15 @@ const ESCAPES: Record<string, string> = { '"': '"', '\\': '\\', n: '\n' }
 // Never throws: a bad character or an unterminated string or comment is reported and lexing goes on.
 export class Lexer {
   private readonly sink: DiagnosticSink
+  private readonly file: string | undefined
   private text = ''
   private i = 0
   private line = 1
   private col = 1
-  constructor(sink: DiagnosticSink) {
+  // Every range gets `file`, so the stages after the lexer report problems in the right file without knowing of files.
+  constructor(sink: DiagnosticSink, file?: string) {
     this.sink = sink
+    this.file = file
   }
   tokenize(text: string): Token[] {
     this.text = text
@@ -36,7 +39,9 @@ export class Lexer {
     return { line: this.line, column: this.col }
   }
   private rangeFrom(start: { line: number; column: number }): SourceRange {
-    return { line: start.line, column: start.column, endLine: this.line, endColumn: this.col }
+    const range: SourceRange = { line: start.line, column: start.column, endLine: this.line, endColumn: this.col }
+    if (this.file !== undefined) range.file = this.file
+    return range
   }
   private advance(count = 1): void {
     for (let k = 0; k < count && this.i < this.text.length; k++) {

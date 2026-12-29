@@ -1,5 +1,6 @@
 import type { ComponentDefinition } from '../domain/ComponentDefinition'
 import type { Diagram } from '../domain/Diagram'
+import type { Size } from '../domain/NodeBounds'
 import type { PortRole } from '../domain/Port'
 import type { LayoutGraph, LayoutNode } from './LayoutGraph'
 import type { SizeSource } from './NodeSizes'
@@ -11,6 +12,15 @@ const LAYER: Partial<Record<PortRole, 'first' | 'last'>> = {
   output: 'last',
   exception: 'last',
   log: 'last',
+}
+// Must match `.link-label` in index.css: 0.85 × 14px monospace text, 5px × 10px padding and a 1px border.
+const LABEL_CHAR_WIDTH = 7.2
+const LABEL_EXTRA_WIDTH = 22
+const LABEL_HEIGHT = 24
+// Labels are portalled outside React Flow's node measuring, and the font is monospace, so the size is computed from
+// the text rather than measured.
+export function labelSize(name: string): Size | null {
+  return name ? { width: Math.ceil(name.length * LABEL_CHAR_WIDTH) + LABEL_EXTRA_WIDTH, height: LABEL_HEIGHT } : null
 }
 // Turns one Diagram into what a layout algorithm needs. Nodes keep the diagram's order, which the algorithm uses to
 // break ties, so the same diagram always lays out the same way.
@@ -39,7 +49,7 @@ export class LayoutGraphBuilder {
       }
     }
     const nodes = [...byId.values()].filter((n) => !inFrame.has(n.id))
-    const edges = diagram.links.map((l) => ({ id: l.id, source: l.sourceId, target: l.targetId }))
+    const edges = diagram.links.map((l) => ({ id: l.id, source: l.sourceId, target: l.targetId, label: labelSize(l.name) }))
     return { nodes, edges }
   }
 }

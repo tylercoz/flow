@@ -23,13 +23,15 @@ export function readTextFile(accept: string): Promise<PickedFile | null> {
     input.click()
   })
 }
+const REVOKE_DELAY_MS = 10_000
 export function downloadText(filename: string, text: string, type = 'application/json'): void {
   const url = URL.createObjectURL(new Blob([text], { type }))
   const link = document.createElement('a')
   link.href = url
   link.download = filename
   link.click()
-  URL.revokeObjectURL(url)
+  // The browser reads the URL after click() returns, and Safari and Firefox can drop the download if it is already revoked.
+  setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS)
 }
 export class BrowserFileTransfer implements FileTransfer {
   download(filename: string, text: string): void {

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { compileSource } from '../language/compileSource'
 import { ElkLayoutEngine } from './ElkLayoutEngine'
 import type { Box, LayoutEngine, LayoutGraph } from './LayoutGraph'
-import { LayoutGraphBuilder } from './LayoutGraphBuilder'
+import { LayoutGraphBuilder, labelSize } from './LayoutGraphBuilder'
 import { LayoutScheduler } from './LayoutScheduler'
 import { NodeSizes } from './NodeSizes'
 const PROGRAM = `
@@ -101,6 +101,22 @@ describe('ElkLayoutEngine', () => {
     const a = await engine().layout(builder.build(def.diagram, def))
     const b = await engine().layout(builder.build(authDefinition().diagram, authDefinition()))
     expect([...b]).toEqual([...a])
+  })
+  // The chart draws a link's name at the midpoint of the line, so the gap must hold the label with room to spare.
+  it('leaves room for a link name between its ends, and no more than it needs', async () => {
+    const node = (id: string) => ({ id, kind: 'box' as const, size: { width: 100, height: 50 }, layer: null, children: [] })
+    const gapFor = async (name: string) => {
+      const graph = { nodes: [node('a'), node('b')], edges: [{ id: 'e', source: 'a', target: 'b', label: labelSize(name) }] }
+      const result = await engine().layout(graph)
+      return result.get('b')!.x - (result.get('a')!.x + result.get('a')!.width)
+    }
+    const long = labelSize('a rather long link name')!
+    expect(await gapFor('a rather long link name')).toBeCloseTo(long.width + 48, 0)
+    expect(await gapFor('submits')).toBeCloseTo(180, 0)
+  })
+  it('sizes a label from its text and gives none to an unnamed link', () => {
+    expect(labelSize('')).toBeNull()
+    expect(labelSize('submits')!.width).toBeLessThan(labelSize('submits a request')!.width)
   })
   it('returns nothing for an empty diagram', async () => {
     expect((await engine().layout({ nodes: [], edges: [] })).size).toBe(0)

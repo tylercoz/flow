@@ -6,6 +6,7 @@ import { displayName } from './displayName'
 import { IdListEditor } from './IdListEditor'
 import { useEscapeKey } from './useEscapeKey'
 import { useStore } from './useStore'
+import { modalRef } from './modalFocus'
 
 export function MembersDialog({ resourceId, onClose }: { resourceId: string; onClose: () => void }) {
   const { workspace, notifier } = useApp()
@@ -39,7 +40,7 @@ export function MembersDialog({ resourceId, onClose }: { resourceId: string; onC
   }
   return (
     <div className="dialog-backdrop">
-      <div className="dialog dialog-wide" role="dialog" aria-modal="true" aria-label={`Members of ${resource.name || resource.kind}`}>
+      <div className="dialog dialog-wide" ref={modalRef} role="dialog" aria-modal="true" aria-label={`Members of ${resource.name || resource.kind}`}>
         <div className="dialog-fields">
           <IdListEditor label="Members" noun="member" entries={entries} chosen={resource.members} idPrefix="members" onChange={set} />
         </div>

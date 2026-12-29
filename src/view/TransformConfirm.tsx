@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { TransformPlan } from '../domain/ResourceTransformer'
 import { useApp } from './AppProvider'
 import { useEscapeKey } from './useEscapeKey'
+import { modalRef } from './modalFocus'
 interface TransformConfirmProps {
   kindLabel: string
   plan: TransformPlan
@@ -17,7 +18,7 @@ export function TransformConfirm({ kindLabel, plan, needsType, onConfirm, onCanc
   useEscapeKey(onCancel)
   return (
     <div className="dialog-backdrop">
-      <div className="dialog" role="alertdialog" aria-modal="true" aria-labelledby="transform-title">
+      <div className="dialog" ref={modalRef} role="alertdialog" aria-modal="true" aria-labelledby="transform-title">
         <p id="transform-title">
           Transform to {kindLabel}?
           {plan.droppedFields.length > 0 && ` These fields are dropped: ${plan.droppedFields.join(', ')}.`}

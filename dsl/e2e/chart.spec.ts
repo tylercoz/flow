@@ -1,4 +1,6 @@
+import type { Page } from '@playwright/test'
 import { box, expect, node, setText, test } from './fixtures'
+const files = (page: Page) => page.getByRole('tablist', { name: 'Files' })
 const TWO = `user Customer
 database Users
 diagram Main { Customer -> Users "reads" }`
@@ -6,11 +8,11 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/')
 })
 test('the starter text draws a laid-out chart and no problems', async ({ page }) => {
-  await expect(node(page, 'Customer')).toBeVisible()
+  await expect(node(page, 'customer')).toBeVisible()
   await expect(node(page, 'Authentication')).toBeVisible()
   await expect(node(page, 'Users db')).toBeVisible()
   await expect(page.getByText('No problems')).toBeVisible()
-  const [customer, auth] = [await box(page, 'Customer'), await box(page, 'Authentication')]
+  const [customer, auth] = [await box(page, 'customer'), await box(page, 'Canvas auth')]
   // Links run from left to right.
   expect(customer.x).toBeLessThan(auth.x)
 })
@@ -45,7 +47,7 @@ test('opening a component shows its level and the breadcrumb leads back', async 
   const [input, output] = [await box(page, 'credentials'), await box(page, 'token')]
   expect(input.x).toBeLessThan(output.x)
   await page.getByRole('navigation', { name: 'Diagram path' }).getByRole('button', { name: 'Main', exact: true }).click()
-  await expect(node(page, 'Customer')).toBeVisible()
+  await expect(node(page, 'customer')).toBeVisible()
 })
 test('an edit that removes the open component moves the view to the level that remains', async ({ page }) => {
   await node(page, 'Authentication').dblclick()
@@ -56,18 +58,19 @@ test('an edit that removes the open component moves the view to the level that r
 })
 test('several diagrams get a tab each', async ({ page }) => {
   await setText(page, `user A\nuser B\ndiagram One { A -> B }\ndiagram Two { use B }`)
-  await expect(page.getByRole('tab')).toHaveCount(2)
-  await page.getByRole('tab', { name: 'Two' }).click()
+  const diagrams = page.getByRole('tablist', { name: 'Diagrams' })
+  await expect(diagrams.getByRole('tab')).toHaveCount(2)
+  await diagrams.getByRole('tab', { name: 'Two' }).click()
   await expect(node(page, 'B')).toBeVisible()
   await expect(node(page, 'A')).toHaveCount(0)
 })
 test('dragging a node pans the chart and does not move the node within it', async ({ page }) => {
-  const [customer, auth] = [await box(page, 'Customer'), await box(page, 'Authentication')]
+  const [customer, auth] = [await box(page, 'customer'), await box(page, 'Canvas auth')]
   await page.mouse.move(customer.x + 20, customer.y + 20)
   await page.mouse.down()
   await page.mouse.move(customer.x + 200, customer.y + 120, { steps: 5 })
   await page.mouse.up()
-  const [customer2, auth2] = [await box(page, 'Customer'), await box(page, 'Authentication')]
+  const [customer2, auth2] = [await box(page, 'customer'), await box(page, 'Canvas auth')]
   // Both nodes moved together, so the distance between them is the same.
   expect(auth2.x - customer2.x).toBeCloseTo(auth.x - customer.x, 0)
   expect(auth2.y - customer2.y).toBeCloseTo(auth.y - customer.y, 0)
@@ -81,21 +84,63 @@ test('the text survives a reload', async ({ page }) => {
   await expect(node(page, 'Users')).toBeVisible()
   await expect(node(page, 'Authentication')).toHaveCount(0)
 })
-test('export downloads the text and import replaces it', async ({ page }) => {
+test('export downloads each file and import replaces the project with the chosen files', async ({ page }) => {
   await setText(page, TWO)
   await expect(node(page, 'Users')).toBeVisible()
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Export' }).click()
-  expect((await download).suggestedFilename()).toBe('Untitled project.flow')
+  expect((await download).suggestedFilename()).toBe('main.flow')
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Import' }).click()
-  await (await chooser).setFiles({ name: 'other.flow', mimeType: 'text/plain', buffer: Buffer.from('user Imported\ndiagram Main { use Imported }') })
+  await (await chooser).setFiles([
+    { name: 'people.flow', mimeType: 'text/plain', buffer: Buffer.from('user Imported') },
+    { name: 'main.flow', mimeType: 'text/plain', buffer: Buffer.from('diagram Main { use Imported }') },
+  ])
   await expect(node(page, 'Imported')).toBeVisible()
   await expect(node(page, 'Customer')).toHaveCount(0)
+  await expect(files(page).getByRole('tab')).toHaveText(['people.flow', 'main.flow'])
+})
+test('a second file can use what the first declares, and each problem opens its file', async ({ page }) => {
+  await setText(page, 'user Customer\ndatabase Users')
+  // The fixture accepts the name prompt with the name it suggests.
+  await files(page).getByRole('button', { name: 'New file' }).click()
+  await expect(files(page).getByRole('tab', { name: 'file2.flow' })).toHaveAttribute('aria-selected', 'true')
+  await setText(page, 'diagram Main { Customer -> Users "reads" }')
+  await expect(page.locator('.link-label', { hasText: 'reads' })).toBeVisible()
+  // A mistake in the first file, made while the second is open, is listed with its file and marks its tab.
+  await files(page).getByRole('tab', { name: 'main.flow' }).click()
+  await setText(page, 'user Customer\ndatabase Users\nuser {')
+  await files(page).getByRole('tab', { name: 'file2.flow' }).click()
+  await expect(page.locator('.diagnostics li')).toContainText('main.flow:3:')
+  await expect(files(page).getByRole('tab', { name: 'main.flow' })).toHaveClass(/has-errors/)
+  await page.locator('.diagnostics li button').click()
+  await expect(files(page).getByRole('tab', { name: 'main.flow' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('.monaco-editor .squiggly-error').first()).toBeVisible()
+})
+test('files survive a reload, and deleting one removes what it declared', async ({ page }) => {
+  await setText(page, 'user Customer\ndiagram Main { use Customer }')
+  await files(page).getByRole('button', { name: 'New file' }).click()
+  await setText(page, 'database Users\ndiagram Other { use Users }')
+  await expect(page.getByRole('tablist', { name: 'Diagrams' }).getByRole('tab')).toHaveCount(2)
+  await page.waitForTimeout(800)
+  await page.reload()
+  await expect(files(page).getByRole('tab')).toHaveText(['main.flow', 'file2.flow'])
+  await files(page).getByRole('button', { name: 'Delete file2.flow' }).click()
+  await expect(files(page).getByRole('tab')).toHaveText(['main.flow'])
+  await expect(page.getByRole('tablist', { name: 'Diagrams' }).getByRole('tab')).toHaveCount(1)
 })
 test('New project brings back the starter', async ({ page }) => {
   await setText(page, 'user Only\ndiagram Main { use Only }')
   await expect(node(page, 'Only')).toBeVisible()
-  await page.getByRole('button', { name: 'New' }).click()
+  await page.getByRole('button', { name: 'New project' }).click()
   await expect(node(page, 'Authentication')).toBeVisible()
+})
+
+test('a narrow window stacks the editor above the chart', async ({ page }) => {
+  await page.setViewportSize({ width: 600, height: 800 })
+  await expect(node(page, 'customer')).toBeVisible()
+  const editor = (await page.locator('.editor-pane').boundingBox())!
+  const chart = (await page.locator('.chart-pane').boundingBox())!
+  expect(chart.width).toBeGreaterThan(500)
+  expect(chart.y).toBeGreaterThanOrEqual(editor.y + editor.height - 1)
 })

@@ -4,6 +4,7 @@ import { FocusGroup } from './FocusGroup'
 import { useStore } from './useStore'
 import { useEscapeKey } from './useEscapeKey'
 import { sortEntries } from './sortEntries'
+import { modalRef } from './modalFocus'
 
 interface CatalogDialogProps {
   title: string
@@ -52,7 +53,7 @@ export function CatalogDialog({ title, noun, entries, usage, renderExtra, onAdd,
   }
   return (
     <div className="dialog-backdrop">
-      <div className="dialog" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="dialog" ref={modalRef} role="dialog" aria-modal="true" aria-label={title}>
         <FocusGroup className="dialog-fields">
           {ordered.map((entry, i) => (
             <div className="field-row" key={entry.id}>

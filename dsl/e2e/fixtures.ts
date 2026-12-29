@@ -4,8 +4,8 @@ export const test = base.extend({
     // An uncaught error in the app fails the test even when the asserted element still renders.
     const errors: Error[] = []
     page.on('pageerror', (e) => errors.push(e))
-    // Import and New ask before replacing text.
-    page.on('dialog', (d) => void d.accept())
+    // Import and New ask before replacing text, and a new file's name prompt is answered with the name it suggests.
+    page.on('dialog', (d) => void d.accept(d.type() === 'prompt' ? d.defaultValue() : undefined))
     await use(page)
     expect(errors, 'uncaught errors in the page').toEqual([])
   },

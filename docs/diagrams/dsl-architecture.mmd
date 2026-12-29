@@ -1,21 +1,24 @@
 flowchart TD
   subgraph editor[Text, view/EditorPane]
-    MON[Monaco editor, bundled locally and lazy-loaded]
+    FT[FileTabs: open, add, rename, delete a file]
+    MON[Monaco editor, one model per file, bundled locally and lazy-loaded]
     FL[FlowLanguage: highlighting]
     MA[MarkerAdapter: diagnostics to markers]
     DP[DiagnosticsPanel]
   end
   subgraph app[app]
-    LP[LiveProject: text, diagnostics, last good Workspace]
-    PS[ProjectStorage: debounced localStorage]
-    TF[TextFiles: Export, Import]
+    LP[LiveProject: files, open file, diagnostics, last good Workspace]
+    PS[ProjectStorage: debounced localStorage, reads the older single text]
+    TF[TextFiles: Export each file, Import several]
+    FN[fileNames: name rules]
     ST[starter]
   end
   subgraph language[language, no workspace until Compiler]
-    CS[compileSource]
-    LX[Lexer] --> PA[Parser, recovers per statement]
+    CS[compileProject: per file, then merged into one namespace]
+    LX[Lexer, ranges name their file] --> PA[Parser, recovers per statement]
     PA --> AST[Ast with source ranges]
-    AST --> BD[Binder: names, handles, frames]
+    AST --> MG[merge: items in file order, one project line]
+    MG --> BD[Binder: names, handles, frames]
     BD --> CP[Compiler: domain calls under ScopedIdGenerator]
     DS[DiagnosticSink]
   end
@@ -36,7 +39,10 @@ flowchart TD
     VM[ViewportMemory]
     NB[Breadcrumb, DiagramTabs]
   end
-  MON -->|setText| LP
+  MON -->|setText of a file| LP
+  FT -->|setActive, addFile, renameFile, removeFile| LP
+  LP --> FN
+  DP -->|reveal: opens the file| MON
   LP -->|save| PS
   LP --> CS
   CS --> LX
@@ -49,7 +55,7 @@ flowchart TD
   LP --> DP
   LP --> MA --> MON
   LP -->|onSwap: reconcile| NAV
-  TF -->|Import replaces the text| LP
+  TF -->|Import replaces the files| LP
   ST -->|first visit, New| LP
   RC --> LGB --> LS
   WS --> LGB

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { NewConfigEntry } from '../domain/ConfigEntry'
 import { DomainError } from '../domain/DomainError'
 import { useApp } from './AppProvider'
@@ -7,6 +7,7 @@ import { downloadText, readTextFile } from '../persistence/FileTransfer'
 import { formatForFileName, parseConfigImport } from './configImport'
 import { groupBySection, matchEnvVariable, nextAfterEnter } from './entryEdit'
 import { FocusGroup } from './FocusGroup'
+import { modalRef } from './modalFocus'
 import { TypePicker } from './TypePicker'
 import { useEscapeKey } from './useEscapeKey'
 import { useStore } from './useStore'
@@ -27,7 +28,12 @@ export function ConfigEntriesDialog({ resourceId, onClose }: { resourceId: strin
   useStore(workspace)
   useStore(views)
   useEscapeKey(onClose)
-  const root = useRef<HTMLDivElement>(null)
+  const root = useRef<HTMLDivElement | null>(null)
+  // Stable, because a new ref function per render would re-run modalRef and move focus on every keystroke.
+  const attach = useCallback((el: HTMLDivElement | null) => {
+    root.current = el
+    return modalRef(el)
+  }, [])
   const focusIndex = useRef<number | null>(null)
   useEffect(() => {
     if (focusIndex.current === null) return
@@ -70,7 +76,7 @@ export function ConfigEntriesDialog({ resourceId, onClose }: { resourceId: strin
   const showHeadings = entries.some((e) => e.section)
   return (
     <div className="dialog-backdrop">
-      <div ref={root} className="dialog dialog-wide" role="dialog" aria-modal="true" aria-label={`Edit ${resource.name || 'configuration'}`}>
+      <div ref={attach} className="dialog dialog-wide" role="dialog" aria-modal="true" aria-label={`Edit ${resource.name || 'configuration'}`}>
         <FocusGroup className="dialog-fields">
           {groups.map((group) => (
             <div key={group.section}>

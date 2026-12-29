@@ -215,11 +215,34 @@ Inside a component the chart always shows a node for every input and output. Eve
 
 A component cannot contain itself, directly or through other components.
 
-## Importing and files
+## Splitting a project into files
 
-The chart's Import button reads a text file as a new project, replacing the current text. Export writes the text to `<project name>.flow`. There is no import statement in the language. To reuse a component from another text, paste its declarations.
+A project may be one text or several files, such as `main.flow`, `auth.flow` and `types.flow`. The files share one set of names: whatever one file declares, every other file may use, and the order of the files does not matter. There is no import statement; a file never names another file. A name is still declared once in the whole project, so two files may not both declare `user Customer`.
 
-`project "Name" description "text"` at the very start sets the project name, which Export uses for the file name. It is optional.
+`project "Name" description "text"` sets the project name. It is optional, goes at the very start of a file, and appears in at most one file of the project.
+
+A good split for a large project puts shared types and catalogs in one file, each large component in a file of its own, and the top-level diagrams in `main.flow`. The three blocks below are the files of one project:
+
+```flow file
+project "Shop"
+type Credentials struct { user: string, password: string }
+exception InvalidLogin
+```
+
+```flow file
+component Auth "Authentication" {
+  in credentials : Credentials
+  out token : string
+  throws InvalidLogin
+}
+```
+
+```flow file
+user Customer
+diagram Main { Customer -> Auth.credentials "submits" }
+```
+
+In the app, each file has a tab above the editor: + adds a file, a double click renames one and × deletes one. Import reads one or more chosen files as a new project, replacing the current files, and Export downloads every file.
 
 ## Common mistakes
 

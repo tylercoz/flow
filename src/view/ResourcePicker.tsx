@@ -10,6 +10,7 @@ import { ResourceIcon } from './resourceIcons'
 import { TypePicker } from './TypePicker'
 import { useEscapeKey } from './useEscapeKey'
 import { useStore } from './useStore'
+import { modalRef } from './modalFocus'
 
 export { KIND_LABELS, SHAPE_LABELS }
 type Props = { kind: ResourceKind; diagram: Diagram; position: Position; onClose: () => void; onPlaced: () => void }
@@ -41,7 +42,7 @@ export function ResourcePicker({ kind, diagram, position, onClose, onPlaced }: P
 
   return (
     <div className="dialog-backdrop">
-      <div className="dialog" role="dialog" aria-modal="true" aria-label={`${label} picker`}>
+      <div className="dialog" ref={modalRef} role="dialog" aria-modal="true" aria-label={`${label} picker`}>
         <div className="dialog-fields">
           {/* A component that would contain this Diagram is hidden: placing it would close a reference cycle. */}
           {workspace.resources

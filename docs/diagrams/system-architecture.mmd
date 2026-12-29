@@ -12,7 +12,7 @@ flowchart TD
         ProjectDialog["ProjectDialog: name, description, dates"]
         ImportDialog["ImportDialog: pick components of another project file"]
         CanvasView
-        ContextMenu["ContextMenu: menu tree at the pointer, submenus, Escape and outside click close"]
+        ContextMenu["ContextMenu: menu tree at the pointer kept inside the window, submenus flip or lift at the edge, Escape and outside click close"]
         TransformConfirm["TransformConfirm: dropped fields and links, type select"]
         MenuModel["MenuModel: pure item lists for placement, shape, link and canvas targets"]
         PlacementFinder["PlacementFinder: find bar, steps through a Resource's Placements across Levels"]
@@ -77,6 +77,8 @@ flowchart TD
         HistoryControls
         FocusGroup
         useEscapeKey["useEscapeKey: Escape closes a dialog"]
+    menuKeys["menuKeys: arrow, Home and End keys move through a menu, Right and Left enter and leave a submenu"]
+    modalFocus["modalRef: focus moves into a dialog, Tab stays inside, focus returns on close"]
         sortEntries["sortEntries: name order for catalog lists"]
         displayName["displayName: name, else Data Type name, else caller fallback"]
         shortcutAction["shortcutAction, isTextInput"]
@@ -210,6 +212,17 @@ flowchart TD
     CatalogDialog --> useEscapeKey
     ProjectDialog --> useEscapeKey
     ConfirmDialog --> useEscapeKey
+    ContextMenu --> menuKeys
+    DropdownMenu --> menuKeys
+    ConfigEntriesDialog --> modalFocus
+    ComponentDefinitionDialog --> modalFocus
+    CatalogDialog --> modalFocus
+    ProjectDialog --> modalFocus
+    ConfirmDialog --> modalFocus
+    ResourcePicker --> modalFocus
+    MembersDialog --> modalFocus
+    ImportDialog --> modalFocus
+    TransformConfirm --> modalFocus
     ResourcePicker --> useEscapeKey
     Inspector -->|"Edit button: openEntries"| EditorLauncher
     Breadcrumb -->|"component click: openDefinition"| EditorLauncher

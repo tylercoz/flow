@@ -1,12 +1,16 @@
-import type { ELK, ElkNode } from 'elkjs/lib/elk-api'
+import type { ELK, ElkLabel, ElkNode } from 'elkjs/lib/elk-api'
+import type { Size } from '../domain/NodeBounds'
 import type { Box, LayoutEngine, LayoutGraph, LayoutNode, LayoutResult } from './LayoutGraph'
+const LAYER_GAP = 90
+// Room between a link's label and each of its ends.
+const LABEL_MARGIN = 24
 // Left to right, in layers. Model order makes the text order break ties, so equal input gives equal output.
 const ROOT_OPTIONS = {
   'elk.algorithm': 'layered',
   'elk.direction': 'RIGHT',
   'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
   'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
-  'elk.layered.spacing.nodeNodeBetweenLayers': '90',
+  'elk.layered.spacing.nodeNodeBetweenLayers': String(LAYER_GAP),
   'elk.spacing.nodeNode': '50',
   'elk.spacing.componentComponent': '60',
 }
@@ -26,11 +30,18 @@ export class ElkLayoutEngine implements LayoutEngine {
       id: 'root',
       layoutOptions: ROOT_OPTIONS,
       children: graph.nodes.map(toElk),
-      edges: graph.edges.map((e) => ({ id: e.id, sources: [e.source], targets: [e.target] })),
+      edges: graph.edges.map((e) => ({ id: e.id, sources: [e.source], targets: [e.target], labels: e.label ? [toElkLabel(e.id, e.label)] : [] })),
     }
     collect(await this.elk.layout(root), 0, 0, result)
     return result
   }
+}
+// ELK puts a label in a layer of its own, with a full layer gap on each side, and no option narrows those gaps. The
+// width it is given is cut by what those gaps add beyond the margin, so the ends sit max(2 gaps, label + 2 margins)
+// apart. ELK's JSON import drops a label without text; only the size matters here, so any text will do.
+function toElkLabel(edgeId: string, size: Size): ElkLabel {
+  const width = Math.max(0, size.width - 2 * (LAYER_GAP - LABEL_MARGIN))
+  return { id: `${edgeId}:label`, text: ' ', width, height: size.height }
 }
 function toElk(node: LayoutNode): ElkNode {
   const layoutOptions: Record<string, string> = {}

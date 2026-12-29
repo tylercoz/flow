@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { Navigator } from '../domain/Navigator'
 import { Notifier } from '../domain/Notifier'
-import { compileSource } from '../language/compileSource'
+import { compileSource, type SourceFile } from '../language/compileSource'
+import { DEFAULT_FILE, fileNameProblem, normalizeFileName, uniqueFileNames } from './fileNames'
 import { LiveProject } from './LiveProject'
-import { ProjectStorage, SAVE_DELAY_MS, STORAGE_KEY } from './ProjectStorage'
+import { DAMAGED_KEY, LEGACY_KEY, ProjectStorage, SAVE_DELAY_MS, STORAGE_KEY } from './ProjectStorage'
 import { STARTER } from './starter'
 type Pending = { fn: () => void; ms: number } | null
 function fakeTimers() {
@@ -26,6 +27,7 @@ function memoryStorage(failWrites = false) {
     },
   }
 }
+const one = (text: string): SourceFile[] => [{ name: DEFAULT_FILE, text }]
 describe('starter', () => {
   it('compiles with no diagnostics', () => {
     const { workspace, diagnostics } = compileSource(STARTER)
@@ -34,31 +36,51 @@ describe('starter', () => {
   })
 })
 describe('ProjectStorage', () => {
-  it('writes once, after a pause, with the latest text', () => {
+  const setup = (storage = memoryStorage()) => {
     const timers = fakeTimers()
-    const storage = memoryStorage()
-    const store = new ProjectStorage(storage, timers, new Notifier(timers))
-    store.save('a')
-    store.save('ab')
+    const notifier = new Notifier(timers)
+    return { timers, notifier, storage, store: new ProjectStorage(storage, timers, notifier) }
+  }
+  it('writes once, after a pause, with the latest files', () => {
+    const { timers, storage, store } = setup()
+    store.save(one('a'))
+    store.save(one('ab'))
     expect(timers.pending.filter(Boolean)).toHaveLength(1)
     expect(timers.pending.find(Boolean)!.ms).toBe(SAVE_DELAY_MS)
     expect(storage.data.size).toBe(0)
     timers.run()
-    expect(storage.data.get(STORAGE_KEY)).toBe('ab')
+    expect(JSON.parse(storage.data.get(STORAGE_KEY)!)).toEqual({ files: one('ab') })
   })
-  it('writes at once on flush and loads what was saved', () => {
-    const timers = fakeTimers()
-    const storage = memoryStorage()
-    const store = new ProjectStorage(storage, timers, new Notifier(timers))
+  it('writes at once on flush and loads every file in order', () => {
+    const { store } = setup()
     expect(store.load()).toBeNull()
-    store.save('text')
+    const files = [{ name: 'b.flow', text: 'user B' }, { name: 'a.flow', text: '' }]
+    store.save(files)
     store.flush()
-    expect(store.load()).toBe('text')
+    expect(store.load()).toEqual(files)
   })
-  it('shows a failed write instead of ignoring it, and clears the message once a write works', () => {
-    const timers = fakeTimers()
-    const notifier = new Notifier(timers)
-    new ProjectStorage(memoryStorage(true), timers, notifier).save('x')
+  // The single text saved before a project had several files.
+  it('loads a text saved by an older version as one file, and leaves it in place', () => {
+    const { storage, store } = setup()
+    storage.data.set(LEGACY_KEY, 'user Old')
+    expect(store.load()).toEqual(one('user Old'))
+    store.save(one('user New'))
+    store.flush()
+    expect(storage.data.get(LEGACY_KEY)).toBe('user Old')
+    expect(store.load()).toEqual(one('user New'))
+  })
+  it('keeps damaged saved data aside and says so, instead of loading or losing it', () => {
+    for (const raw of ['{not json', '{"files":[]}', '{"files":[{"name":1}]}', 'null']) {
+      const { storage, store, notifier } = setup()
+      storage.data.set(STORAGE_KEY, raw)
+      expect(store.load()).toBeNull()
+      expect(storage.data.get(DAMAGED_KEY)).toBe(raw)
+      expect(notifier.messages).toHaveLength(1)
+    }
+  })
+  it('shows a failed write instead of ignoring it', () => {
+    const { timers, notifier, store } = setup(memoryStorage(true))
+    store.save(one('x'))
     timers.run()
     expect(notifier.messages.map((m) => m.text)).toEqual(['Could not save the text: quota'])
   })
@@ -70,25 +92,41 @@ describe('ProjectStorage', () => {
     expect(notifier.messages).toHaveLength(1)
   })
 })
+describe('file names', () => {
+  it('adds the extension and trims', () => {
+    expect(normalizeFileName(' auth ')).toBe('auth.flow')
+    expect(normalizeFileName('Auth.FLOW')).toBe('Auth.FLOW')
+  })
+  it('rejects an empty name, a forbidden character and a name taken in another case', () => {
+    expect(fileNameProblem('.flow', [])).not.toBeNull()
+    expect(fileNameProblem('a/b.flow', [])).not.toBeNull()
+    expect(fileNameProblem('Main.flow', ['main.flow'])).not.toBeNull()
+    expect(fileNameProblem('other.flow', ['main.flow'])).toBeNull()
+  })
+  it('makes imported names usable and distinct', () => {
+    expect(uniqueFileNames(['a.flow', 'A.flow', 'notes.txt', 'b'])).toEqual(['a.flow', 'A-2.flow', 'notes.flow', 'b.flow'])
+  })
+})
 describe('LiveProject', () => {
-  const saved: string[] = []
-  const make = (text: string) => new LiveProject(text, { save: (t) => void saved.push(t) })
-  it('compiles the starting text', () => {
-    const project = make('user A')
+  const saved: (readonly SourceFile[])[] = []
+  const make = (...texts: string[]) => new LiveProject(texts.map((text, i) => ({ name: `f${i}.flow`, text })), { save: (f) => void saved.push(f) })
+  it('compiles the starting files together', () => {
+    const project = make('user A', 'diagram Main { use A }')
     expect(project.diagnostics).toEqual([])
     expect(project.workspace.resources.all).toHaveLength(1)
+    expect(project.active.name).toBe('f0.flow')
   })
-  it('keeps the last good chart while the text has errors, and shows the errors', () => {
-    const project = make('user A')
+  it('keeps the last good chart while a file has errors, and names the file in the errors', () => {
+    const project = make('user A', '')
     const good = project.workspace
-    project.setText('user A\nuser {')
-    expect(project.diagnostics).toHaveLength(1)
+    project.setText(project.files[1].id, 'user {')
+    expect(project.diagnostics.map((d) => d.range.file)).toEqual(['f1.flow'])
     expect(project.workspace).toBe(good)
-    project.setText('user A\nuser B')
+    project.setText(project.files[1].id, 'user B')
     expect(project.diagnostics).toEqual([])
     expect(project.workspace.resources.all).toHaveLength(2)
   })
-  it('shows an empty chart when the first text is broken', () => {
+  it('shows an empty chart when the first files are broken', () => {
     const project = make('user {')
     expect(project.diagnostics).toHaveLength(1)
     expect(project.workspace.resources.all).toHaveLength(0)
@@ -97,24 +135,49 @@ describe('LiveProject', () => {
     const project = make('')
     let calls = 0
     project.subscribe(() => calls++)
-    project.setText('user A')
-    project.setText('user A')
+    project.setText(project.active.id, 'user A')
+    project.setText(project.active.id, 'user A')
     expect(calls).toBe(1)
-    expect(saved).toContain('user A')
+    expect(saved.at(-1)!.map((f) => f.text)).toEqual(['user A'])
+  })
+  it('adds, renames and removes files, keeping one and opening a neighbour of the removed one', () => {
+    const project = make('user A')
+    project.addFile('more.flow')
+    expect(project.active.name).toBe('more.flow')
+    project.setText(project.active.id, 'diagram Main { use A }')
+    const id = project.active.id
+    project.renameFile(id, 'diagrams.flow')
+    expect(project.active).toMatchObject({ id, name: 'diagrams.flow' })
+    expect(() => project.addFile('F0.flow')).toThrow()
+    project.removeFile(id)
+    expect(project.files.map((f) => f.name)).toEqual(['f0.flow'])
+    expect(project.active.name).toBe('f0.flow')
+    project.removeFile(project.active.id)
+    expect(project.files).toHaveLength(1)
+  })
+  it('replaces every file, keeping the id of a file whose name stays', () => {
+    const project = make('user A', 'user B')
+    const kept = project.files[1].id
+    project.replace([{ name: 'new.flow', text: 'user C' }, { name: 'f1.flow', text: 'user D' }])
+    expect(project.files.map((f) => f.name)).toEqual(['new.flow', 'f1.flow'])
+    expect(project.files[1].id).toBe(kept)
+    expect(project.active.name).toBe('new.flow')
+    expect(project.workspace.resources.all.map((r) => r.name)).toEqual(['C', 'D'])
   })
   it('lets a Navigator keep its place across edits and fall back to the nearest level when it is gone', () => {
     const text = 'component Outer { inside { use Inner } }\ncomponent Inner { inside { box b } }\ndiagram Main { use Outer }'
     const project = make(text)
+    const id = project.active.id
     const navigator = new Navigator(project)
     project.onSwap(() => navigator.reconcile())
     navigator.open('place:diagram:Main/Outer')
     navigator.open('place:inside:Outer/Inner')
-    project.setText(text + '\nuser Extra')
+    project.setText(id, text + '\nuser Extra')
     expect(navigator.path).toHaveLength(2)
     expect(navigator.current.shapes.map((s) => s.name)).toEqual(['b'])
-    project.setText('component Outer { inside { box c } }\ndiagram Main { use Outer }')
+    project.setText(id, 'component Outer { inside { box c } }\ndiagram Main { use Outer }')
     expect(navigator.path).toEqual(['place:diagram:Main/Outer'])
-    project.setText('user Only')
+    project.setText(id, 'user Only')
     expect(navigator.path).toEqual([])
   })
 })

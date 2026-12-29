@@ -128,6 +128,17 @@ button:disabled {
   place-items: center;
   color: var(--muted);
 }
+/* Side by side the chart would shrink to a sliver, so a narrow window stacks the editor above it. */
+@media (max-width: 800px) {
+  .app-main {
+    flex-direction: column;
+  }
+  .editor-pane {
+    flex: 0 0 45%;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+}
 .chart-pane {
   display: flex;
   flex-direction: column;
@@ -170,6 +181,8 @@ button:disabled {
 }
 .tab-list {
   display: flex;
+  /* Many diagrams scroll inside the pane instead of widening it. */
+  overflow-x: auto;
   gap: 4px;
   padding: 4px 8px 0;
   background: var(--surface);
@@ -183,6 +196,36 @@ button:disabled {
   background: var(--bg);
   border-color: var(--accent);
 }
+.file-tab {
+  display: flex;
+  flex: none;
+}
+.file-tab:has(.file-tab-delete) .tab {
+  border-right: none;
+  border-radius: 8px 0 0 0;
+}
+.file-tab-delete {
+  padding: 0 8px;
+  border-bottom: none;
+  border-radius: 0 8px 0 0;
+  color: var(--muted);
+}
+.file-tab:has([aria-selected='true']) .file-tab-delete {
+  background: var(--bg);
+  border-color: var(--accent);
+}
+.file-tab-add {
+  flex: none;
+  padding: 0 10px;
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+}
+/* A file with an error is marked on its tab, since the problems list may be scrolled away from it. */
+.tab.has-errors {
+  color: var(--danger);
+  text-decoration: underline wavy var(--danger);
+  text-underline-offset: 3px;
+}
 .app-footer {
   display: flex;
   align-items: center;
@@ -194,6 +237,10 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: 4px;
+  /* A deep or long-named path scrolls inside the footer instead of widening the pane. */
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -535,11 +582,14 @@ button:disabled {
 /* Labels are portalled outside the edge, where React Flow disables pointer events. */
 .link-label {
   position: absolute;
-  padding: 2px 6px;
+  padding: 5px 10px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 6px;
   font-size: 0.85em;
+  /* An explicit line height and no wrapping keep the text centred in the box and the box centred on the line. */
+  line-height: 1;
+  white-space: nowrap;
   pointer-events: all;
 }
 /* React Flow lifts a selected edge to z-index 1000, which would draw its line over the label. */

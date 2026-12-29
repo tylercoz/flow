@@ -6,6 +6,7 @@ import { IdListEditor } from './IdListEditor'
 import { TypePicker } from './TypePicker'
 import { useEscapeKey } from './useEscapeKey'
 import { useStore } from './useStore'
+import { modalRef } from './modalFocus'
 
 const TABS = [
   { id: 'description', label: 'Description' },
@@ -172,7 +173,7 @@ export function ComponentDefinitionDialog({ resourceId, onClose }: { resourceId:
 
   return (
     <div className="dialog-backdrop">
-      <div className="dialog definition-dialog" role="dialog" aria-modal="true" aria-label={`Edit ${resource.name || 'component'}`}>
+      <div className="dialog definition-dialog" ref={modalRef} role="dialog" aria-modal="true" aria-label={`Edit ${resource.name || 'component'}`}>
         <header className="definition-header">
           <div>
             <h2>{resource.name || 'Unnamed component'}</h2>

@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest'
 import guide from '../../docs/flow-dsl-guide.md?raw'
 import type { File } from './Ast'
 import { RESOURCE_KINDS, ANNOTATION_KINDS, TEXT_ATTRS } from './Ast'
-import { compileSource } from './compileSource'
+import { compileProject, compileSource } from './compileSource'
 import { parseSource } from './testing/parseSource'
 // Blocks fenced as ```flow valid or ```flow invalid.
 const blocks = [...guide.matchAll(/```flow (valid|invalid)\r?\n([\s\S]*?)```/g)].map((m) => ({ kind: m[1], text: m[2] }))
 const valid = blocks.filter((b) => b.kind === 'valid')
 const invalid = blocks.filter((b) => b.kind === 'invalid')
+// Blocks fenced as ```flow file are the files of one project, so they compile only together.
+const projectFiles = [...guide.matchAll(/```flow file\r?\n([\s\S]*?)```/g)].map((m, i) => ({ name: `${i + 1}.flow`, text: m[1] }))
 // Every form the grammar has, named the way `formsOf` names the ones a text uses.
 const ALL_FORMS = [
   'project',
@@ -155,6 +157,11 @@ describe('the LLM guide', () => {
   })
   it.each(invalid.map((b, i) => [i + 1, b.text] as const))('invalid example %i reports a problem', (_, text) => {
     expect(compileSource(text).diagnostics.some((d) => d.severity === 'error')).toBe(true)
+  })
+  it('has a project split into files that compiles only as a whole', () => {
+    expect(projectFiles.length).toBeGreaterThan(1)
+    expect(compileProject(projectFiles).diagnostics).toEqual([])
+    expect(projectFiles.some((f) => compileSource(f.text).diagnostics.length > 0)).toBe(true)
   })
   it('uses every form of the language', () => {
     const used = new Set<string>()

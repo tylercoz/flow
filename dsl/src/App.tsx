@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Breadcrumb } from './view/Breadcrumb'
 import { DiagnosticsPanel } from './view/DiagnosticsPanel'
 import { DiagramTabs } from './view/DiagramTabs'
+import { FileTabs } from './view/FileTabs'
 import { NotificationBar } from './view/NotificationBar'
 import { ProjectBar } from './view/ProjectBar'
 import { ReadOnlyCanvas } from './view/ReadOnlyCanvas'
@@ -16,6 +17,7 @@ export default function App() {
       </header>
       <main className="app-main">
         <section className="editor-pane" aria-label="Text">
+          <FileTabs />
           <Suspense fallback={<div className="editor-host editor-loading">Loading editor…</div>}>
             <EditorPane />
           </Suspense>

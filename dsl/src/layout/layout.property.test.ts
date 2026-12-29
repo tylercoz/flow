@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { ElkLayoutEngine } from './ElkLayoutEngine'
 import type { Box, LayoutGraph, LayoutNode } from './LayoutGraph'
 const overlaps = (a: Box, b: Box): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
-// n nodes with random sizes; the first `inFrame` of them sit in one frame; random links, layer pins and a few loops.
+// n nodes with random sizes; the first `inFrame` of them sit in one frame; random links (every other one labelled), layer pins and a few loops.
 const graphArb: fc.Arbitrary<LayoutGraph> = fc
   .record({
     sizes: fc.array(fc.record({ width: fc.integer({ min: 20, max: 220 }), height: fc.integer({ min: 20, max: 140 }) }), { minLength: 1, maxLength: 9 }),
@@ -21,7 +21,7 @@ const graphArb: fc.Arbitrary<LayoutGraph> = fc
     const pinned = (i: number) => (i < members.length ? null : layers[i])
     const edges = links
       .filter(([a, b]) => a < leaves.length && b < leaves.length && a !== b && pinned(a) !== 'last' && pinned(b) !== 'first')
-      .map(([a, b], i) => ({ id: `e${i}`, source: `n${a}`, target: `n${b}` }))
+      .map(([a, b], i) => ({ id: `e${i}`, source: `n${a}`, target: `n${b}`, label: i % 2 ? { width: 40 + i * 10, height: 24 } : null }))
     return { nodes: top, edges }
   })
 describe('ElkLayoutEngine properties', () => {
@@ -61,7 +61,7 @@ describe('ElkLayoutEngine properties', () => {
         { id: 'b', kind: 'box', size: { width: 50, height: 30 }, layer: null, children: [] },
         { id: 'c', kind: 'port', size: { width: 50, height: 30 }, layer: 'first', children: [] },
       ],
-      edges: [{ id: 'e', source: 'c', target: 'a' }],
+      edges: [{ id: 'e', source: 'c', target: 'a', label: null }],
     }
     const result = await new ElkLayoutEngine(new ELK()).layout(graph)
     expect(result.get('c')!.x).toBeLessThan(result.get('a')!.x)

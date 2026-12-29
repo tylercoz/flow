@@ -3,6 +3,7 @@ import { useApp } from './AppProvider'
 import { FocusGroup } from './FocusGroup'
 import { useEscapeKey } from './useEscapeKey'
 import { useStore } from './useStore'
+import { modalRef } from './modalFocus'
 
 const formatTime = (iso: string) => {
   const date = new Date(iso)
@@ -16,7 +17,7 @@ export function ProjectDialog({ onClose }: { onClose: () => void }) {
   const { name, description, createdAt, updatedAt } = workspace.project
   return (
     <div className="dialog-backdrop">
-      <div className="dialog project-dialog" role="dialog" aria-modal="true" aria-label="Project">
+      <div className="dialog project-dialog" ref={modalRef} role="dialog" aria-modal="true" aria-label="Project">
         <FocusGroup className="dialog-fields">
           <label className="stacked-field">
             Name

@@ -2,19 +2,19 @@ sequenceDiagram
   actor User
   participant Ed as EditorPane (Monaco)
   participant LP as LiveProject
-  participant CS as compileSource
+  participant CS as compileProject
   participant Nav as Navigator
   participant LS as LayoutScheduler
   participant ELK as ElkLayoutEngine (worker)
   participant RC as ReadOnlyCanvas
   participant PS as ProjectStorage
-  User->>Ed: types
-  Ed->>LP: setText(text)
-  LP->>PS: save(text), written after 500 ms
-  LP->>CS: compile(text)
+  User->>Ed: types in the open file
+  Ed->>LP: setText(file id, text)
+  LP->>PS: save(all files), written after 500 ms
+  LP->>CS: compile(all files, in tab order)
   alt a lexical, syntax or name error, or a DomainError
-    CS-->>LP: diagnostics, no workspace
-    LP-->>Ed: markers and problems list; the last good chart stays
+    CS-->>LP: diagnostics, each naming its file, no workspace
+    LP-->>Ed: markers on each file's model, problems list, error mark on tabs; the last good chart stays
   else no error
     CS-->>LP: new Workspace, ids derived from names
     LP->>Nav: onSwap, reconcile (keep the longest path that still exists)

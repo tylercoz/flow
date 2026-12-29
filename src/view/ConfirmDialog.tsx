@@ -1,6 +1,7 @@
 import type { DeleteFlow } from './DeleteFlow'
 import { useEscapeKey } from './useEscapeKey'
 import { useStore } from './useStore'
+import { modalRef } from './modalFocus'
 
 const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`
 
@@ -11,7 +12,7 @@ export function ConfirmDialog({ deleteFlow }: { deleteFlow: DeleteFlow }) {
   const { counts, scope } = pending
   return (
     <div className="dialog-backdrop">
-      <div className="dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-delete-title">
+      <div className="dialog" ref={modalRef} role="alertdialog" aria-modal="true" aria-labelledby="confirm-delete-title">
         <p id="confirm-delete-title">
           {scope === 'selection'
             ? `This deletes ${plural(counts.placements, 'node')} and ${plural(counts.links, 'link')}.`

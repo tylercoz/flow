@@ -4,6 +4,7 @@ import type { ImportSource } from '../persistence/ProjectImporter'
 import { useApp } from './AppProvider'
 import { FocusGroup } from './FocusGroup'
 import { useEscapeKey } from './useEscapeKey'
+import { modalRef } from './modalFocus'
 
 export const IMPORT_NOTICE_KEY = 'import'
 
@@ -33,7 +34,7 @@ export function ImportDialog({ source, onClose }: { source: ImportSource; onClos
 
   return (
     <div className="dialog-backdrop">
-      <div className="dialog project-dialog" role="dialog" aria-modal="true" aria-label="Import components">
+      <div className="dialog project-dialog" ref={modalRef} role="dialog" aria-modal="true" aria-label="Import components">
         <p className="dialog-meta">Import from {source.projectName || 'Untitled project'}</p>
         {source.components.length === 0 ? (
           <p className="dialog-meta">This project has no components.</p>
