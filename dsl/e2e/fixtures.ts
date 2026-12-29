@@ -17,7 +17,9 @@ export const node = (page: Page, text: string): Locator => page.locator('.react-
 // so auto-closing brackets do not add characters.
 export async function setText(page: Page, text: string): Promise<void> {
   // Monaco takes its input through the EditContext API, so there is no textarea to focus; a click on the text does it.
-  await page.locator('.monaco-editor .view-lines').first().click()
+  // One line, not the whole text: Playwright clicks an element's middle, which for a long text is scrolled out of view.
+  await page.locator('.monaco-editor .view-line').first().click()
+  await expect(page.locator('.monaco-editor.focused')).toHaveCount(1)
   await page.keyboard.press('Control+A')
   await page.keyboard.insertText(text)
 }

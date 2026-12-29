@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Navigator } from '../domain/Navigator'
 import { Notifier } from '../domain/Notifier'
-import { compileSource, type SourceFile } from '../language/compileSource'
+import { compileProject, compileSource, type SourceFile } from '../language/compileSource'
 import { DEFAULT_FILE, fileNameProblem, normalizeFileName, uniqueFileNames } from './fileNames'
 import { LiveProject } from './LiveProject'
 import { DAMAGED_KEY, LEGACY_KEY, ProjectStorage, SAVE_DELAY_MS, STORAGE_KEY } from './ProjectStorage'
@@ -33,6 +33,15 @@ describe('starter', () => {
     const { workspace, diagnostics } = compileSource(STARTER)
     expect(diagnostics).toEqual([])
     expect(workspace!.diagrams.map((d) => d.name)).toEqual(['Main', 'Domain', 'Saving'])
+  })
+  // The starter is the example of how Flow is built, so a component with nothing inside it would be a gap in the model.
+  it('compiles as a project with no diagnostics, and every component has something inside', () => {
+    const { workspace, diagnostics } = compileProject(one(STARTER))
+    expect(diagnostics).toEqual([])
+    const components = workspace!.resources.all.filter((r) => r.kind === 'component')
+    expect(components.length).toBeGreaterThan(30)
+    const empty = components.filter((r) => r.definition!.diagram.placements.length + r.definition!.diagram.shapes.length === 0)
+    expect(empty.map((r) => r.name)).toEqual([])
   })
 })
 describe('ProjectStorage', () => {
