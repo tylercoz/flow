@@ -277,6 +277,58 @@ button:disabled {
   flex: 1;
   min-width: 0;
 }
+/* The canvas and the information panel side by side; the panel takes its own width and the chart gets the rest. */
+.chart-body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.info-panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 14px;
+  box-sizing: border-box;
+  width: 300px;
+  padding: 16px;
+  overflow-y: auto;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+}
+.info-header {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.info-header h2 {
+  margin: 0;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+.info-close {
+  flex: none;
+}
+.info-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+}
+.info-field dt {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.info-field dd {
+  margin: 0 0 4px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
 .stale-badge {
   position: absolute;
   top: 8px;

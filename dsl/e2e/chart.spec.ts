@@ -169,3 +169,28 @@ test('a narrow window stacks the editor above the chart', async ({ page }) => {
   expect(chart.width).toBeGreaterThan(500)
   expect(chart.y).toBeGreaterThanOrEqual(editor.y + editor.height - 1)
 })
+
+test('clicking a resource lists everything about it, and clicking the empty chart closes the panel', async ({ page }) => {
+  await setText(
+    page,
+    `database Users "User table" note "One row per account" todo "Add backups"
+component Auth { in token : string }
+diagram Main { Auth -> Users }`,
+  )
+  const panel = page.getByRole('complementary', { name: 'Resource information' })
+  await expect(panel).toHaveCount(0)
+  await node(page, 'User table').click()
+  await expect(panel.getByRole('heading', { name: 'User table' })).toBeVisible()
+  await expect(panel).toContainText('Database')
+  await expect(panel).toContainText('One row per account')
+  await expect(panel).toContainText('todo (open): Add backups')
+  // A component lists its ports too, and the panel follows the selection.
+  await node(page, 'Auth').click()
+  await expect(panel.getByRole('heading', { name: 'Auth' })).toBeVisible()
+  await expect(panel).toContainText('token : string')
+  await page.getByRole('button', { name: 'Close information' }).click()
+  await expect(panel).toHaveCount(0)
+  await node(page, 'Auth').click()
+  await page.locator('.react-flow__pane').click({ position: { x: 5, y: 5 } })
+  await expect(panel).toHaveCount(0)
+})
