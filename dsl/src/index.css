@@ -240,6 +240,9 @@ button:disabled {
   margin-left: auto;
   flex: none;
 }
+.back-button {
+  flex: none;
+}
 .app-footer {
   display: flex;
   align-items: center;

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
+import { BackButton } from './view/BackButton'
 import { Breadcrumb } from './view/Breadcrumb'
 import { DiagnosticsPanel } from './view/DiagnosticsPanel'
 import { DiagramTabs } from './view/DiagramTabs'
@@ -37,6 +38,7 @@ export default function App() {
           <DiagramTabs />
           <ReadOnlyCanvas />
           <footer className="app-footer">
+            <BackButton />
             <Breadcrumb />
             <button type="button" className="fullscreen-toggle" aria-pressed={chartOnly} onClick={() => setChartOnly(!chartOnly)}>
               {chartOnly ? 'Show text' : 'Full screen'}
