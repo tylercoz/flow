@@ -25,6 +25,18 @@ test('typing new text redraws the chart', async ({ page }) => {
   const [customer, users] = [await box(page, 'Customer'), await box(page, 'Users')]
   expect(customer.x).toBeLessThan(users.x)
 })
+test('a chart with one back link keeps the text order from left to right', async ({ page }) => {
+  const names = ['Reader', 'Parser', 'Binder', 'Store', 'Ui']
+  await setText(
+    page,
+    `${names.map((n) => `component ${n}`).join('\n')}\ndiagram Main {\nReader -> Parser "text"\nParser -> Binder\nBinder -> Store\nStore -> Ui "done"\nBinder -> Ui "problems"\nUi -> Reader "next"\n}`,
+  )
+  await expect(page.getByText('No problems')).toBeVisible()
+  const xs: number[] = []
+  for (const name of names) xs.push((await box(page, name)).x)
+  expect(xs).toEqual([...xs].sort((a, b) => a - b))
+  expect(new Set(xs).size).toBe(names.length)
+})
 test('a mistake shows in the problems list and keeps the last good chart', async ({ page }) => {
   await setText(page, TWO)
   await expect(node(page, 'Users')).toBeVisible()

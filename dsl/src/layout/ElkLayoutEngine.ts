@@ -10,6 +10,9 @@ const ROOT_OPTIONS = {
   'elk.direction': 'RIGHT',
   'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
   'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
+  // The greedy default reverses the link that is cheapest by degree, which can scramble the row. Walking in text order
+  // reverses the link that closes the cycle, so the flow reads left to right and only that link points back.
+  'elk.layered.cycleBreaking.strategy': 'DFS_NODE_ORDER',
   'elk.layered.spacing.nodeNodeBetweenLayers': String(LAYER_GAP),
   'elk.spacing.nodeNode': '50',
   'elk.spacing.componentComponent': '60',
@@ -51,6 +54,7 @@ function toElk(node: LayoutNode): ElkNode {
     // ELK does not pass the root's spacing down to a frame, whose own default leaves no room for a link's label.
     layoutOptions['elk.layered.spacing.nodeNodeBetweenLayers'] = ROOT_OPTIONS['elk.layered.spacing.nodeNodeBetweenLayers']
     layoutOptions['elk.spacing.nodeNode'] = ROOT_OPTIONS['elk.spacing.nodeNode']
+    layoutOptions['elk.layered.cycleBreaking.strategy'] = ROOT_OPTIONS['elk.layered.cycleBreaking.strategy']
     return { id: node.id, layoutOptions, children: node.children.map(toElk) }
   }
   return { id: node.id, width: node.size.width, height: node.size.height, layoutOptions }
