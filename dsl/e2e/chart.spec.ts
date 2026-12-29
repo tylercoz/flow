@@ -49,6 +49,18 @@ test('opening a component shows its level and the breadcrumb leads back', async 
   await page.getByRole('navigation', { name: 'Diagram path' }).getByRole('button', { name: 'Main', exact: true }).click()
   await expect(node(page, 'Developer')).toBeVisible()
 })
+test('only a component with contents shows the open button', async ({ page }) => {
+  await setText(
+    page,
+    `user Inner\ncomponent Empty { in x }\ncomponent Full { inside {\nuse Inner\n} }\ncomponent Boxed { inside {\nbox Step "Step"\n} }\ndiagram Main {\nuse Empty\nuse Full\nuse Boxed\n}`,
+  )
+  await expect(page.getByText('No problems')).toBeVisible()
+  await expect(node(page, 'Full')).toBeVisible()
+  await expect(node(page, 'Empty')).toBeVisible()
+  await expect(node(page, 'Full').getByRole('button', { name: 'Open component' })).toHaveCount(1)
+  await expect(node(page, 'Boxed').getByRole('button', { name: 'Open component' })).toHaveCount(1)
+  await expect(node(page, 'Empty').getByRole('button', { name: 'Open component' })).toHaveCount(0)
+})
 test('an edit that removes the open component moves the view to the level that remains', async ({ page }) => {
   await node(page, 'Canvas editor').dblclick()
   await expect(node(page, 'React view')).toBeVisible()

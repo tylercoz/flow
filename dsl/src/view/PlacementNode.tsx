@@ -6,6 +6,7 @@ import { formatType } from '../domain/TypeExpression'
 import { useApp } from './AppProvider'
 import { CONFIG_PREVIEW_LIMIT, previewSummary } from './configPreview'
 import { displayName } from './displayName'
+import { hasContents } from './hasContents'
 import { memberPreview } from './memberPreview'
 import { portMarks } from './portMarks'
 import { NoteIcon, ResourceIcon } from './resourceIcons'
@@ -109,7 +110,9 @@ function ComponentBody({ id, resource }: { id: string; resource: Resource }) {
         </ul>
       )}
       <div className="component-body">
-        <button className="open-button nodrag nopan" aria-label="Open component" title="Open" onClick={() => navigator.open(id)} />
+        {hasContents(definition.diagram) && (
+          <button className="open-button nodrag nopan" aria-label="Open component" title="Open" onClick={() => navigator.open(id)} />
+        )}
         {resource.name}
       </div>
       {definition.outputs.length > 0 && (
