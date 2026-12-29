@@ -165,7 +165,7 @@ export class Compiler {
       const list = ports(direction).map((p): NewPort => {
         const id = `port:${comp}.${direction}.${p.name.value}`
         this.handleIds.set(`${comp}|${role}|${p.name.value}`, id)
-        return omitEmpty({ id, name: p.name.value, ...this.typeFields(p.type), optional: p.optional, multiple: p.multiple, validate: p.validate?.value }) as NewPort
+        return omitEmpty({ id, name: p.name.value, ...this.typeFields(p.type), optional: p.optional, multiple: p.multiple, validation: p.validate?.value }) as NewPort
       })
       this.guard(r.id.range, () => this.ws.setPorts(resource.id, field, list))
     }

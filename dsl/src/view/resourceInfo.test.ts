@@ -15,7 +15,7 @@ configuration Settings format "ini" preview {
   entry "db.host" : string = "localhost" section "db" note "Where the database runs"
 }
 component Auth "Authentication" {
-  in credentials : Email? optional
+  in credentials : Email? optional validate "non-empty"
   out token : string
   throws InvalidLogin
   logs audit
@@ -82,7 +82,7 @@ describe('resourceInfo', () => {
 
   it('lists everything a component defines, and the annotations on the resource and on its placement', () => {
     const info = infoOf('Authentication')
-    expect(info.Inputs).toEqual(['credentials? : Email?'])
+    expect(info.Inputs).toEqual(['credentials? : Email? (non-empty)'])
     expect(info.Outputs).toEqual(['token : string'])
     expect(info.Exceptions).toEqual(['InvalidLogin'])
     expect(info['Log channels']).toEqual(['audit'])

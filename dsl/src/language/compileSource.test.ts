@@ -37,6 +37,20 @@ function compile(text: string): Workspace {
   expect(diagnostics).toEqual([])
   return workspace!
 }
+describe('compileSource: port validation', () => {
+  const ports = (text: string) => compile(text).resources.all.find((r) => r.name === 'A')!.definition!
+  it('keeps the validate rule on an input and an output', () => {
+    const def = ports('component A { in x : string validate "non-empty" out y : string validate "positive" }')
+    expect(def.inputs[0].validation).toBe('non-empty')
+    expect(def.outputs[0].validation).toBe('positive')
+  })
+  it('keeps the rule beside optional and multiple, and omits it when absent', () => {
+    const def = ports('component A { in x : string optional multiple validate "v" in z : string out y }')
+    expect(def.inputs[0]).toMatchObject({ optional: true, multiple: true, validation: 'v' })
+    expect('validation' in def.inputs[1]).toBe(false)
+    expect('validation' in def.outputs[0]).toBe(false)
+  })
+})
 describe('compileSource: a full program', () => {
   const ws = compile(LOGIN)
   const auth = ws.resources.all.find((r) => r.name === 'Authentication')!
