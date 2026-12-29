@@ -7,9 +7,20 @@ Commands (run from this folder): `npm run dev`, `npm run build`, `npm test`, `np
 Layout of `src/`:
 
 - `language/` turns text into a `Workspace`: `Lexer`, `Parser`, `Binder`, `Compiler`, `compileSource`.
-- `domain/` is the `Workspace` model, copied from the root app's `src/domain`, plus `createResource`. It is the compile target and enforces the rules.
+- `domain/` is the `Workspace` model, copied from the editor app's `editor/src/domain`, plus `createResource`. It is the compile target and enforces the rules.
 - `layout/` places the nodes of one diagram with ELK.
 - `app/` holds the project text, storage and files.
 - `view/` is the editor, the read-only chart and the problems list.
+
+## Domain copy
+
+`src/domain/` here was copied from the editor app's `editor/src/domain/` and has since diverged. `dsl/` never imports from `editor/src/`, so the two are kept apart on purpose.
+
+- Not copied (editing and canvas only): `Geometry`, `ResourceTransformer`, `SnapshotRemapper`, and copy and paste, frame membership, relocate, transform and `oneUndoStep` tests.
+- Trimmed: `Workspace` (no `copy`, paste or transform), `Diagram`, `WorkspaceSnapshot` (no `Fragment`), `WorkspaceSnapshotMapper`.
+- Changed on purpose: `Workspace` adds a `types` getter, and `Navigator.reconcile` falls back to the nearest level that still exists, because a recompile can remove the component you are inside.
+- Everything else is identical. Check with `git diff --no-index ../editor/src/domain/<file> src/domain/<file>`.
+
+When you change a shared rule in the editor domain (links, resources, ports, types, history), make the same change here by hand, with its tests. Never overwrite a file here with the editor version; that would restore the trimmed code and drop the changes above. The reverse also holds: a rule fix made here usually belongs in the editor app.
 
 Diagrams of how it fits together are in `docs/diagrams/dsl-architecture.mmd` and `dsl-edit-cycle.mmd`.

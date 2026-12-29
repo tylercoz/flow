@@ -1,18 +1,50 @@
 # Project Structure
 
-<!-- Describe the directory layout and the conventions used to organize code. -->
-
 ## Directory Layout
 
+- `AGENTS.md` - Entry point for coding agents: three hard rules, commands, and an index of the other documents.
+- `docs/testing.md`, `docs/schema-migration.md` - How to test, and how to change the saved shape.
+- `.kiro/specs/README.md` - Index of specs and their status.
+
+
+> Paused: only the DSL app (`dsl/`) is under development. The canvas editor (`editor/`) is frozen until the user says otherwise.
 - `.kiro/` - Kiro specs, steering, and hooks
 - `docs/diagrams/` - Mermaid diagrams (`.mmd`), indexed in `docs/diagrams/README.md`. Keep them current when code, specs, or structure change.
-- `e2e/` - Playwright browser tests (`*.spec.ts`) and their shared `fixtures.ts`. Output goes to the git-ignored `e2e-results/` and `e2e-report/`.
-- `dsl/` - Self-contained app where a text DSL is the only source of the diagram (spec: `.kiro/specs/flow-dsl/`). It has its own `package.json`, copies `src/domain`, and never imports from `src/`. Run its commands from `dsl/`. Its `src/` has `language/` (lexer, parser, binder, compiler), `domain/`, `layout/` (ELK), `app/` (text, storage, files) and `view/` (editor and read-only chart); `dsl/e2e/` holds its Playwright tests and `dsl/docs/flow-dsl-guide.md` is the language guide for LLMs, whose examples a test compiles.
+- `editor/` - Paused canvas editor app (`src/`, `e2e/`, `public/`, its own `package.json` and configs). Run its commands from `editor/`.
+- `editor/e2e/` - Playwright browser tests (`*.spec.ts`) and their shared `fixtures.ts`. Output goes to the git-ignored `e2e-results/` and `e2e-report/`.
+- `dsl/` - Self-contained app where a text DSL is the only source of the diagram (spec: `.kiro/specs/flow-dsl/`). It has its own `package.json`, copies `editor/src/domain`, and never imports from `editor/src/`. Run its commands from `dsl/`. Its `src/` has `language/` (lexer, parser, binder, compiler), `domain/`, `layout/` (ELK), `app/` (text, storage, files) and `view/` (editor and read-only chart); `dsl/e2e/` holds its Playwright tests and `dsl/docs/flow-dsl-guide.md` is the language guide for LLMs, whose examples a test compiles.
 - `docs/clear-saved-data.md` - Console commands to back up or clear the saved workspace and the clipboard after a `schemaVersion` bump.
+
+## Where Things Are
+
+| Topic | Look in |
+| --- | --- |
+| Undo and redo | `editor/src/domain/History.ts` (snapshot-based; pan and zoom excluded) |
+| Which Level is shown | `editor/src/domain/Navigator.ts` |
+| Resources and Placements | `editor/src/domain/Resource.ts`, `Placement.ts`, `ResourceRegistry.ts` |
+| Link validity | `editor/src/domain/LinkRules.ts` |
+| Read-only views | `editor/src/domain/EditLock.ts`, `ViewState.ts` |
+| Saved shape and migration | `editor/src/domain/WorkspaceSnapshot.ts`, `editor/src/persistence/SnapshotMigrator.ts` |
+| Delete confirmation | `editor/src/view/DeletePolicy.ts`, `DeleteFlow.ts` |
+| DSL text to Workspace | `dsl/src/language/compileSource.ts` |
+| DSL auto-layout | `dsl/src/layout/` |
 
 ## Naming Conventions
 
+- A file that holds one class or React component is PascalCase and named for it: `History.ts`, `Sidebar.tsx`.
+- A file of plain functions is camelCase: `linkPath.ts`, `portEdit.ts`.
+- Tests sit beside the code: `X.test.ts` (examples), `x.property.test.ts` (fast-check). Test-only helpers live in a `testing/` folder and are never imported by production code.
+- Browser tests are `editor/e2e/<topic>.spec.ts`.
+
 ## Architecture Patterns
+
+- Layers: `domain` and `persistence` know nothing of React; `view` depends on them. ESLint enforces it.
+- `editor/src/main.tsx` is the only composition root. Services are built there and handed to `AppProvider`; classes take collaborators (`IdGenerator`, `Scheduler`) in the constructor, which tests replace.
+- Domain stores implement `ObservableStore` (`subscribe`, `getVersion`). The view reads them with `useStore`, which re-renders on every change. Components read the live mutable object.
+- Edits go through `Workspace` methods. They enforce the rules and throw `DomainError`; persistence throws `PersistenceError`. Catch only these; rethrow anything else, since it is a bug. `Notifier` shows user-facing notices.
+- Logic with a branch goes in a pure module beside the component (`DeletePolicy.ts`, `MenuModel.ts`, `portEdit.ts`) so it is tested without a DOM.
+- Undo is snapshot-based: `History` stores `Workspace.capture()` strings. A user action that changes several things must be one undo step.
+- Specs follow `.kiro/steering/spec-workflow.md`: reusable components first, classes with one job.
 
 ## Coding Standards
 
