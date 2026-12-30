@@ -7,7 +7,8 @@ export interface ChartEdgeData extends Record<string, unknown> { edge: ChartEdge
 export function ChartEdgeView({ id, data, markerEnd, selected }: EdgeProps) {
   const { edge } = data as ChartEdgeData
   const path = edge.points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ')
-  const text = edge.label ? (edge.count > 1 ? `${edge.label} x${edge.count}` : edge.label) : edge.count > 1 ? `x${edge.count}` : null
+  // The layout already put the count into the label and sized the box for it.
+  const text = edge.label
   const box = edge.labelBox
   return (
     <>

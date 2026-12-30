@@ -1466,6 +1466,29 @@ diagram "square corners everywhere" e2e file "e2e/codechart.spec.ts" {
   use Asserts41
 }
 
+text Asserts42 "Asserts: panels sit beside the canvas and scroll"
+diagram "side panels sit beside the canvas, never over nodes, and the info panel scrolls" e2e file "e2e/codechart.spec.ts" {
+  Developer -> ReadOnlyCanvas "clicks a node with the pointer"
+  box SidePanels "Panels beside the canvas, scrolling"
+  ReadOnlyCanvas -> SidePanels "no node lies under a panel"
+  use Asserts42
+}
+
+text Asserts43 "Asserts: a collapsed node shows [+] and its child count"
+diagram "a collapsed node shows a marker with its child count" e2e file "e2e/codechart.spec.ts" {
+  Developer -> ReadOnlyCanvas "clicks Collapse on a node"
+  box FoldMarker "Collapsed node with [+] and count"
+  ReadOnlyCanvas -> FoldMarker "the marker shows the child count"
+  use Asserts43
+}
+
+text Asserts44 "Asserts: Code mode parses a crate in the dev server"
+diagram "Code mode parses a crate under the dev server (module worker)" e2e file "e2e/codechart.spec.ts" {
+  Developer -> ReadOnlyCanvas "picks a Rust folder on the dev server"
+  box DevChart "Chart drawn, no page error"
+  ReadOnlyCanvas -> DevChart "the module worker starts"
+  use Asserts44
+}
 `
 
 // The files of a new project: the starter text, its unit tests and its end-to-end views.

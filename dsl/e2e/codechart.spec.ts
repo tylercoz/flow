@@ -90,3 +90,32 @@ test('square corners everywhere', async ({ page }) => {
     .map((el) => getComputedStyle(el).borderRadius).filter((r) => r !== '0px'))
   expect(radii).toEqual([])
 })
+test('side panels sit beside the canvas, never over nodes, and the info panel scrolls', async ({ page }) => {
+  await open(page)
+  const canvas = (await page.locator('.cc-canvas').boundingBox())!
+  const side = (await page.locator('.cc-side').boundingBox())!
+  expect(canvas.x + canvas.width).toBeLessThanOrEqual(side.x + 1)
+  for (const box of await page.locator('.react-flow__node').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().right))) expect(box).toBeLessThanOrEqual(side.x + 1)
+  await page.locator('.react-flow__node', { hasText: 'std' }).click() // a real pointer click, no force
+  await expect(page.locator('.cc-info')).toBeVisible()
+  await page.setViewportSize({ width: 1400, height: 300 })
+  const s = await page.locator('.cc-side').evaluate((el) => ({ scroll: el.scrollHeight, client: el.clientHeight, overflow: getComputedStyle(el).overflowY }))
+  expect(s.overflow).toBe('auto')
+  expect(s.scroll).toBeGreaterThan(s.client)
+})
+
+test('a collapsed node shows a marker with its child count', async ({ page }) => {
+  await open(page)
+  await page.locator('.react-flow__node', { hasText: 'a' }).first().click()
+  await page.getByRole('button', { name: 'Collapse' }).click()
+  await expect(page.locator('.cc-collapsed .cc-fold')).toHaveText(/^\[\+\]\d+$/)
+})
+
+test('Code mode parses a crate under the dev server (module worker)', async ({ page }) => {
+  const errors: Error[] = []
+  page.on('pageerror', (e) => errors.push(e))
+  await page.goto(`http://localhost:${PORT}/`)
+  await page.getByLabel('Rust folder', { exact: true }).setInputFiles('fixtures/rust/basic')
+  await expect(page.locator('.react-flow__node').first()).toBeVisible({ timeout: 60_000 })
+  expect(errors).toEqual([])
+})

@@ -1,12 +1,16 @@
 import type { LanguageProfile } from '../facts/types'
 import type { HideSettings } from '../hiding/applyHiding'
+import { NOISY_LINK_KINDS } from '../codelayout/visibleLinks'
 import { setDepth, setFocusCount, toggleCollapsed, toggleKind } from './chartLevel'
 
-export function HidingPanel({ settings, profile, names, onChange }: {
+export function HidingPanel({ settings, profile, names, onChange, shownLinkKinds, onShownLinkKinds }: {
   settings: HideSettings
   profile: LanguageProfile
   names: ReadonlyMap<string, string>
   onChange: (s: HideSettings) => void
+  /** Noisy link kinds the user turned on (see NOISY_LINK_KINDS). */
+  shownLinkKinds: readonly string[]
+  onShownLinkKinds: (kinds: string[]) => void
 }) {
   const all = Object.keys(profile.kinds)
   const flag = (label: string, key: 'hidePrivate' | 'hideTests' | 'hideApproximate') => (
@@ -24,6 +28,15 @@ export function HidingPanel({ settings, profile, names, onChange }: {
           <label key={k} className="cc-check">
             <input type="checkbox" checked={settings.kinds === null || settings.kinds.includes(k)} onChange={() => onChange(toggleKind(settings, k, all))} />
             {profile.kinds[k].label}
+          </label>
+        ))}
+      </fieldset>
+      <fieldset>
+        <legend>Links</legend>
+        {NOISY_LINK_KINDS.map((k) => (
+          <label key={k} className="cc-check">
+            <input type="checkbox" checked={shownLinkKinds.includes(k)} onChange={(e) => onShownLinkKinds(e.target.checked ? [...shownLinkKinds, k] : shownLinkKinds.filter((x) => x !== k))} />
+            Show {k} links
           </label>
         ))}
       </fieldset>

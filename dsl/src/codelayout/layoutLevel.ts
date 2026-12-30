@@ -1,4 +1,6 @@
+import type { FactLink } from '../facts/types'
 import type { ELK, ElkExtendedEdge, ElkNode } from 'elkjs/lib/elk-api'
+import { routeCrosses } from './linkCrossings'
 import { labelSize, labelText, LABEL_HEIGHT } from './nodeSize'
 import type { ChartEdge, ChartLayout, ChartNodeBox, LevelInput, NodeSizeFn } from './types'
 
@@ -16,7 +18,15 @@ const OPTIONS = {
   'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
   'elk.layered.cycleBreaking.strategy': 'DFS_NODE_ORDER',
   'elk.layered.spacing.nodeNodeBetweenLayers': String(LAYER_GAP),
-  'elk.spacing.nodeNode': '50',
+  'elk.spacing.nodeNode': '60',
+  'elk.edgeRouting': 'ORTHOGONAL',
+  // Clearance so a route bends around a node it passes instead of grazing it.
+  'elk.spacing.edgeNode': '24',
+  'elk.layered.spacing.edgeNodeBetweenLayers': '24',
+  'elk.spacing.edgeEdge': '14',
+  'elk.layered.spacing.edgeEdgeBetweenLayers': '14',
+  'elk.layered.crossingMinimization.strategy': 'LAYER_SWEEP',
+  'elk.layered.thoroughness': '10',
   'elk.spacing.componentComponent': '60',
 }
 
@@ -43,10 +53,15 @@ export async function layoutLevel(level: LevelInput, sizes: NodeSizeFn): Promise
 
   const nodeIds = new Set(level.nodes.map((n) => n.id))
   const links = level.links.filter((l) => nodeIds.has(l.from) && nodeIds.has(l.to) && l.from !== l.to)
-  const edges = links.map((l) => {
-    const count = l.count ?? 1
-    const label = labelText(l.kind, count)
-    return { id: `${l.from}>${l.to}>${l.kind}`, from: l.from, to: l.to, label, size: labelSize(label), certainty: l.certainty, count }
+  // One drawn link per ordered pair: parallel kinds share a line and a label ("calls, uses type x5").
+  const pairs = new Map<string, FactLink[]>()
+  for (const l of links) pairs.set(`${l.from}>${l.to}`, [...(pairs.get(`${l.from}>${l.to}`) ?? []), l])
+  const edges = [...pairs.values()].map((group) => {
+    const kinds = [...new Set(group.map((l) => l.kind))]
+    const count = group.reduce((sum, l) => sum + (l.count ?? 1), 0)
+    const label = labelText(kinds.join(', '), count)
+    const certainty = group.some((l) => l.certainty === 'proven') ? 'proven' : 'approximate'
+    return { id: `${group[0].from}>${group[0].to}>${kinds.join('+')}`, from: group[0].from, to: group[0].to, label, size: labelSize(label), certainty, count } as const
   })
 
   const root: ElkNode = {
@@ -73,9 +88,20 @@ export async function layoutLevel(level: LevelInput, sizes: NodeSizeFn): Promise
     const [s, t] = [boxes.get(e.from)!, boxes.get(e.to)!]
     return t.x + t.width <= s.x
   }
-  const back = edges.filter(isBack).sort((a, b) => span(boxes, a) - span(boxes, b))
-  const slots = bottomSlots(back, boxes)
-
+  const others = (e: { from: string; to: string }) => [...boxes.values()].filter((n) => n.id !== e.from && n.id !== e.to)
+  const laneRoute = (e: (typeof edges)[number], sx: number, tx: number, laneY: number) => {
+    const [s, t] = [boxes.get(e.from)!, boxes.get(e.to)!]
+    return [{ x: sx, y: s.y + s.height }, { x: sx, y: laneY }, { x: tx, y: laneY }, { x: tx, y: t.y + t.height }]
+  }
+  // A lane's vertical drops from the node's bottom; when another node sits below it, ELK's own route is used.
+  let back = edges.filter(isBack).sort((a, b) => span(boxes, a) - span(boxes, b))
+  let slots = bottomSlots(back, boxes)
+  for (let pass = 0; pass < 3; pass++) {
+    const free = back.filter((e) => !routeCrosses(laneRoute(e, slots.get(`${e.id}:from`)!, slots.get(`${e.id}:to`)!, bottom + LANE_FIRST), others(e), 0))
+    if (free.length === back.length) break
+    back = free
+    slots = bottomSlots(back, boxes)
+  }
   const out: ChartEdge[] = edges.map((e) => {
     const base = { id: e.id, from: e.from, to: e.to, label: e.label, certainty: e.certainty, count: e.count }
     const lane = back.indexOf(e)
@@ -83,8 +109,7 @@ export async function layoutLevel(level: LevelInput, sizes: NodeSizeFn): Promise
       const sx = slots.get(`${e.id}:from`)!
       const tx = slots.get(`${e.id}:to`)!
       const laneY = bottom + LANE_FIRST + lane * LANE_STEP
-      const [s, t] = [boxes.get(e.from)!, boxes.get(e.to)!]
-      const points = [{ x: sx, y: s.y + s.height }, { x: sx, y: laneY }, { x: tx, y: laneY }, { x: tx, y: t.y + t.height }]
+      const points = laneRoute(e, sx, tx, laneY)
       // Centred on the lane unless it is wider than the run between the verticals; then it sits right of both.
       const [lo, hi] = [Math.min(sx, tx), Math.max(sx, tx)]
       const x = e.size.width <= hi - lo - 12 ? (lo + hi) / 2 - e.size.width / 2 : hi + 6

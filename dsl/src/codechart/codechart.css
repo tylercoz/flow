@@ -1,37 +1,44 @@
 /* Square corners everywhere; colours come from the app theme variables. */
+/* The app's --muted is too faint for small text and thin lines on both themes, so the chart has its own. */
+.cc-root { --cc-muted: #6b5d4f; --cc-line: #7c6f64; }
+@media (prefers-color-scheme: dark) { .cc-root { --cc-muted: #b0a08a; --cc-line: #a89984; } }
 .cc-root { display: flex; flex-direction: column; position: relative; width: 100%; height: 100%; min-height: 0; color: var(--text); background: var(--bg); }
 .cc-toolbar { display: flex; align-items: center; gap: 12px; padding: 6px 10px; border-bottom: 1px solid var(--border); }
 .cc-title { font-weight: bold; }
-.cc-canvas { flex: 1; min-height: 0; --xy-background-color: var(--bg); --xy-background-pattern-color: var(--border); --xy-edge-stroke: var(--muted); --xy-edge-stroke-selected: var(--accent); }
-.cc-side { position: absolute; top: 40px; right: 8px; bottom: 8px; display: flex; flex-direction: column; gap: 8px; width: 300px; overflow: auto; pointer-events: none; }
-.cc-panel { pointer-events: auto; box-sizing: border-box; padding: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 0; box-shadow: var(--shadow); font-size: 0.85rem; }
+.cc-main { display: flex; flex: 1; min-height: 0; }
+.cc-canvas { flex: 1; min-width: 0; min-height: 0; --xy-background-color: var(--bg); --xy-background-pattern-color: var(--border); --xy-edge-stroke: var(--cc-line); --xy-edge-stroke-selected: var(--accent); }
+/* Beside the canvas, not over it: fit-to-view and clicks only see the canvas, and a tall panel scrolls. */
+.cc-side { flex: none; display: flex; flex-direction: column; gap: 8px; width: 300px; padding: 8px; box-sizing: border-box; overflow-y: auto; border-left: 1px solid var(--border); }
+.cc-panel { flex: none; box-sizing: border-box; padding: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 0; box-shadow: var(--shadow); font-size: 0.85rem; }
 .cc-panel button, .cc-toolbar button { border-radius: 0; }
 .cc-panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 .cc-actions { display: flex; gap: 6px; margin-bottom: 8px; }
 .cc-info dl { margin: 0; }
 .cc-row { margin-bottom: 6px; }
-.cc-row dt { color: var(--muted); font-size: 0.75rem; }
+.cc-row dt { color: var(--cc-muted); font-size: 0.8rem; }
 .cc-row dd { margin: 0; overflow-wrap: anywhere; }
-.cc-none { color: var(--muted); }
+.cc-none { color: var(--cc-muted); }
 .cc-hiding fieldset { border: 1px solid var(--border); border-radius: 0; margin: 6px 0; }
 .cc-check { display: flex; align-items: center; gap: 6px; }
 .cc-hiding input[type='number'] { width: 56px; border-radius: 0; }
 
 .cc-node { box-sizing: border-box; width: 100%; height: 100%; padding: 4px 8px; background: var(--surface); color: var(--text); border: 2px solid var(--border); border-radius: 0; overflow: hidden; position: relative; }
 .cc-selected { border-color: var(--accent); }
-.cc-kindline { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.7rem; }
+.cc-kindline { display: flex; align-items: center; gap: 6px; color: var(--cc-muted); font-size: 12px; }
 .cc-icon { display: inline-block; padding: 0 3px; background: var(--accent-soft); color: var(--accent); border-radius: 0; font-weight: bold; }
-.cc-name { font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-name { font-size: 14px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cc-public { border-color: var(--text); }
 .cc-scoped { border: 1px solid var(--accent); }
-.cc-private .cc-name { color: var(--muted); font-weight: normal; }
+.cc-private .cc-name { color: var(--cc-muted); font-weight: normal; }
 .cc-test { border-style: dotted; }
-.cc-external { padding: 2px 8px; color: var(--muted); border: 3px double var(--muted); background: var(--bg); }
+.cc-external { padding: 2px 8px; color: var(--cc-muted); border: 3px double var(--cc-muted); background: var(--bg); }
 .cc-external .cc-kindline { display: none; }
 .cc-open { position: absolute; right: 4px; bottom: 3px; padding: 0 6px; font-size: 0.7rem; }
 .cc-handle { opacity: 0; pointer-events: none; }
 
-.cc-edge { stroke: var(--muted); }
+.cc-edge { stroke: var(--cc-line); }
+.cc-collapsed { border-style: dashed; border-width: 2px; box-shadow: 4px 4px 0 var(--border); }
+.cc-fold { margin-left: auto; font-size: 12px; font-weight: bold; color: var(--accent); }
 .cc-approx { stroke-dasharray: 6 4; }
-.cc-link-label { position: absolute; font-size: 0.8em; line-height: 1; white-space: nowrap; color: var(--text); text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 3px var(--bg); pointer-events: none; }
+.cc-link-label { position: absolute; font-size: 14px; line-height: 1; white-space: nowrap; color: var(--text); text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 3px var(--bg); pointer-events: none; }
 .cc-link-label.selected { color: var(--accent); }

@@ -2,6 +2,7 @@ import ELK from 'elkjs/lib/elk.bundled.js'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { FactLink, FactList, FactNode } from '../facts/types'
 import { layoutLevel, setLayoutElk } from './layoutLevel'
+import { linksThroughOtherNodes } from './linkCrossings'
 import { levelOf } from './levelOf'
 import { nodeSize } from './nodeSize'
 import type { ChartLayout, LevelInput } from './types'
@@ -69,13 +70,17 @@ describe('layoutLevel', () => {
     lv.links[0] = { ...lv.links[0], count: 3 }
     const out = await layoutLevel(lv, nodeSize)
     check(out)
-    expect(out.edges.find((e) => e.id === 'a>b>calls')!.label).toBe('calls ×3')
+    // Parallel kinds share one line and one label; the counts add up.
+    expect(out.edges.filter((e) => e.from === 'a' && e.to === 'b')).toHaveLength(1)
+    expect(out.edges.find((e) => e.from === 'a' && e.to === 'b')!.label).toBe('calls, a very long link kind name here ×4')
   })
 
   it('keeps every box apart for a wider graph', async () => {
     const ids = Array.from({ length: 12 }, (_, i) => `n${i}`)
     const pairs: [string, string][] = ids.flatMap((id, i) => [[id, ids[(i * 5 + 1) % 12]], [id, ids[(i * 7 + 3) % 12]]] as [string, string][]).filter(([a, b]) => a !== b)
-    check(await layoutLevel(level(ids, pairs), nodeSize))
+    const out = await layoutLevel(level(ids, pairs), nodeSize)
+    check(out)
+    expect(linksThroughOtherNodes(out, 4)).toBe(0)
   })
 
   it('is the same twice', async () => {
