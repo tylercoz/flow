@@ -1,6 +1,7 @@
 {
   "src/app/app.test.ts": "DslApp",
   "src/codelayout/layoutLevel.test.ts": "UnownedTests",
+  "src/codelayout/fastLayout.test.ts": "UnownedTests",
   "src/codeapp/crateFiles.test.ts": "UnownedTests",
   "src/codeapp/workspaceNotice.test.ts": "UnownedTests",
   "src/codelayout/levelLimits.test.ts": "UnownedTests",
@@ -8,6 +9,7 @@
   "src/codechart/chartLevel.test.ts": "UnownedTests",
   "src/codechart/infoRows.test.ts": "UnownedTests",
   "src/codelayout/layoutLevel.test.ts": "UnownedTests",
+  "src/codelayout/fastLayout.test.ts": "UnownedTests",
   "src/codelang/codeGuide.test.ts": "UnownedTests",
   "src/codelang/compileCode.test.ts": "UnownedTests",
   "src/codelang/compileCode.property.test.ts": "UnownedTests",

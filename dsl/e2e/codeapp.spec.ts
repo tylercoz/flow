@@ -60,9 +60,9 @@ test('an empty module says so', async ({ page }) => {
 
 test('a level over the limit shows a notice and still draws', async ({ page }) => {
   await page.goto('/')
-  const fns = Array.from({ length: 200 }, (_, i) => `pub fn f${i}() { f${i + 1}(); }`).join('\n')
+  const fns = Array.from({ length: 450 }, (_, i) => `pub fn f${i}() { f${i + 1}(); }`).join('\n')
   const dir = crate({ 'Cargo.toml': '[package]\nname = "big"\n', 'src/lib.rs': fns })
   await page.getByLabel('Rust folder', { exact: true }).setInputFiles(dir)
-  await expect(page.getByText('Level too big (200 nodes)')).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByText('Level too big (450 nodes)')).toBeVisible({ timeout: 60_000 })
   await expect(page.locator('.react-flow__node').first()).toBeVisible({ timeout: 60_000 })
 })

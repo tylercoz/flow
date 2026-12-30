@@ -1,9 +1,9 @@
 import type { ChartLayout, LevelInput, NodeSizeFn } from './types'
 
-// Measured (ELK in node, 2 links per node): 100 nodes 2 s, 200 nodes 12.7 s; thousands overflow the stack.
-// So a level with links is cut to its most linked nodes; a level without links is only drawn as a grid.
-export const MAX_LEVEL_NODES = 150
-export const MAX_LEVEL_LINKS = 300
+// Measured (node): ELK 100 nodes 2 s, 200 nodes 12.7 s; fastLayout 400 nodes/1200 links 0.06 s (layoutLevel switches at
+// ELK_MAX_NODES). The cap is the readability limit, not speed; thousands overflow the stack in ELK. A level with links is cut to its most linked nodes; a level without links is only drawn as a grid.
+export const MAX_LEVEL_NODES = 400
+export const MAX_LEVEL_LINKS = 1200
 export const MAX_GRID_NODES = 1000
 export const LAYOUT_TIMEOUT_MS = 20_000
 

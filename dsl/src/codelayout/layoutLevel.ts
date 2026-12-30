@@ -1,14 +1,18 @@
 import type { FactLink } from '../facts/types'
 import type { ELK, ElkExtendedEdge, ElkNode } from 'elkjs/lib/elk-api'
+import { fastLayout } from './fastLayout'
 import { routeCrosses } from './linkCrossings'
 import { labelSize, labelText, LABEL_HEIGHT } from './nodeSize'
 import type { ChartEdge, ChartLayout, ChartNodeBox, LevelInput, NodeSizeFn } from './types'
 
 const LAYER_GAP = 90
-const LABEL_MARGIN = 24 // room between a label and each end of its gap
 const LABEL_LIFT = 4 // label rests this far above its line
 const LANE_FIRST = LABEL_HEIGHT + 16 // below the lowest node, so a label fits between node and lane
 const LANE_STEP = LABEL_HEIGHT + 16
+
+// ELK needs seconds beyond this (measured, no labels: 60 nodes/160 links 0.4 s, 150/430 7.6 s); bigger levels use fastLayout.
+export const ELK_MAX_NODES = 60
+export const ELK_MAX_LINKS = 180
 
 // Left to right. Text order breaks ties, so equal input gives equal output. Walking in text order reverses the
 // link that closes a cycle (greedy reverses the wrong one and scrambles the row).
@@ -64,6 +68,8 @@ export async function layoutLevel(level: LevelInput, sizes: NodeSizeFn): Promise
     return { id: `${group[0].from}>${group[0].to}>${kinds.join('+')}`, from: group[0].from, to: group[0].to, label, size: labelSize(label), certainty, count } as const
   })
 
+  if (level.nodes.length > ELK_MAX_NODES || edges.length > ELK_MAX_LINKS) return layoutFast(level, edges, sizes)
+
   const root: ElkNode = {
     id: 'root',
     layoutOptions: OPTIONS,
@@ -72,9 +78,7 @@ export async function layoutLevel(level: LevelInput, sizes: NodeSizeFn): Promise
       id: e.id,
       sources: [e.from],
       targets: [e.to],
-      // ELK gives a label its own layer with a full gap on each side; shrink the width so the ends sit
-      // max(2 gaps, label + 2 margins) apart. Text must be non-empty or ELK's JSON import drops the label.
-      labels: [{ id: `${e.id}:label`, text: ' ', width: Math.max(0, e.size.width - 2 * (LAYER_GAP - LABEL_MARGIN)), height: e.size.height }],
+      // No ELK label: a label costs a dummy node per link (about 3x the time) and its own wide layer. Labels are placed below.
     })),
   }
   const laid = await elk.layout(root)
@@ -128,6 +132,17 @@ export async function layoutLevel(level: LevelInput, sizes: NodeSizeFn): Promise
   return normalise([...boxes.values()], spreadLabels(out, [...boxes.values()]))
 }
 
+function layoutFast(level: LevelInput, edges: { id: string; from: string; to: string; label: string; size: { width: number; height: number }; certainty: 'proven' | 'approximate'; count: number }[], sizes: NodeSizeFn): ChartLayout {
+  const laid = fastLayout(level.nodes.map((n) => ({ id: n.id, ...sizes(n) })), edges)
+  const out: ChartEdge[] = edges.map((e) => {
+    const points = laid.points.get(e.id)!
+    const x = (points[0].x + points[1].x) / 2 - e.size.width / 2
+    const top = topOfLine(points, x, x + e.size.width) ?? points[0].y
+    return { id: e.id, from: e.from, to: e.to, label: e.label, certainty: e.certainty, count: e.count, points, labelBox: { x, y: top - LABEL_LIFT - e.size.height, ...e.size } }
+  })
+  return normalise(laid.nodes, spreadLabels(out, laid.nodes, true))
+}
+
 const LABEL_GAP = 2 // clear air kept around a label
 
 const touches = (a: Rect, b: Rect, gap: number) => a.x < b.x + b.width + gap && b.x < a.x + a.width + gap && a.y < b.y + b.height + gap && b.y < a.y + a.height + gap
@@ -135,14 +150,14 @@ const touches = (a: Rect, b: Rect, gap: number) => a.x < b.x + b.width + gap && 
 // A label that lands on another label, a node or another link's line moves along its own line or up, never down.
 // Order of tries: sideways first (cheap), then up one label height at a time. If nothing is clear, the first spot with
 // no label or node on it wins; failing that the label stays. shortcut: greedy in link order, not optimal.
-function spreadLabels(edges: ChartEdge[], nodes: ChartNodeBox[]): ChartEdge[] {
+function spreadLabels(edges: ChartEdge[], nodes: ChartNodeBox[], cheap = false): ChartEdge[] {
   const placed: Rect[] = []
   return edges.map((e) => {
     const box = e.labelBox
     if (!box) return e
-    const foreign = edges.filter((o) => o !== e).map((o) => o.points)
+    const foreign = cheap ? [] : edges.filter((o) => o !== e).map((o) => o.points)
     const spots: Rect[] = []
-    for (let up = 0; up <= 4; up++) for (const dx of [0, 40, -40, 80, -80, 120, -120]) {
+    for (let up = 0; up <= 4; up++) for (const dx of cheap ? [0, 40, -40] : [0, 40, -40, 80, -80, 120, -120]) {
       const x = box.x + dx
       const top = topOfLine(e.points, x, x + box.width)
       if (top === null) continue
