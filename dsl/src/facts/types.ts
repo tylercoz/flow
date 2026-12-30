@@ -56,7 +56,7 @@ export interface FactLink {
 }
 
 /** A note about input the parser could not read. Never a crash. */
-export interface Problem { readonly file: string; readonly line: number | null; readonly message: string }
+export interface Problem { readonly file: string; readonly line: number | null; readonly message: string; readonly members?: readonly string[] } // members: crate folders to open, on a not-a-crate problem
 
 export interface FactList {
   readonly language: string
