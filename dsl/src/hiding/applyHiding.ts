@@ -6,6 +6,7 @@ export interface HideSettings {
   readonly opened: string | null // node whose inside is shown; null: the root
   readonly depth: number | null // levels below the opened node; null: no limit
   readonly hidePrivate: boolean
+  readonly showCrateVisible: boolean // with hidePrivate: pub(crate) and pub(super) count as non-private, and keep their private module
   readonly hideTests: boolean
   readonly collapsed: readonly string[] // node ids whose children fold into them
   readonly focus: { readonly id: string; readonly n: number } | null // neighbours(id, n)
@@ -17,6 +18,7 @@ export const DEFAULT_HIDE_SETTINGS: HideSettings = {
   opened: null,
   depth: null,
   hidePrivate: false,
+  showCrateVisible: false,
   hideTests: true,
   collapsed: [],
   focus: null,
@@ -43,50 +45,71 @@ export function applyHiding(list: FactList, settings: HideSettings, profile: Lan
     return null
   }
 
+  // pub(in path) is non-private on purpose: its reach is chosen by the author.
+  const isPrivate = (n: FactNode): boolean =>
+    n.visibility === 'private' || (!settings.showCrateVisible && (n.visibility === 'pub(crate)' || n.visibility === 'pub(super)'))
+  const parentOf = (n: FactNode): FactNode | undefined => (n.parent === null ? undefined : byId.get(n.parent))
   const keptPrivate = new Set<string>()
+  // Keeps the private nodes from start up to the root. A node on the way that its own facts hide
+  // (kind, test, outside the opened node) ends the walk. Depth and collapse do not: a collapsed or
+  // depth-cut module still stands for the public items inside it.
+  const keepChain = (start: FactNode | undefined, onlyModules: boolean): boolean => {
+    let added = false
+    for (let n = start; n && n.id !== list.root; n = parentOf(n)) {
+      if (!passesOwn(n)) break
+      if (!isPrivate(n) || keptPrivate.has(n.id) || (onlyModules && n.kind !== 'module')) continue
+      keptPrivate.add(n.id)
+      added = true
+    }
+    return added
+  }
+  const passesOwn = (n: FactNode): boolean =>
+    (!kinds || kinds.has(n.kind)) && !(settings.hideTests && n.isTest) && (n.parent !== null || n.kind === profile.externalKind) &&
+    (!openedNode || openedPath.has(n.id) || levelsBelowOpened(n) !== null)
   let memo = new Map<string, boolean>()
-  const passesAlone = (n: FactNode, ignoreDepth = false): boolean => { // every rule except the private one and the parent's
+  const passes = (n: FactNode): boolean => { // every rule except the private one, parent included
     if (n.id === list.root) return true
     if (kinds && !kinds.has(n.kind)) return false
     if (settings.hideTests && n.isTest) return false
     if (n.parent === null) return n.kind === profile.externalKind
+    if (!shown(byId.get(n.parent))) return false
     if (collapsed.has(n.parent)) return false
     if (openedNode && !openedPath.has(n.id)) {
       const below = levelsBelowOpened(n)
-      if (below === null || (!ignoreDepth && settings.depth !== null && below > settings.depth)) return false
+      if (below === null || (settings.depth !== null && below > settings.depth)) return false
     }
     return true
   }
-  const passes = (n: FactNode): boolean => passesAlone(n) && (n.parent === null || shown(byId.get(n.parent)))
   const shown = (n: FactNode | undefined): boolean => {
     if (!n) return false
     const cached = memo.get(n.id)
     if (cached !== undefined) return cached
-    const hiddenAsPrivate = settings.hidePrivate && n.visibility === 'private' && n.id !== list.root && !keptPrivate.has(n.id)
+    const hiddenAsPrivate = settings.hidePrivate && isPrivate(n) && n.id !== list.root && !keptPrivate.has(n.id)
     const result = !hiddenAsPrivate && passes(n)
     memo.set(n.id, result)
     return result
   }
 
-  // A private node stays when a shown, non-private node links to it, or when a child would show
-  // and is non-private or kept itself (depth aside: a private module holding re-exported pub types). Growing
-  // keptPrivate can show more nodes, so repeat until nothing is added.
+  // A private node stays when a shown, non-private node links to it. An imports link (`pub use`
+  // makes no node) also keeps every private module above its target, so the re-export is
+  // reachable. Growing keptPrivate can show more parents, so repeat until nothing is added.
+  // Only a target that passes every other rule keeps its modules, else they would show empty.
   for (let grew = settings.hidePrivate; grew; ) {
     grew = false
     memo = new Map()
-    for (const c of list.nodes) {
-      const p = c.parent === null ? undefined : byId.get(c.parent)
-      if (!p || p.visibility !== 'private' || keptPrivate.has(p.id) || p.id === list.root) continue
-      if ((c.visibility !== 'private' || keptPrivate.has(c.id)) && passesAlone(c, true) && passesAlone(p)) {
-        keptPrivate.add(p.id)
-        grew = true
+    if (settings.showCrateVisible) {
+      for (const n of list.nodes) {
+        const p = parentOf(n)
+        if (p?.kind === 'module' && (n.visibility === 'pub(crate)' || n.visibility === 'pub(super)') && passesOwn(n)) grew = keepChain(p, true) || grew
       }
     }
     for (const l of links) {
       const to = byId.get(l.to)
       const from = byId.get(l.from)
-      if (!to || !from || to.visibility !== 'private' || keptPrivate.has(to.id) || l.from === l.to) continue
-      if (from.visibility !== 'private' && shown(from) && passes(to)) {
+      if (!to || !from || l.from === l.to || isPrivate(from) || !shown(from)) continue
+      if (l.kind === 'imports') {
+        grew = keepChain(to, false) || grew
+      } else if (isPrivate(to) && !keptPrivate.has(to.id) && passes(to)) {
         keptPrivate.add(to.id)
         grew = true
       }

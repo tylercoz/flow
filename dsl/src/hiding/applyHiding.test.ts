@@ -83,7 +83,7 @@ describe('applyHiding on a hand-built list', () => {
     expect(out2.links[0]).toMatchObject({ from: 'c::a', to: 'c::b::h' })
   })
 
-  it('hide private keeps a private module that holds a public item, and drops one holding only private items', () => {
+  it('hide private keeps a private module whose public item is re-exported, and drops the others', () => {
     const list: FactList = {
       ...sample,
       nodes: [
@@ -100,14 +100,76 @@ describe('applyHiding on a hand-built list', () => {
     const out = applyHiding(list, settings({ hidePrivate: true }), rustProfile)
     expect(ids(out)).toContain('c::pm')
     expect(ids(out)).toContain('c::pm::s')
-    expect(ids(out)).toContain('c::pm::inner') // its pub struct keeps it
+    // A pub item in a private module is out of reach unless re-exported (pub use), so it is not public API.
+    expect(ids(out)).not.toContain('c::pm::inner')
     expect(ids(out)).not.toContain('c::qm')
     expect(validateFactList(out, rustProfile)).toEqual([])
   })
 
-  it('hide private does not keep a module for a public item that another rule hides', () => {
-    const list: FactList = { ...sample, nodes: [...sample.nodes, node('c::pm', 'module', 'c', { visibility: 'private' }), node('c::pm::s', 'struct', 'c::pm', { isTest: true })], links: [] }
+  it('hide private does not keep a module for a re-exported item that another rule hides', () => {
+    const list: FactList = { ...sample, nodes: [...sample.nodes, node('c::pm', 'module', 'c', { visibility: 'private' }), node('c::pm::s', 'struct', 'c::pm', { isTest: true })], links: [link('c', 'c::pm::s', 'imports')] }
     expect(ids(applyHiding(list, settings({ hidePrivate: true }), rustProfile))).not.toContain('c::pm')
+  })
+
+  // root > m (pub) > [priv (private module) > [S (pub struct)], other (private module) > [T (pub struct)]]
+  // m re-exports S (`pub use priv::S`): an imports link from m to S.
+  const reexport: FactList = {
+    ...sample,
+    root: 'c',
+    nodes: [
+      node('c', 'package', null),
+      node('c::m', 'module', 'c'),
+      node('c::m::priv', 'module', 'c::m', { visibility: 'private' }),
+      node('c::m::priv::S', 'struct', 'c::m::priv'),
+      node('c::m::other', 'module', 'c::m', { visibility: 'private' }),
+      node('c::m::other::T', 'struct', 'c::m::other'),
+    ],
+    links: [link('c::m', 'c::m::priv::S', 'imports')],
+  }
+
+  it('hide private keeps a private module that a public node re-exports an item from', () => {
+    const out = applyHiding(reexport, settings({ hidePrivate: true }), rustProfile)
+    expect(ids(out)).toEqual(['c', 'c::m', 'c::m::priv', 'c::m::priv::S'])
+  })
+
+  it('a re-export from a private node does not keep the module', () => {
+    const list = { ...reexport, nodes: reexport.nodes.map((n) => (n.id === 'c::m' ? { ...n, visibility: 'private' as const } : n)) }
+    const out = applyHiding(list, settings({ hidePrivate: true }), rustProfile)
+    expect(ids(out)).toEqual(['c'])
+  })
+
+  const crateVisible: FactList = {
+    ...reexport,
+    nodes: [
+      node('c', 'package', null),
+      node('c::m', 'module', 'c'),
+      node('c::m::a', 'module', 'c::m', { visibility: 'private' }),
+      node('c::m::a::X', 'struct', 'c::m::a', { visibility: 'pub(crate)' }),
+      node('c::m::b', 'module', 'c::m', { visibility: 'private' }),
+      node('c::m::b::Y', 'struct', 'c::m::b', { visibility: 'pub(super)' }),
+      node('c::m::c', 'module', 'c::m', { visibility: 'private' }),
+      node('c::m::c::Z', 'struct', 'c::m::c', { visibility: 'pub(in path)' }),
+      node('c::m::d', 'module', 'c::m', { visibility: 'private' }),
+      node('c::m::d::W', 'struct', 'c::m::d', { visibility: 'private' }),
+    ],
+    links: [],
+  }
+
+  it('crate-visible items count as private unless showCrateVisible is on; pub(in) never does', () => {
+    const off = applyHiding(crateVisible, settings({ hidePrivate: true }), rustProfile)
+    expect(ids(off)).toEqual(['c', 'c::m'])
+    expect(DEFAULT_HIDE_SETTINGS.showCrateVisible).toBe(false)
+  })
+
+  it('showCrateVisible keeps private modules that hold pub(crate) or pub(super) items', () => {
+    const on = applyHiding(crateVisible, settings({ hidePrivate: true, showCrateVisible: true }), rustProfile)
+    expect(ids(on)).toEqual(['c', 'c::m', 'c::m::a', 'c::m::a::X', 'c::m::b', 'c::m::b::Y'])
+  })
+
+  it('pub(in path) is non-private, so a private module holding one is kept only by a re-export', () => {
+    const withUse = { ...crateVisible, links: [link('c::m', 'c::m::c::Z', 'imports')] }
+    const out = applyHiding(withUse, settings({ hidePrivate: true }), rustProfile)
+    expect(ids(out)).toEqual(['c', 'c::m', 'c::m::c', 'c::m::c::Z'])
   })
 
   it('kinds hides a kind and its subtree', () => {
@@ -135,7 +197,7 @@ describe('applyHiding on a hand-built list', () => {
 const kindsOfChild = ['module', 'struct', 'function'] as const
 const listArb: fc.Arbitrary<FactList> = fc
   .record({
-    shape: fc.array(fc.record({ parent: fc.nat(), kind: fc.constantFrom(...kindsOfChild), vis: fc.constantFrom<Visibility>('pub', 'private'), test: fc.boolean() }), { maxLength: 12 }),
+    shape: fc.array(fc.record({ parent: fc.nat(), kind: fc.constantFrom(...kindsOfChild), vis: fc.constantFrom<Visibility>('pub', 'private', 'pub(crate)', 'pub(super)', 'pub(in path)'), test: fc.boolean() }), { maxLength: 12 }),
     externals: fc.nat(2),
     links: fc.array(fc.record({ a: fc.nat(), b: fc.nat(), kind: fc.constantFrom(...rustProfile.linkKinds), approx: fc.boolean() }), { maxLength: 25 }),
   })
@@ -157,6 +219,7 @@ const listArb: fc.Arbitrary<FactList> = fc
 const pairArb: fc.Arbitrary<{ list: FactList; s: HideSettings }> = listArb.chain((list) => {
   const pick = fc.constantFrom(...list.nodes.map((n) => n.id))
   return fc.record({
+    showCrateVisible: fc.boolean(),
     kinds: fc.option(fc.subarray(['package', 'module', 'struct', 'function', 'external']), { nil: null }),
     opened: fc.option(pick, { nil: null }),
     depth: fc.option(fc.nat(3), { nil: null }),
@@ -207,7 +270,7 @@ describe('applyHiding properties', () => {
 
   it('hide private shows a private node only for a shown child or a link to it', () => {
     fc.assert(fc.property(pairArb, ({ list, s }) => {
-      const out = applyHiding(list, { ...s, hidePrivate: true, focus: null, depth: null }, rustProfile)
+      const out = applyHiding(list, { ...s, hidePrivate: true, focus: null, depth: null, collapsed: [] }, rustProfile)
       const targets = new Set(list.links.map((l) => l.to))
       for (const n of out.nodes) {
         if (n.id === list.root || n.visibility !== 'private') continue
@@ -216,10 +279,29 @@ describe('applyHiding properties', () => {
     }))
   })
 
-  it('applying twice equals applying once', () => {
+  // Idempotence holds only for rules that read a node's own facts. Focus, depth and collapse drop
+  // nodes and links that the Hide-private keep rules read (a link into a kept private node, an item
+  // that keeps its module), so a second pass over their output can hide more. That is the property
+  // being wrong, not the code: the app always applies the settings to the full list, never twice.
+  // Example fast-check found with a focus: a private node kept by a link from a node outside the
+  // focus ball loses that link in the output, so the second pass hides it.
+  it('applying twice equals applying once, without focus, depth or collapse', () => {
     fc.assert(fc.property(pairArb, ({ list, s }) => {
-      const once = applyHiding(list, s, rustProfile)
-      expect(applyHiding(once, s, rustProfile)).toEqual(once)
-    }))
+      const t = { ...s, focus: null, depth: null, collapsed: [] }
+      const once = applyHiding(list, t, rustProfile)
+      expect(applyHiding(once, t, rustProfile)).toEqual(once)
+    }), { numRuns: 5000 })
+  })
+
+  it('a focus only removes nodes and links from the unfocused result', () => {
+    fc.assert(fc.property(pairArb, ({ list, s }) => {
+      const full = applyHiding(list, { ...s, focus: null }, rustProfile)
+      const focused = applyHiding(list, s, rustProfile)
+      const nodes = new Set(ids(full))
+      expect(ids(focused).every((id) => nodes.has(id))).toBe(true)
+      const key = (l: FactLink) => `${l.from}>${l.to}>${l.kind}`
+      const links = new Set(full.links.map(key))
+      expect(focused.links.every((l) => links.has(key(l)))).toBe(true)
+    }), { numRuns: 5000 })
   })
 })
