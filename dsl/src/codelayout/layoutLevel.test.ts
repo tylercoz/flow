@@ -75,6 +75,13 @@ describe('layoutLevel', () => {
     expect(out.edges.find((e) => e.from === 'a' && e.to === 'b')!.label).toBe('calls, a very long link kind name here ×4')
   })
 
+  it('keeps labels of a fan of links apart', async () => {
+    const out = await layoutLevel(level(['h', 'a', 'b', 'c', 'd'], [['h', 'a', 'uses type'], ['h', 'b', 'uses type'], ['h', 'c', 'uses type'], ['h', 'd', 'uses type'], ['a', 'b', 'uses type']]), nodeSize)
+    check(out)
+    const labels = out.edges.map((e) => e.labelBox!)
+    for (const [i, a] of labels.entries()) for (const b of labels.slice(i + 1)) expect(overlap(a, b)).toBe(false)
+  })
+
   it('keeps every box apart for a wider graph', async () => {
     const ids = Array.from({ length: 12 }, (_, i) => `n${i}`)
     const pairs: [string, string][] = ids.flatMap((id, i) => [[id, ids[(i * 5 + 1) % 12]], [id, ids[(i * 7 + 3) % 12]]] as [string, string][]).filter(([a, b]) => a !== b)

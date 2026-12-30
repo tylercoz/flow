@@ -1,4 +1,4 @@
-import { Background, ReactFlow, ReactFlowProvider, useReactFlow, MarkerType, type Edge, type Node } from '@xyflow/react'
+import { Background, MiniMap, ReactFlow, ReactFlowProvider, useReactFlow, MarkerType, type Edge, type Node } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { layoutLevel } from '../codelayout/layoutLevel'
@@ -52,6 +52,7 @@ function Chart({ factList, profile = rustProfile, settings: controlled, onSettin
   const [selected, setSelected] = useState<string | null>(null)
   const [result, setResult] = useState<{ level: LevelInput; layout: ChartLayout } | null>(null)
   const [shownKinds, setShownKinds] = useState<string[]>([])
+  const [sideOpen, setSideOpen] = useState(true)
   const { fitView, setViewport } = useReactFlow()
   const canvas = useRef<HTMLDivElement>(null)
 
@@ -105,21 +106,24 @@ function Chart({ factList, profile = rustProfile, settings: controlled, onSettin
       <div className="cc-toolbar">
         {canGoBack(factList, settings) && <button type="button" className="cc-back" onClick={() => { setSelected(null); change(openLevel(settings, parentLevel(factList, settings))) }}>Back</button>}
         <span className="cc-title">{owner?.name ?? ''}</span>
+        <button type="button" className="cc-fit" onClick={() => void fitView({ padding: FIT_PADDING / Math.max(1, Math.min(canvas.current?.clientWidth ?? 1, canvas.current?.clientHeight ?? 1)), minZoom: 0.02, maxZoom: 1, duration: 200 })}>Fit all</button>
+        <button type="button" className="cc-side-toggle" aria-pressed={sideOpen} onClick={() => setSideOpen(!sideOpen)}>{sideOpen ? 'Hide panels' : 'Show panels'}</button>
       </div>
       <div className="cc-main">
       <div className="cc-canvas" ref={canvas}>
-        <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} nodesDraggable={false} nodesConnectable={false} elementsSelectable minZoom={0.1} proOptions={{ hideAttribution: true }}
+        <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} nodesDraggable={false} nodesConnectable={false} elementsSelectable minZoom={0.02} proOptions={{ hideAttribution: true }}
           onNodeClick={(_, n) => { setSelected(n.id); onSelect?.(n.id) }} onPaneClick={() => { setSelected(null); onSelect?.(null) }}>
           <Background />
+          <MiniMap pannable zoomable className="cc-minimap" nodeColor="var(--cc-line)" nodeStrokeWidth={0} maskColor="var(--cc-mask)" />
         </ReactFlow>
       </div>
-      <div className="cc-side">
+      {sideOpen && <div className="cc-side">
         <HidingPanel settings={settings} profile={profile} names={names} onChange={change} shownLinkKinds={shownKinds} onShownLinkKinds={setShownKinds} />
         {node && (
           <InfoPanel list={factList} node={node} collapsed={settings.collapsed.includes(node.id)} focused={settings.focus?.id === node.id}
             onCollapse={(id) => change(toggleCollapsed(settings, id))} onFocus={(id) => change(setFocus(settings, id, settings.focus?.n ?? 1))} onClose={() => setSelected(null)} />
         )}
-      </div>
+      </div>}
       </div>
     </div>
   )

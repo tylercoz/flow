@@ -125,7 +125,35 @@ export async function layoutLevel(level: LevelInput, sizes: NodeSizeFn): Promise
     return { ...base, points, labelBox: { x, y: top - LABEL_LIFT - e.size.height, ...e.size } }
   })
 
-  return normalise([...boxes.values()], out)
+  return normalise([...boxes.values()], spreadLabels(out, [...boxes.values()]))
+}
+
+const LABEL_GAP = 2 // clear air kept around a label
+
+const touches = (a: Rect, b: Rect, gap: number) => a.x < b.x + b.width + gap && b.x < a.x + a.width + gap && a.y < b.y + b.height + gap && b.y < a.y + a.height + gap
+
+// A label that lands on another label, a node or another link's line moves along its own line or up, never down.
+// Order of tries: sideways first (cheap), then up one label height at a time. If nothing is clear, the first spot with
+// no label or node on it wins; failing that the label stays. shortcut: greedy in link order, not optimal.
+function spreadLabels(edges: ChartEdge[], nodes: ChartNodeBox[]): ChartEdge[] {
+  const placed: Rect[] = []
+  return edges.map((e) => {
+    const box = e.labelBox
+    if (!box) return e
+    const foreign = edges.filter((o) => o !== e).map((o) => o.points)
+    const spots: Rect[] = []
+    for (let up = 0; up <= 4; up++) for (const dx of [0, 40, -40, 80, -80, 120, -120]) {
+      const x = box.x + dx
+      const top = topOfLine(e.points, x, x + box.width)
+      if (top === null) continue
+      spots.push({ x, y: top - LABEL_LIFT - box.height - up * (box.height + LABEL_GAP), width: box.width, height: box.height })
+    }
+    const blocked = (s: Rect) => placed.some((p) => touches(s, p, LABEL_GAP)) || nodes.some((n) => touches(s, n, LABEL_GAP))
+    const onLine = (s: Rect) => foreign.some((pts) => routeCrosses(pts, [s], 0))
+    const spot = spots.find((s) => !blocked(s) && !onLine(s)) ?? spots.find((s) => !blocked(s)) ?? box
+    placed.push(spot)
+    return spot === box ? e : { ...e, labelBox: spot }
+  })
 }
 
 function span(boxes: Map<string, ChartNodeBox>, e: { from: string; to: string }): number {
@@ -182,3 +210,4 @@ function normalise(nodes: ChartNodeBox[], edges: ChartEdge[]): ChartLayout {
     height: maxY - minY,
   }
 }
+

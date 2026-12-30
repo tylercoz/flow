@@ -1489,6 +1489,14 @@ diagram "Code mode parses a crate under the dev server (module worker)" e2e file
   ReadOnlyCanvas -> DevChart "the module worker starts"
   use Asserts44
 }
+
+text Asserts45 "Asserts: Fit all shows every node, the minimap shows, panels hide"
+diagram "Fit all brings every node into the canvas, the minimap shows, and the panels can hide" e2e file "e2e/codechart.spec.ts" {
+  Developer -> ReadOnlyCanvas "clicks Fit all and Hide panels"
+  box FitView "Every node inside the canvas"
+  ReadOnlyCanvas -> FitView "the minimap shows the whole chart"
+  use Asserts45
+}
 `
 
 // The files of a new project: the starter text, its unit tests and its end-to-end views.

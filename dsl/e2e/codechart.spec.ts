@@ -119,3 +119,21 @@ test('Code mode parses a crate under the dev server (module worker)', async ({ p
   await expect(page.locator('.react-flow__node').first()).toBeVisible({ timeout: 60_000 })
   expect(errors).toEqual([])
 })
+test('Fit all brings every node into the canvas, the minimap shows, and the panels can hide', async ({ page }) => {
+  await open(page)
+  await expect(page.locator('.cc-minimap')).toBeVisible()
+  await page.getByRole('button', { name: 'Fit all' }).click()
+  await expect.poll(() => page.evaluate(() => {
+    const c = document.querySelector('.cc-canvas')!.getBoundingClientRect()
+    return [...document.querySelectorAll('.react-flow__node')].every((n) => {
+      const r = n.getBoundingClientRect()
+      return r.left >= c.left - 1 && r.right <= c.right + 1 && r.top >= c.top - 1 && r.bottom <= c.bottom + 1
+    })
+  })).toBe(true)
+  const before = (await page.locator('.cc-canvas').boundingBox())!.width
+  await page.getByRole('button', { name: 'Hide panels' }).click()
+  await expect(page.locator('.cc-side')).toHaveCount(0)
+  expect((await page.locator('.cc-canvas').boundingBox())!.width).toBeGreaterThan(before)
+  await page.getByRole('button', { name: 'Show panels' }).click()
+  await expect(page.locator('.cc-side')).toBeVisible()
+})
