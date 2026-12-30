@@ -21,7 +21,9 @@ Rules a reviewer can check:
 
 - An impl node sits inside the module that contains the `impl` block, not inside the struct.
 - A trait's methods are not nodes. Methods of `impl Trait for T` are nodes of that impl.
-- A nested function inside a function body is not a node. A `mod` inside a function body is not a node.
+- A nested function inside a function body is not a node. A `mod` inside a function body is not a node. Each function and method keeps `data.nestedItems`, the count of fns, structs, enums, traits and impls written in its body (absent when 0), so the info panel can say "12 items inside the body are not shown".
+- A module keeps `data.macroRules`, the count of `macro_rules!` it defines (absent when 0), for the text of an empty level.
+- `cfg_*! { fn a() {} }` inside an `impl` or `trait` body is read like the module-level idiom: its tokens are re-parsed as members. One that is not a plain member list is a problem with file and line.
 - `const`, `static` and type aliases are not nodes in version one. They are facts on their module: `consts` lists `{ name, form (const, static, type), type text, line }`. Promote them to nodes later if wanted (section 9).
 - Items made by macros (`macro_rules!` output, derives) are not nodes.
 
@@ -145,6 +147,8 @@ More parsers (Python, C) must fit later. One parser per language, each in its ow
 | --- | --- | --- |
 | Approximate method calls | `x.method()` has no known receiver type | Type inference, or an optional `rust-analyzer` pass |
 | No macro expansion | The parser reads text, not expanded code. One idiom is read: a module-level call whose tokens are only items (cfg_fs! { pub mod fs; }, #![feature = "x"] kept as an attr) is re-parsed as items, and each node carries the attr `macro:name`. A macro_rules! body is never read. A call that holds items but is not a plain item list (itflags!, hyper fi_fn!, tokio mock!) is not read and is a problem; the first problem reads skipped: N files and M macro calls not read | Optional expansion step |
+| Macro-generated items (counts measured on real crates) | Only calls whose body is a plain item list are read. A call that generates items from a pattern (hyper `ffi_fn!`, serde `box_forwarded_impl!` and `deref_impl!`, tokio `generate_addr_of_methods!` and `mock!`) is a problem (`macro x! holds items but is not a list of Rust items; not read`), also inside impl and trait bodies. Calls not read, first problem: anyhow 0, semver 0, serde_json 7, serde 23, rand 0, clap_builder 0, hyper 20, tokio 26, ripgrep 1. Facts that are not nodes: `macro_rules!` definitions per crate (the `macroRules` counts): anyhow 15, serde_json 36, serde 47, rand 26, clap_builder 14, hyper 23, tokio 123, ripgrep 13 | Optional expansion step |
+| Items inside fn bodies | Counted in `nestedItems`, not nodes. Per crate: anyhow 19, semver 15, serde_json 115, serde 103, rand 31, clap_builder 5, hyper 40, tokio 376, ripgrep 1 | Promote to nodes if wanted |
 | Both cfg branches are nodes | cfg_a! { fn f() {} } cfg_b! { fn f() {} } give  and #2; a mod x; named twice in one parent is read once | Evaluate chosen cfg flags |
 | No type inference | Needs a compiler front end | Same as above |
 | No trait dispatch | Target depends on types | Link to all impls of the trait, dashed |

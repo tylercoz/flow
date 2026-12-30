@@ -66,6 +66,7 @@ const CONST_FORMS: Readonly<Record<string, ConstFact['form']>> = { const_item: '
 const WRAPPED_WORDS = /\b(mod|fn|struct|enum|trait|impl|use|const|static|type)\b/
 const NODE_WORDS = /\b(mod|fn|struct|enum|trait|impl)\b/
 const ITEM_LIST = new Set([...Object.keys(ITEM_KINDS), ...Object.keys(CONST_FORMS), 'use_declaration', 'union_item', 'extern_crate_declaration', 'foreign_mod_item', 'attribute_item', 'inner_attribute_item', 'line_comment', 'block_comment', 'macro_invocation', 'macro_definition'])
+const BODY_MEMBERS = new Set(['function_item', 'function_signature_item', 'const_item', 'type_item', 'associated_type', 'attribute_item', 'line_comment', 'block_comment', 'macro_invocation'])
 const MAX_MACRO_DEPTH = 3
 const NOT_A_FIELD = new Set(['visibility_modifier', 'attribute_item', 'line_comment', 'block_comment'])
 const NAMED_TYPES = new Set(['type_identifier', 'scoped_type_identifier', 'generic_type'])
@@ -89,6 +90,8 @@ function docLine(comments: readonly Node[]): string | null {
   }
   return null
 }
+
+const nestedOf = (n: number): { nestedItems?: number } => (n > 0 ? { nestedItems: n } : {})
 
 /** Attributes and outer doc comments written right above `kids[idx]`. */
 function metaOf(kids: readonly Node[], idx: number): Meta {
@@ -197,7 +200,7 @@ function flattenUse(n: Node, prefix: readonly string[], out: { path: string[]; a
   }
 }
 
-interface CallState { from: string; ctx: RefCtx; panic: boolean; bindings: Bindings | null }
+interface CallState { from: string; ctx: RefCtx; panic: boolean; nested: number; bindings: Bindings | null }
 
 export class Collector {
   readonly nodes: FactNode[] = []
@@ -209,6 +212,7 @@ export class Collector {
   readonly read = new Set<string>() // files whose text was parsed
   readonly skippedMacros: Problem[] = [] // module-level macro calls that hold items but were not read
 
+  private macroRules = 0 // `macro_rules!` seen by the current gather
   private readonly files: ReadonlyMap<string, string>
   private readonly active: string[] = [] // module files being read, to stop #[path] loops
   private readonly parser: RustParserLike
@@ -236,7 +240,7 @@ export class Collector {
       return innerDoc(root)
     })
     this.active.pop()
-    if (doc) this.nodes[0] = { ...node, doc }
+    if (doc) this.nodes[0] = { ...this.nodes[0], doc }
     this.withForeign(0, foreign)
     this.readTargets(name)
   }
@@ -272,7 +276,7 @@ export class Collector {
           this.active.pop()
           return innerDoc(root)
         })
-        if (doc) this.nodes[at] = { ...node, doc }
+        if (doc) this.nodes[at] = { ...this.nodes[at], doc }
         this.withForeign(at, foreign)
       })
     }
@@ -305,7 +309,13 @@ export class Collector {
     const items: Entry[] = []
     const trees: Tree[] = [] // sub-trees of wrapper macros: they must outlive the items read from them
     try {
+      this.macroRules = 0
       this.gather(node, scope, items, trees, 0)
+      // Read before the items below: their own containers reset the counter.
+      if (this.macroRules > 0) {
+        const at = this.nodes.findLastIndex((n) => n.id === parentId)
+        this.nodes[at] = { ...this.nodes[at], data: { ...this.nodes[at].data, macroRules: this.macroRules } }
+      }
       // Ids are made over all items of the module at once, so two `cfg_*! { fn pick() {} }` branches become `pick` and `pick#2`.
       const ids = dedupeIds(items.map((i) => buildId(parentId, i.seg)))
       const from = this.nodes.length
@@ -326,6 +336,7 @@ export class Collector {
     kids.forEach((child, idx) => {
       if (child.type in ITEM_KINDS && !isBroken(child, scope.errors)) items.push({ kids, idx, seg: child.type === 'impl_item' ? implSegment(child) : (child.childForFieldName('name')?.text ?? ''), scope })
       else if (child.type in CONST_FORMS) scope.consts.push({ name: child.childForFieldName('name')?.text ?? '', form: CONST_FORMS[child.type], type: squash(child.childForFieldName('type') ?? child), line: line(child) })
+      else if (child.type === 'macro_definition') this.macroRules++
       else if (child.type === 'use_declaration') this.readUse(child, scope)
       else if (child.type === 'foreign_mod_item') this.readForeign(child, scope)
       else if (child.type === 'macro_invocation') this.wrapper(child, scope, items, trees, depth)
@@ -351,6 +362,36 @@ export class Collector {
     }
     tree?.delete()
     if (NODE_WORDS.test(tt.text) && !this.skippedMacros.some((p) => p.file === scope.file && p.line === line(call))) this.skippedMacros.push({ file: scope.file, line: line(call), message: `macro ${name}! holds items but is not a list of Rust items; not read` })
+  }
+
+  /**
+   * The members of an `impl` or `trait` body, with each `cfg_net! { pub fn bind() {} }` call replaced by the members its tokens
+   * parse to (read as the body of a dummy impl or trait). A call that does not parse as members is listed as skipped.
+   */
+  private bodyKids(body: Node | null, form: 'impl' | 'trait', scope: Scope, trees: Tree[], depth = 0): Node[] {
+    const out: Node[] = []
+    for (const c of body?.namedChildren ?? []) {
+      if (c.type !== 'macro_invocation') {
+        out.push(c)
+        continue
+      }
+      const tt = c.namedChildren.find((k) => k.type === 'token_tree')
+      if (!tt || !WRAPPED_WORDS.test(tt.text)) continue
+      const tree = depth < MAX_MACRO_DEPTH ? this.parser.parse(`${'\n'.repeat(tt.startPosition.row)}${form} _ {${tt.text.slice(1, -1)}\n}`) : null
+      const dummy = tree?.rootNode.namedChildren[0]
+      const members = dummy?.childForFieldName('body')
+      if (tree && tree.rootNode.namedChildren.length === 1 && members && syntaxErrors(tree.rootNode).length === 0 && members.namedChildren.every((m) => BODY_MEMBERS.has(m.type))) {
+        trees.push(tree)
+        out.push(...this.bodyKids(members, form, scope, trees, depth + 1))
+        continue
+      }
+      tree?.delete()
+      if (NODE_WORDS.test(tt.text) && !this.skippedMacros.some((p) => p.file === scope.file && p.line === line(c))) {
+        const name = c.childForFieldName('macro')?.text.split('::').pop() ?? ''
+        this.skippedMacros.push({ file: scope.file, line: line(c), message: `macro ${name}! in an impl or trait holds items but is not a list of Rust items; not read` })
+      }
+    }
+    return out
   }
 
   /** `extern "C" { fn f(); static S: T; }`: the fns are listed on the module, the statics join its consts. */
@@ -407,18 +448,24 @@ export class Collector {
       case 'trait_item': {
         const generics = typeParamNames(item.childForFieldName('type_parameters'))
         const signatures: Signature[] = []
-        for (const f of item.childForFieldName('body')?.namedChildren ?? []) {
-          if (f.type !== 'function_signature_item' && f.type !== 'function_item') continue
-          const s = this.signature(f, id, { ...ctx, generics: [...generics, ...typeParamNames(f.childForFieldName('type_parameters'))] })
-          signatures.push({ name: f.childForFieldName('name')?.text ?? '', params: s.params, returns: s.returns })
+        const trees: Tree[] = [] // sub-trees of macros in the body: they outlive the signatures read from them
+        try {
+          const members = this.bodyKids(item.childForFieldName('body'), 'trait', scope, trees)
+          for (const f of members) {
+            if (f.type !== 'function_signature_item' && f.type !== 'function_item') continue
+            const s = this.signature(f, id, { ...ctx, generics: [...generics, ...typeParamNames(f.childForFieldName('type_parameters'))] })
+            signatures.push({ name: f.childForFieldName('name')?.text ?? '', params: s.params, returns: s.returns })
+          }
+          const consts = assocItems(members)
+          this.make(id, 'trait', item, parent, scope, m, { signatures, ...(consts.length > 0 ? { consts } : {}) })
+        } finally {
+          for (const t of trees) t.delete()
         }
-        const consts = assocItems(item.childForFieldName('body'))
-        this.make(id, 'trait', item, parent, scope, m, { signatures, ...(consts.length > 0 ? { consts } : {}) })
         return
       }
       case 'function_item': {
         const s = this.signature(item, id, { ...ctx, generics: typeParamNames(item.childForFieldName('type_parameters')) })
-        this.make(id, 'function', item, parent, scope, m, { params: s.params, returns: s.returns, isAsync: s.isAsync, isUnsafe: s.isUnsafe, mayPanic: s.mayPanic })
+        this.make(id, 'function', item, parent, scope, m, { params: s.params, returns: s.returns, isAsync: s.isAsync, isUnsafe: s.isUnsafe, mayPanic: s.mayPanic, ...nestedOf(s.nested) })
         return
       }
       case 'impl_item':
@@ -466,7 +513,7 @@ export class Collector {
     })
     this.active.pop()
     // The module spans its whole file, and the file's //! doc counts when the mod foo; line has none.
-    this.nodes[at] = { ...node, lines: [1, lineCount(text)], doc: m.doc ?? doc ?? null }
+    this.nodes[at] = { ...this.nodes[at], lines: [1, lineCount(text)], doc: m.doc ?? doc ?? null }
     this.withForeign(at, foreign)
   }
 
@@ -481,10 +528,19 @@ export class Collector {
     const traitPaths: string[][] = []
     if (traitNode && NAMED_TYPES.has(traitNode.type)) typePaths(traitNode, traitPaths)
     this.impls.push({ id, module: scope.module, target: paths[0] ?? null, trait: traitPaths[0] ?? null, generics, file: scope.file, line: line(item) })
-    const body = item.childForFieldName('body')
-    const consts = assocItems(body)
+    const trees: Tree[] = [] // sub-trees of macros in the body: they outlive the methods read from them
+    try {
+      this.implMembers(item, id, parent, scope, m, { target, trait, generics }, trees)
+    } finally {
+      for (const t of trees) t.delete()
+    }
+  }
+
+  private implMembers(item: Node, id: string, parent: string, scope: Scope, m: Meta, h: { target: string; trait: string | null; generics: readonly string[] }, trees: Tree[]): void {
+    const { target, trait, generics } = h
+    const kids = this.bodyKids(item.childForFieldName('body'), 'impl', scope, trees)
+    const consts = assocItems(kids)
     const node = this.make(id, 'impl', item, parent, scope, m, { target, trait, ...(consts.length > 0 ? { consts } : {}) }, 'pub')
-    const kids = body?.namedChildren ?? []
     const fns = kids.map((c, idx) => ({ c, idx })).filter((k) => k.c.type === 'function_item')
     const ids = dedupeIds(fns.map((f) => buildId(id, f.c.childForFieldName('name')?.text ?? '')))
     const inner: Scope = { ...scope, inTest: node.isTest, wrap: [] }
@@ -492,7 +548,7 @@ export class Collector {
       const fm = metaOf(kids, f.idx)
       const ctx: RefCtx = { file: scope.file, module: scope.module, impl: id, generics: [...generics, ...typeParamNames(f.c.childForFieldName('type_parameters'))] }
       const s = this.signature(f.c, ids[k], ctx)
-      this.make(ids[k], 'method', f.c, id, inner, fm, { params: s.params, returns: s.returns, isAsync: s.isAsync, isUnsafe: s.isUnsafe, selfForm: s.selfForm, mayPanic: s.mayPanic }, trait ? 'pub' : visibilityOf(f.c))
+      this.make(ids[k], 'method', f.c, id, inner, fm, { params: s.params, returns: s.returns, isAsync: s.isAsync, isUnsafe: s.isUnsafe, selfForm: s.selfForm, mayPanic: s.mayPanic, ...nestedOf(s.nested) }, trait ? 'pub' : visibilityOf(f.c))
     })
   }
 
@@ -550,15 +606,22 @@ export class Collector {
     if (ret) this.returnRefs(ret, from, ctx)
     const mods = fn.namedChildren.find((c) => c.type === 'function_modifiers')?.text ?? ''
     const body = fn.childForFieldName('body')
-    const st: CallState = { from, ctx, panic: false, bindings: body ? new Bindings(fn) : null }
+    const st: CallState = { from, ctx, panic: false, nested: 0, bindings: body ? new Bindings(fn) : null }
     if (body) this.walk(body, st, false)
-    return { params, returns: ret ? squash(ret) : null, isAsync: /\basync\b/.test(mods), isUnsafe: /\bunsafe\b/.test(mods), selfForm, mayPanic: st.panic }
+    return { params, returns: ret ? squash(ret) : null, isAsync: /\basync\b/.test(mods), isUnsafe: /\bunsafe\b/.test(mods), selfForm, mayPanic: st.panic, nested: st.nested }
   }
 
   private walk(n: Node, st: CallState, inClosure: boolean): void {
     switch (n.type) {
       case 'mod_item': // a module inside a body is not a node
         return
+      case 'function_item':
+      case 'struct_item':
+      case 'enum_item':
+      case 'trait_item':
+      case 'impl_item': // counted for the info panel; their calls still belong to this fn
+        st.nested++
+        break
       case 'closure_expression':
         inClosure = true
         break
@@ -621,9 +684,9 @@ export class Collector {
 }
 
 /** const X: T, 	ype X: the associated consts and types of a trait or impl body. */
-function assocItems(body: Node | null): ConstFact[] {
+function assocItems(kids: readonly Node[]): ConstFact[] {
   const out: ConstFact[] = []
-  for (const c of body?.namedChildren ?? []) {
+  for (const c of kids) {
     const name = c.childForFieldName('name')?.text
     if (!name) continue
     const t = c.childForFieldName('type') ?? c.childForFieldName('default_type')

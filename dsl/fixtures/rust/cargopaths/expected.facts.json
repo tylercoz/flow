@@ -87,7 +87,7 @@
   "links": [],
   "problems": [
     {
-      "file": "",
+      "file": "lib/main_lib.rs",
       "line": null,
       "message": "skipped: 2 files and 0 macro calls not read"
     },

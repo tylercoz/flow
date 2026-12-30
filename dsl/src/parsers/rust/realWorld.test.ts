@@ -47,7 +47,7 @@ describe('items inside wrapper macros (D1)', () => {
 describe('skipped code is reported (D2)', () => {
   it('starts with a count, then one problem per unreached file and per macro not read', async () => {
     const list = await facts('wrappers')
-    expect(list.problems[0]).toEqual({ file: '', line: null, message: 'skipped: 2 files and 1 macro calls not read' })
+    expect(list.problems[0]).toEqual({ file: 'src/lib.rs', line: null, message: 'skipped: 2 files and 1 macro calls not read' })
     expect(list.problems).toContainEqual({ file: 'src/orphan.rs', line: null, message: 'file not read: no `mod` reaches it' })
     expect(list.problems).toContainEqual({ file: 'build.rs', line: null, message: 'file not read: build script' })
     expect(list.problems).toContainEqual({ file: 'src/lib.rs', line: 27, message: 'macro bitflags! holds items but is not a list of Rust items; not read' })

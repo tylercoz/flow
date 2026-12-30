@@ -1,6 +1,6 @@
 import { sortPaths } from '../../facts/factIds'
 import type { FactList, Problem } from '../../facts/types'
-import { memberFolders, parseCargo, type Cargo } from './cargo'
+import { memberDirs, memberFolders, parseCargo, type Cargo } from './cargo'
 import { Collector, type RustParserLike } from './collect'
 import { resolveLinks } from './resolveLinks'
 
@@ -13,8 +13,10 @@ function capProblems(all: Problem[]): Problem[] {
 const MAX_SKIPPED_LISTED = 20 // per kind; the first problem holds the full count
 
 /** Why a file no `mod` reaches is not part of the chart, when Cargo says so. */
-function unreadReason(path: string, cargo: Cargo, root: string): string {
+function unreadReason(path: string, cargo: Cargo, root: string, others: readonly string[]): string {
   if (path === 'build.rs') return 'build script'
+  const pkg = others.filter((d) => path.startsWith(`${d}/`)).sort((a, b) => b.length - a.length)[0]
+  if (pkg) return `belongs to another package: ${pkg}`
   const bin = cargo.bins.find((b) => b.path === path)
   if (bin) return `binary target \`${bin.name}\``
   const dir = /^src\/bin\/([^/]+?)(\.rs|\/main\.rs)$/.exec(path)
@@ -47,18 +49,22 @@ export function parseCrate(files: ReadonlyMap<string, string>, parser: RustParse
   const name = cargo.name?.replace(/-/g, '_') ?? 'crate' // Rust turns `-` in a package name into `_` in paths
   const collector = new Collector(new Map(sorted.map((p) => [p, byPath.get(p) ?? ''])), parser)
   collector.readCrate(name, cargo.edition, rootFile)
-  if (!cargo.name) collector.problems.unshift({ file: 'Cargo.toml', line: null, message: byPath.has('Cargo.toml') ? 'no package name in Cargo.toml' : 'Cargo.toml not found' })
+  if (!cargo.name) collector.problems.unshift({ file: 'Cargo.toml', line: null, message: byPath.has('Cargo.toml') ? 'no package name in Cargo.toml' : 'no Cargo.toml found in this folder' })
   if (cargo.editionInherited) collector.problems.push({ file: 'Cargo.toml', line: null, message: 'edition is inherited from a workspace Cargo.toml that is not in this folder' })
+
+  // Members of a root package that is also a workspace, and path dependencies: their files are other packages, not unread code.
+  const others = [...new Set([...memberDirs(cargo.members, sorted), ...cargo.pathDeps])].filter((d) => d !== '' && d !== '.')
+  if (cargo.name && others.length > 0) collector.problems.push({ file: 'Cargo.toml', line: null, message: `other packages, not read: ${others.join(', ')}` })
 
   const unread = rootFile === null ? [] : sorted.filter((p) => p.endsWith('.rs') && !collector.read.has(p))
   const skipped: Problem[] = [
-    ...unread.slice(0, MAX_SKIPPED_LISTED).map((p) => ({ file: p, line: null, message: `file not read: ${unreadReason(p, cargo, rootFile ?? '')}` })),
+    ...unread.slice(0, MAX_SKIPPED_LISTED).map((p) => ({ file: p, line: null, message: `file not read: ${unreadReason(p, cargo, rootFile ?? '', others)}` })),
     ...(unread.length > MAX_SKIPPED_LISTED ? [{ file: '', line: null, message: `${unread.length - MAX_SKIPPED_LISTED} more files not read` }] : []),
     ...collector.skippedMacros.slice(0, MAX_SKIPPED_LISTED),
     ...(collector.skippedMacros.length > MAX_SKIPPED_LISTED ? [{ file: '', line: null, message: `${collector.skippedMacros.length - MAX_SKIPPED_LISTED} more macro calls not read` }] : []),
   ]
   // First, so the 50-problem cap never cuts it and the chart can show the count.
-  const summary: Problem[] = unread.length + collector.skippedMacros.length > 0 ? [{ file: '', line: null, message: `skipped: ${unread.length} files and ${collector.skippedMacros.length} macro calls not read` }] : []
+  const summary: Problem[] = unread.length + collector.skippedMacros.length > 0 ? [{ file: rootFile ?? 'Cargo.toml', line: null, message: `skipped: ${unread.length} files and ${collector.skippedMacros.length} macro calls not read` }] : []
 
   const linked = resolveLinks(collector.nodes, { uses: collector.uses, impls: collector.impls, types: collector.types, calls: collector.calls }, cargo.edition)
   return {

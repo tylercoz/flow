@@ -11,6 +11,7 @@ export interface Cargo {
   readonly bins: readonly CargoBin[]
   readonly isWorkspace: boolean // a [workspace] table with no [package]
   readonly members: readonly string[] // patterns of [workspace] members
+  readonly pathDeps: readonly string[] // folders of dependencies given with `path = "..."`
 }
 
 interface Section {
@@ -61,7 +62,21 @@ export function parseCargo(toml: string): Cargo {
     })
   const list = /^members\s*=\s*\[([^\]]*)\]/m.exec(ws?.body ?? '')?.[1] ?? ''
   const members = [...list.matchAll(/"([^"]*)"/g)].map((m) => m[1])
-  return { name, edition, editionInherited: editionInherited && edition === undefined, libPath: str(all.find((s) => s.head === 'lib')?.body ?? '', 'path'), bins, isWorkspace: ws !== undefined && pkg === undefined, members }
+  // A line x = { path = ".." } in a dependency table, or path = ".." inside [dependencies.x].
+  const pathDeps = all.filter((s) => /(^|\.)(dev-|build-)?dependencies(\.|$)/.test(s.head)).flatMap((s) => [...s.body.matchAll(/\bpath\s*=\s*"([^"]+)"/g)].map((m) => m[1].replace(/^\.\//, '').replace(/\/+$/, '')))
+  return { name, edition, editionInherited: editionInherited && edition === undefined, pathDeps, libPath: str(all.find((s) => s.head === 'lib')?.body ?? '', 'path'), bins, isWorkspace: ws !== undefined && pkg === undefined, members }
+}
+
+/** Folders that hold files and match a `members` pattern. Unlike `memberFolders` it needs no member Cargo.toml in `paths`. */
+export function memberDirs(members: readonly string[], paths: Iterable<string>): string[] {
+  const dirs = new Set<string>()
+  for (const p of paths) for (let i = p.indexOf('/'); i > 0; i = p.indexOf('/', i + 1)) dirs.add(p.slice(0, i))
+  const found = new Set<string>()
+  for (const m of members) {
+    const re = new RegExp(`^${m.replace(/^\.\//, '').replace(/\/+$/, '').replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*')}$`)
+    for (const d of dirs) if (re.test(d)) found.add(d)
+  }
+  return [...found].sort()
 }
 
 /** Member crate folders of a workspace: each `members` pattern (a `*` matches one folder name) checked against the Cargo.toml files given. */

@@ -19,7 +19,8 @@
       "data": {
         "language": "rust",
         "edition": "2021",
-        "consts": []
+        "consts": [],
+        "macroRules": 1
       }
     },
     {

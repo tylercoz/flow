@@ -19,7 +19,8 @@
       "data": {
         "language": "rust",
         "edition": "2021",
-        "consts": []
+        "consts": [],
+        "macroRules": 1
       }
     },
     {
@@ -201,7 +202,8 @@
         "returns": null,
         "isAsync": false,
         "isUnsafe": false,
-        "mayPanic": false
+        "mayPanic": false,
+        "nestedItems": 1
       }
     }
   ],

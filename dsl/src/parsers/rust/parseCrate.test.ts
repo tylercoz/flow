@@ -131,7 +131,7 @@ describe('parseCrate on odd input', () => {
   it('reports a package with no root file or no Cargo.toml without crashing', async () => {
     const list = parseCrate(new Map(), await nodeParser)
     expect(list.nodes.map((n) => n.id)).toEqual(['crate'])
-    expect(list.problems.map((p) => p.message)).toEqual(['Cargo.toml not found', 'no src/lib.rs or src/main.rs'])
+    expect(list.problems.map((p) => p.message)).toEqual(['no Cargo.toml found in this folder', 'no src/lib.rs or src/main.rs'])
     expect(validateFactList(list, rustProfile)).toEqual([])
   })
 

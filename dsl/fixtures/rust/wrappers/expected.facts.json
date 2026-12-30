@@ -26,7 +26,8 @@
             "type": "u32",
             "line": 24
           }
-        ]
+        ],
+        "macroRules": 1
       }
     },
     {
@@ -228,7 +229,7 @@
   "links": [],
   "problems": [
     {
-      "file": "",
+      "file": "src/lib.rs",
       "line": null,
       "message": "skipped: 2 files and 1 macro calls not read"
     },
