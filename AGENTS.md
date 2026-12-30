@@ -8,7 +8,7 @@ Develop only the DSL app (`dsl/`). The editor app (`editor/`) is frozen until th
 
 ## Never break
 
-- Old saves must still load.
+- Old saves must still load in `editor/` (frozen). Not required in `dsl/` while the Rust code-model change lands.
 - `dsl/src/domain/` is a diverged copy of `editor/src/domain/`. Never overwrite it with the editor files.
 - Build, test and lint must pass before a change is done.
 

@@ -154,4 +154,4 @@ More parsers (Python, C) must fit later. One parser per language, each in its ow
 | const, static, type alias are facts only | Less clutter in version one | Promote to nodes |
 | Other languages (Python, C) | Not built; design allows them (section 8) | One parser each |
 | DSL still hand-editable | Kept for now | Decide later: output only, or editable |
-| Old saves dropped | The model change replaces them. `AGENTS.md` still says "Old saves must still load" | When the model change lands, update that rule in `AGENTS.md` and `structure.md` |
+| Old saves dropped | The model change replaces them. The rule is already dropped for `dsl/` | Done: `AGENTS.md` and `structure.md` updated. `compatibility.test.ts` samples may be removed with the model change |

@@ -1,6 +1,6 @@
 # Changing the saved shape
 
-The workspace is saved as a `WorkspaceSnapshot` (`editor/src/domain/WorkspaceSnapshot.ts`) in `localStorage` and in project files. Old saves must keep loading. Reject only data that is corrupt, not data that is old.
+The workspace is saved as a `WorkspaceSnapshot` (`editor/src/domain/WorkspaceSnapshot.ts`) in `localStorage` and in project files. Old saves must keep loading in `editor/`. This does not apply to `dsl/` for now. Reject only data that is corrupt, not data that is old.
 
 Current version: `SCHEMA_VERSION = 18`. Versions 16 and 17 still load. 15 and lower do not.
 
