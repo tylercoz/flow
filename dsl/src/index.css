@@ -77,7 +77,7 @@ button {
   color: inherit;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 0;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s;
 }
@@ -197,7 +197,7 @@ button:disabled {
 }
 .tab {
   border-bottom: none;
-  border-radius: 8px 8px 0 0;
+  border-radius: 0;
 }
 .tab[aria-selected='true'] {
   background: var(--bg);
@@ -209,7 +209,7 @@ button:disabled {
 }
 .file-tab:has(.file-tab-delete) .tab {
   border-right: none;
-  border-radius: 8px 0 0 0;
+  border-radius: 0;
 }
 .file-tab-delete {
   padding: 0 8px;
@@ -225,7 +225,7 @@ button:disabled {
   flex: none;
   padding: 0 10px;
   border-bottom: none;
-  border-radius: 8px 8px 0 0;
+  border-radius: 0;
 }
 /* A file with an error is marked on its tab, since the problems list may be scrolled away from it. */
 .tab.has-errors {
@@ -254,7 +254,7 @@ button:disabled {
   padding: 4px 8px;
   border: 1px solid var(--border);
   border-bottom: none;
-  border-radius: 8px 8px 0 0;
+  border-radius: 0;
 }
 .e2e-group.viewing > summary {
   background: var(--bg);
@@ -419,7 +419,7 @@ button:disabled {
   padding: 4px 12px;
   background: var(--surface);
   border: 1px solid var(--danger);
-  border-radius: 8px;
+  border-radius: 0;
   font-size: 0.85em;
   pointer-events: none;
 }
@@ -439,7 +439,7 @@ button:disabled {
   padding: 8px 12px;
   background: var(--surface);
   border: 1px solid var(--danger);
-  border-radius: 8px;
+  border-radius: 0;
   box-shadow: var(--shadow);
 }
 /* --- nodes --- */
@@ -726,7 +726,7 @@ button:disabled {
   padding: 5px 10px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 0;
   font-size: 0.85em;
   /* An explicit line height and no wrapping keep the text centred in the box and the box centred on the line. */
   line-height: 1;
