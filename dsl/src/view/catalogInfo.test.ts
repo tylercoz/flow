@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { compileSource } from '../language/compileSource'
-import { buildCatalog, filterCatalog } from './catalogInfo'
+import { buildCatalog, filterCatalog, splitTypeText } from './catalogInfo'
 
 const TEXT = `
 type Email
@@ -82,5 +82,18 @@ describe('filterCatalog', () => {
     expect(filterCatalog(catalog(), 'ADMIN').types.map((t) => t.name)).toEqual(['Role'])
     expect(filterCatalog(catalog(), 'auth').exceptions.map((x) => x.name)).toEqual(['NotFound'])
     expect(filterCatalog(catalog(), 'zeta').types).toEqual([])
+  })
+})
+
+describe('splitTypeText', () => {
+  const known = new Set(['User', 'Role'])
+  it('links each known type in a field line, leaving the field name and unknown names plain', () => {
+    expect(splitTypeText('Role : User | Gone', known)).toEqual([{ text: 'Role : ' }, { text: 'User', name: 'User' }, { text: ' | ' }, { text: 'Gone' }])
+  })
+  it('links the type named in a field Used-by line', () => {
+    expect(splitTypeText('field role of User', known)).toEqual([{ text: 'field role of ' }, { text: 'User', name: 'User' }])
+  })
+  it('leaves other lines plain', () => {
+    expect(splitTypeText('output who of User', known)).toEqual([{ text: 'output who of User' }])
   })
 })

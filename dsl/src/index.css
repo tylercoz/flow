@@ -694,6 +694,23 @@ button:disabled {
   padding-left: 0;
 }
 .catalog-link {
-  padding: 0 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
   font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.catalog-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.catalog-entry.catalog-target {
+  animation: catalog-flash 1.2s ease-out;
+}
+@keyframes catalog-flash {
+  from {
+    background: color-mix(in srgb, var(--accent) 30%, transparent);
+  }
 }

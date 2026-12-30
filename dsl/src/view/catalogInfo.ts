@@ -52,3 +52,17 @@ export function filterCatalog(catalog: Catalog, query: string): Catalog {
     exceptions: catalog.exceptions.filter((x) => hit(x.name, x.note, ...x.thrownBy)),
   }
 }
+
+// A line of text cut into plain pieces and type names; name is set only on a piece that names a known type.
+export type LinePart = { text: string; name?: string }
+
+// Cuts the type text of a catalog line ("name : T | U", or "field f of T" in a Used-by list) into parts. Only the type text is searched, so a field named like a type is not a link.
+export function splitTypeText(line: string, known: ReadonlySet<string>): LinePart[] {
+  const m = /^(.* : |field \S+ of )(.*)$/.exec(line)
+  if (!m) return [{ text: line }]
+  const parts: LinePart[] = [{ text: m[1] }]
+  for (const piece of m[2].split(/(\w+)/)) {
+    if (piece) parts.push(known.has(piece) ? { text: piece, name: piece } : { text: piece })
+  }
+  return parts
+}
