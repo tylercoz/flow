@@ -1,0 +1,251 @@
+{
+  "language": "rust",
+  "root": "wrappers",
+  "nodes": [
+    {
+      "id": "wrappers",
+      "kind": "package",
+      "name": "wrappers",
+      "parent": null,
+      "file": "src/lib.rs",
+      "lines": [
+        1,
+        29
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "language": "rust",
+        "edition": "2021",
+        "consts": [
+          {
+            "name": "COUNT",
+            "form": "static",
+            "type": "u32",
+            "line": 24
+          }
+        ]
+      }
+    },
+    {
+      "id": "wrappers::fs",
+      "kind": "module",
+      "name": "fs",
+      "parent": "wrappers",
+      "file": "src/fs.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "pub",
+      "attrs": [
+        "macro:cfg_fs"
+      ],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "wrappers::fs::read",
+      "kind": "function",
+      "name": "read",
+      "parent": "wrappers::fs",
+      "file": "src/fs.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "wrappers::open",
+      "kind": "function",
+      "name": "open",
+      "parent": "wrappers",
+      "file": "src/lib.rs",
+      "lines": [
+        11,
+        11
+      ],
+      "visibility": "pub",
+      "attrs": [
+        "macro:cfg_fs"
+      ],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "wrappers::client",
+      "kind": "module",
+      "name": "client",
+      "parent": "wrappers",
+      "file": "src/client.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "pub",
+      "attrs": [
+        "feature=\"client\"",
+        "macro:cfg_feature"
+      ],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "wrappers::client::Client",
+      "kind": "struct",
+      "name": "Client",
+      "parent": "wrappers::client",
+      "file": "src/client.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "fields": []
+      }
+    },
+    {
+      "id": "wrappers::pick",
+      "kind": "function",
+      "name": "pick",
+      "parent": "wrappers",
+      "file": "src/lib.rs",
+      "lines": [
+        19,
+        19
+      ],
+      "visibility": "pub",
+      "attrs": [
+        "macro:cfg_a"
+      ],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "wrappers::pick#2",
+      "kind": "function",
+      "name": "pick",
+      "parent": "wrappers",
+      "file": "src/lib.rs",
+      "lines": [
+        20,
+        20
+      ],
+      "visibility": "pub",
+      "attrs": [
+        "macro:cfg_b"
+      ],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "wrappers::Deep",
+      "kind": "struct",
+      "name": "Deep",
+      "parent": "wrappers",
+      "file": "src/lib.rs",
+      "lines": [
+        22,
+        22
+      ],
+      "visibility": "pub",
+      "attrs": [
+        "macro:cfg_inner"
+      ],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "fields": []
+      }
+    },
+    {
+      "id": "wrappers::tail",
+      "kind": "function",
+      "name": "tail",
+      "parent": "wrappers",
+      "file": "src/lib.rs",
+      "lines": [
+        29,
+        29
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    }
+  ],
+  "links": [],
+  "problems": [
+    {
+      "file": "",
+      "line": null,
+      "message": "skipped: 2 files and 1 macro calls not read"
+    },
+    {
+      "file": "build.rs",
+      "line": null,
+      "message": "file not read: build script"
+    },
+    {
+      "file": "src/orphan.rs",
+      "line": null,
+      "message": "file not read: no `mod` reaches it"
+    },
+    {
+      "file": "src/lib.rs",
+      "line": 27,
+      "message": "macro bitflags! holds items but is not a list of Rust items; not read"
+    }
+  ]
+}

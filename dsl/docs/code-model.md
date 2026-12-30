@@ -144,14 +144,16 @@ More parsers (Python, C) must fit later. One parser per language, each in its ow
 | Item | Why it is limited | Future goal |
 | --- | --- | --- |
 | Approximate method calls | `x.method()` has no known receiver type | Type inference, or an optional `rust-analyzer` pass |
-| No macro expansion | The parser reads text, not expanded code | Optional expansion step |
+| No macro expansion | The parser reads text, not expanded code. One idiom is read: a module-level call whose tokens are only items (cfg_fs! { pub mod fs; }, #![feature = "x"] kept as an attr) is re-parsed as items, and each node carries the attr `macro:name`. A macro_rules! body is never read. A call that holds items but is not a plain item list (itflags!, hyper fi_fn!, tokio mock!) is not read and is a problem; the first problem reads skipped: N files and M macro calls not read | Optional expansion step |
+| Both cfg branches are nodes | cfg_a! { fn f() {} } cfg_b! { fn f() {} } give  and #2; a mod x; named twice in one parent is read once | Evaluate chosen cfg flags |
 | No type inference | Needs a compiler front end | Same as above |
 | No trait dispatch | Target depends on types | Link to all impls of the trait, dashed |
 | No cross-crate or `std` reading | One crate at a time; external nodes only | Read dependency sources on demand |
 | No `cfg` evaluation, build scripts or `include!` | Needs a build | Evaluate chosen `cfg` flags |
 | Broken items are dropped | tree-sitter recovers; the reader drops only the broken item and notes a problem (macro bodies are skipped) | Keep partial items |
-| Cargo workspaces | One crate at a time for now | Many crates in one chart |
-| const, static, type alias are facts only | Less clutter in version one | Promote to nodes |
+| Cargo workspaces | One crate at a time. A folder with [workspace] and no [package] gives one problem listing the member folders; members are not parsed. [lib] path, [[bin]] path and edition.workspace are read (the edition only when [workspace.package] is in the same file). Only one root per package: other binaries are listed as files not read | Many crates in one chart |
+| tests/, benches/, examples/ | Direct files become test modules under crate::tests#target, enches#target, examples#target, so ids never meet a real mod tests; - in a file name is _ in the id. Subfolder targets are not read | Read them as separate roots |
+| const, static, type alias are facts only | Less clutter in version one. Associated consts and types of a trait or impl are facts on it (form `assoc const`, `assoc type`); fns and statics of extern blocks are oreign facts (statics join the consts) of the module | Promote to nodes |
 | Other languages (Python, C) | Not built; design allows them (section 8) | One parser each |
 | DSL still hand-editable | Kept for now | Decide later: output only, or editable |
 | Old saves dropped | The model change replaces them. The rule is already dropped for `dsl/` | Done: `AGENTS.md` and `structure.md` updated. `compatibility.test.ts` samples may be removed with the model change |
@@ -176,5 +178,5 @@ Limits found while building (more in section 9):
 | Workspaces | A Cargo workspace is not one chart | Many crates in one chart |
 | Big levels | ELK took 2 s for 100 nodes with 200 links and 12.7 s for 200 nodes with 400 links, and overflows the stack on thousands. A level over 150 nodes or 300 merged links is cut to its most linked nodes (1000 nodes when it has no links, drawn as a grid); a layout error or 20 s timeout shows a message (levelLimits.ts) | Layout in slices, or ELK on a compound parent per module |
 | Link crossings | Layout lowers them (`linkCrossings.ts`), not to zero | Better ordering |
-| Macro bodies skipped | Items made by macros do not exist | Optional expansion |
+| Macro bodies skipped | Items made by macros do not exist, except the item-list wrapper idiom above | Optional expansion |
 | TypeScript reader missing | The Flow starter needs one before the old app can go | One parser per language (section 8) |

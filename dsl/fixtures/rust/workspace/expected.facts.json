@@ -1,0 +1,33 @@
+{
+  "language": "rust",
+  "root": "crate",
+  "nodes": [
+    {
+      "id": "crate",
+      "kind": "package",
+      "name": "crate",
+      "parent": null,
+      "file": "",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "language": "rust",
+        "consts": []
+      }
+    }
+  ],
+  "links": [],
+  "problems": [
+    {
+      "file": "Cargo.toml",
+      "line": null,
+      "message": "Cargo workspace, not a crate. Open one member folder: crates/a, crates/b, tools/x"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+[package]
+name = "cargo-paths"
+edition.workspace = true
+
+[lib]
+path = "lib/main_lib.rs"
+
+[[bin]]
+name = "tool"
+path = "cmd/tool.rs"
+
+[[bin]]
+name = "other"

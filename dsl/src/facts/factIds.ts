@@ -4,10 +4,15 @@ export function buildId(parentId: string, name: string, separator = '::'): strin
   return parentId + separator + name
 }
 
-/** Impl ids use `<Type>` or `<Type as Trait>`, source text with spaces removed. */
+/** Source text with spaces removed, except one space between two words (`dyn Error`, `&mut T`, `extern "C" fn`). */
+function squeeze(text: string): string {
+  return text.replace(/\s+/g, ' ').trim().replace(/ /g, (_, at: number, s: string) => (/[\w'"]/.test(s[at - 1]) && /[\w'"]/.test(s[at + 1]) ? ' ' : ''))
+}
+
+/** Impl ids use `<Type>` or `<Type as Trait>`. */
 export function implName(target: string, trait?: string | null): string {
-  const t = target.replace(/\s+/g, '')
-  return trait ? `<${t} as ${trait.replace(/\s+/g, '')}>` : `<${t}>`
+  const t = squeeze(target)
+  return trait ? `<${t} as ${squeeze(trait)}>` : `<${t}>`
 }
 
 /** Later duplicates get `#2`, `#3`, in input order. Output ids are always unique. */

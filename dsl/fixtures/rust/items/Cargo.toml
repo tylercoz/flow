@@ -1,0 +1,3 @@
+[package]
+name = "items"
+edition = "2021"

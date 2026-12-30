@@ -7,7 +7,7 @@ export type SelfForm = 'none' | 'self' | '&self' | '&mut self'
 
 export interface Field { readonly name: string; readonly type: string }
 export interface Variant { readonly name: string; readonly fields: readonly Field[] }
-export interface ConstFact { readonly name: string; readonly form: 'const' | 'static' | 'type'; readonly type: string; readonly line: number }
+export interface ConstFact { readonly name: string; readonly form: 'const' | 'static' | 'type' | 'assoc const' | 'assoc type'; readonly type: string; readonly line: number }
 export interface Signature { readonly name: string; readonly params: readonly Field[]; readonly returns: string | null }
 
 /** Kind-specific facts. Every key is optional; a parser sets only those its kind holds. */
@@ -17,7 +17,8 @@ export interface NodeData {
   readonly fields?: readonly Field[] // struct
   readonly variants?: readonly Variant[] // enum
   readonly signatures?: readonly Signature[] // trait: listed, not nodes
-  readonly consts?: readonly ConstFact[] // module
+  readonly consts?: readonly ConstFact[] // module; trait and impl hold their associated consts and types
+  readonly foreign?: readonly Signature[] // module: fns of extern { } blocks, listed, not nodes
   readonly target?: string // impl: type text
   readonly trait?: string | null // impl: trait text
   readonly params?: readonly Field[] // function, method

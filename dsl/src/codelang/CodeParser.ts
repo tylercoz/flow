@@ -5,7 +5,7 @@ import type { CodeToken } from './CodeLexer'
 
 const FLAGS = new Set(['async', 'unsafe', 'test', 'panics'])
 const TEXT_FACTS = new Set(['edition', 'lang', 'file', 'doc', 'attr', 'self', 'for'])
-const MEMBER_WORDS = new Set(['field', 'variant', 'const', 'static', 'type', 'signature'])
+const MEMBER_WORDS = new Set(['field', 'variant', 'const', 'static', 'type', 'signature', 'foreign'])
 // Deep enough for any real crate; stops a runaway `{{{{` from overflowing the stack.
 const MAX_DEPTH = 100
 
@@ -216,13 +216,14 @@ export class CodeParser {
     return null
   }
 
+  // foreign NAME [(params)] [-> "type"] is a signature that sits in a module (a fn of an extern block).
   // field NAME : "type"   variant NAME [{ field ... }]   const|static|type NAME : "type" [line N]   signature NAME [(params)] [-> "type"]
   private simpleMember(): MemberAst | null {
     const kw = this.take()
     const name = this.name(`the ${kw.text}`)
     if (!name) return null
     if (kw.text === 'variant') return this.variant(name.text, kw.range)
-    if (kw.text === 'signature') return this.signature(name.text, kw.range)
+    if (kw.text === 'signature' || kw.text === 'foreign') return this.signature(name.text, kw.range, kw.text)
     if (!this.expectPunct(':')) return null
     const type = this.string(`the type of ${name.text}`)
     if (!type) return null
@@ -260,7 +261,7 @@ export class CodeParser {
     return { type: 'variant', name, fields, range }
   }
 
-  private signature(name: string, range: SourceRange): MemberAst | null {
+  private signature(name: string, range: SourceRange, type: 'signature' | 'foreign'): MemberAst | null {
     const params = this.isPunct('(') ? this.params() : { key: 'params' as const, params: [] }
     if (!params) return null
     let returns: string | null = null
@@ -269,7 +270,7 @@ export class CodeParser {
       returns = this.string('the return type')?.text ?? null
       if (returns === null) return null
     }
-    return { type: 'signature', name, params: params.params, returns, range }
+    return { type, name, params: params.params, returns, range }
   }
 
   // Returns 'none' when the next token starts no fact, null when it did but was malformed.

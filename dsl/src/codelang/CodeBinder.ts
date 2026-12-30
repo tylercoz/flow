@@ -13,7 +13,8 @@ const FACT_KINDS: Record<string, readonly string[]> = {
   self: ['method'],
   for: ['impl'],
 }
-const MEMBER_KINDS: Record<string, string> = { field: 'struct', variant: 'enum', const: 'module', static: 'module', type: 'module', signature: 'trait' }
+// const and type are also the associated consts and types of a trait or impl.
+const MEMBER_KINDS: Record<string, readonly string[]> = { field: ['struct'], variant: ['enum'], const: ['module', 'trait', 'impl'], static: ['module'], type: ['module', 'trait', 'impl'], signature: ['trait'], foreign: ['module'] }
 const SELF_FORMS = new Set(['none', 'self', '&self', '&mut self'])
 // The DSL writes link kinds with a hyphen and `uses` for `uses type`; the profile spells them with a space.
 const LINK_KIND_ALIASES: Record<string, string> = { uses: 'uses type' }
@@ -140,7 +141,7 @@ export class CodeBinder {
   }
 
   private readMembers(ast: NodeAst, node: FactNode, kind: string): Members {
-    const out: Members = { fields: [], variants: [], consts: [], signatures: [] }
+    const out: Members = { fields: [], variants: [], consts: [], signatures: [], foreign: [] }
     const spec = this.profile.kinds[kind]
     for (const member of ast.members) {
       if (member.type === 'node') this.bindChild(member, node, ast.kind, spec.contains)
@@ -159,11 +160,12 @@ export class CodeBinder {
   }
 
   private bindSimple(m: Exclude<MemberAst, NodeAst>, kind: string, parentWord: string, out: Members): void {
-    if (MEMBER_KINDS[m.type] !== kind) this.sink.error(m.range, `A ${parentWord} cannot contain a ${m.type}`)
+    if (!MEMBER_KINDS[m.type].includes(kind)) this.sink.error(m.range, `A ${parentWord} cannot contain a ${m.type}`)
     else if (m.type === 'variant') out.variants.push({ name: m.name, fields: m.fields })
     else if (m.type === 'signature') out.signatures.push({ name: m.name, params: m.params, returns: m.returns })
+    else if (m.type === 'foreign') out.foreign.push({ name: m.name, params: m.params, returns: m.returns })
     else if (m.type === 'field') out.fields.push({ name: m.name, type: m.valueType })
-    else out.consts.push({ name: m.name, form: m.type, type: m.valueType, line: m.line })
+    else if (m.type === 'const' || m.type === 'static' || m.type === 'type') out.consts.push({ name: m.name, form: kind === 'module' ? m.type : (`assoc ${m.type}` as ConstFact['form']), type: m.valueType, line: m.line })
   }
 
   private dataOf(kind: string, d: Draft, m: Members, target: string, trait: string | null): NodeData {
@@ -173,6 +175,8 @@ export class CodeBinder {
       if (d.edition !== null) data.edition = d.edition
     }
     if (kind === 'module') data.consts = m.consts
+    else if ((kind === 'trait' || kind === 'impl') && m.consts.length > 0) data.consts = m.consts
+    if (kind === 'module' && m.foreign.length > 0) data.foreign = m.foreign
     if (kind === 'struct') data.fields = m.fields
     if (kind === 'enum') data.variants = m.variants
     if (kind === 'trait') data.signatures = m.signatures
@@ -229,4 +233,4 @@ export class CodeBinder {
 
 // `impl "Graph as Display"` is a trait impl; a plain string is the target type alone.
 
-type Members = { fields: Field[]; variants: Variant[]; consts: ConstFact[]; signatures: Signature[] }
+type Members = { fields: Field[]; variants: Variant[]; consts: ConstFact[]; signatures: Signature[]; foreign: Signature[] }

@@ -10,7 +10,7 @@
       "file": "src/lib.rs",
       "lines": [
         1,
-        3
+        5
       ],
       "visibility": "pub",
       "attrs": [],
@@ -58,6 +58,46 @@
       "kind": "module",
       "name": "tests",
       "parent": "targets",
+      "file": "src/tests.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "targets::tests::real",
+      "kind": "function",
+      "name": "real",
+      "parent": "targets::tests",
+      "file": "src/tests.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "targets::tests#target",
+      "kind": "module",
+      "name": "tests",
+      "parent": "targets",
       "file": "tests/it.rs",
       "lines": [
         1,
@@ -72,10 +112,10 @@
       }
     },
     {
-      "id": "targets::tests::it",
+      "id": "targets::tests#target::it",
       "kind": "module",
       "name": "it",
-      "parent": "targets::tests",
+      "parent": "targets::tests#target",
       "file": "tests/it.rs",
       "lines": [
         1,
@@ -90,10 +130,10 @@
       }
     },
     {
-      "id": "targets::tests::it::common",
+      "id": "targets::tests#target::it::common",
       "kind": "module",
       "name": "common",
-      "parent": "targets::tests::it",
+      "parent": "targets::tests#target::it",
       "file": "tests/common/mod.rs",
       "lines": [
         1,
@@ -108,10 +148,10 @@
       }
     },
     {
-      "id": "targets::tests::it::common::one",
+      "id": "targets::tests#target::it::common::one",
       "kind": "function",
       "name": "one",
-      "parent": "targets::tests::it::common",
+      "parent": "targets::tests#target::it::common",
       "file": "tests/common/mod.rs",
       "lines": [
         1,
@@ -130,10 +170,10 @@
       }
     },
     {
-      "id": "targets::tests::it::adds",
+      "id": "targets::tests#target::it::adds",
       "kind": "function",
       "name": "adds",
-      "parent": "targets::tests::it",
+      "parent": "targets::tests#target::it",
       "file": "tests/it.rs",
       "lines": [
         3,
@@ -154,7 +194,7 @@
       }
     },
     {
-      "id": "targets::benches",
+      "id": "targets::benches#target",
       "kind": "module",
       "name": "benches",
       "parent": "targets",
@@ -172,10 +212,10 @@
       }
     },
     {
-      "id": "targets::benches::speed",
+      "id": "targets::benches#target::speed",
       "kind": "module",
       "name": "speed",
-      "parent": "targets::benches",
+      "parent": "targets::benches#target",
       "file": "benches/speed.rs",
       "lines": [
         1,
@@ -190,10 +230,10 @@
       }
     },
     {
-      "id": "targets::benches::speed::bench_add",
+      "id": "targets::benches#target::speed::bench_add",
       "kind": "function",
       "name": "bench_add",
-      "parent": "targets::benches::speed",
+      "parent": "targets::benches#target::speed",
       "file": "benches/speed.rs",
       "lines": [
         1,
@@ -212,7 +252,7 @@
       }
     },
     {
-      "id": "targets::examples",
+      "id": "targets::examples#target",
       "kind": "module",
       "name": "examples",
       "parent": "targets",
@@ -230,10 +270,10 @@
       }
     },
     {
-      "id": "targets::examples::demo",
+      "id": "targets::examples#target::demo",
       "kind": "module",
       "name": "demo",
-      "parent": "targets::examples",
+      "parent": "targets::examples#target",
       "file": "examples/demo.rs",
       "lines": [
         1,
@@ -248,11 +288,51 @@
       }
     },
     {
-      "id": "targets::examples::demo::main",
+      "id": "targets::examples#target::demo::main",
       "kind": "function",
       "name": "main",
-      "parent": "targets::examples::demo",
+      "parent": "targets::examples#target::demo",
       "file": "examples/demo.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": true,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "targets::examples#target::x_y",
+      "kind": "module",
+      "name": "x-y",
+      "parent": "targets::examples#target",
+      "file": "examples/x-y.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": true,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "targets::examples#target::x_y::main",
+      "kind": "function",
+      "name": "main",
+      "parent": "targets::examples#target::x_y",
+      "file": "examples/x-y.rs",
       "lines": [
         1,
         1
@@ -272,8 +352,8 @@
   ],
   "links": [
     {
-      "from": "targets::tests::it::adds",
-      "to": "targets::tests::it::common::one",
+      "from": "targets::tests#target::it::adds",
+      "to": "targets::tests#target::it::common::one",
       "kind": "calls",
       "certainty": "proven",
       "file": "tests/it.rs",

@@ -27,7 +27,7 @@ Visibility is `pub`, `pub(crate)`, `pub(super)`, or nothing (private). Other fac
 
 ## Module constants
 
-`const`, `static` and `type` are facts on their module, not nodes.
+`const`, `static` and `type` are facts on their module, not nodes. Inside a `trait` or `impl` they are its associated consts and types. `foreign NAME (params) -> "type"` lists a fn of an `extern` block on the module.
 
 ```flow-code
 crate c lang rust {
@@ -35,6 +35,7 @@ crate c lang rust {
     const MAX : "u32" line 3
     static COUNT : "usize"
     type Id : "u64" line 7
+    foreign c_ext (x : "i32") -> "i32"
   }
 }
 ```

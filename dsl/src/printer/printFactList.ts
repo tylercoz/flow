@@ -80,7 +80,8 @@ function members(n: FactNode): string[] {
   return [
     ...(d.fields ?? []).map((f) => `field ${name(f.name)} : ${str(f.type)}`),
     ...(d.variants ?? []).map((v) => `variant ${name(v.name)}${v.fields.length ? ` { ${v.fields.map((f) => `field ${name(f.name)} : ${str(f.type)}`).join(' ')} }` : ''}`),
-    ...(d.consts ?? []).map((c) => `${c.form} ${name(c.name)} : ${str(c.type)}${c.line ? ` line ${c.line}` : ''}`),
+    ...(d.consts ?? []).map((c) => `${c.form.replace('assoc ', '')} ${name(c.name)} : ${str(c.type)}${c.line ? ` line ${c.line}` : ''}`),
+    ...(d.foreign ?? []).map((s) => `foreign ${name(s.name)}${s.params.length ? ` ${params(s.params)}` : ''}${s.returns != null ? ` -> ${str(s.returns)}` : ''}`),
     ...(d.signatures ?? []).map((s) => `signature ${name(s.name)}${s.params.length ? ` ${params(s.params)}` : ''}${s.returns != null ? ` -> ${str(s.returns)}` : ''}`),
   ]
 }

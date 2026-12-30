@@ -327,7 +327,7 @@
       }
     },
     {
-      "id": "paths::tests",
+      "id": "paths::tests#target",
       "kind": "module",
       "name": "tests",
       "parent": "paths",
@@ -345,10 +345,10 @@
       }
     },
     {
-      "id": "paths::tests::lexical",
+      "id": "paths::tests#target::lexical",
       "kind": "module",
       "name": "lexical",
-      "parent": "paths::tests",
+      "parent": "paths::tests#target",
       "file": "tests/lexical.rs",
       "lines": [
         1,
@@ -363,10 +363,10 @@
       }
     },
     {
-      "id": "paths::tests::lexical::again",
+      "id": "paths::tests#target::lexical::again",
       "kind": "module",
       "name": "again",
-      "parent": "paths::tests::lexical",
+      "parent": "paths::tests#target::lexical",
       "file": "src/other/real.rs",
       "lines": [
         1,
@@ -383,10 +383,10 @@
       }
     },
     {
-      "id": "paths::tests::lexical::again::kid",
+      "id": "paths::tests#target::lexical::again::kid",
       "kind": "module",
       "name": "kid",
-      "parent": "paths::tests::lexical::again",
+      "parent": "paths::tests#target::lexical::again",
       "file": "src/other/kid.rs",
       "lines": [
         1,
@@ -401,10 +401,10 @@
       }
     },
     {
-      "id": "paths::tests::lexical::again::kid::kid",
+      "id": "paths::tests#target::lexical::again::kid::kid",
       "kind": "function",
       "name": "kid",
-      "parent": "paths::tests::lexical::again::kid",
+      "parent": "paths::tests#target::lexical::again::kid",
       "file": "src/other/kid.rs",
       "lines": [
         1,
@@ -423,10 +423,10 @@
       }
     },
     {
-      "id": "paths::tests::lexical::again::real",
+      "id": "paths::tests#target::lexical::again::real",
       "kind": "function",
       "name": "real",
-      "parent": "paths::tests::lexical::again",
+      "parent": "paths::tests#target::lexical::again",
       "file": "src/other/real.rs",
       "lines": [
         3,

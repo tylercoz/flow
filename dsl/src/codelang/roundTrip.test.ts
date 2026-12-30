@@ -14,12 +14,13 @@ const SAMPLE = `crate c edition "2021" lang rust file "src/lib.rs" lines 1-90 {
     function nofile file "" lines 1-2 ()
     struct G pub lines 5-9 { field nodes : "Vec<Node>" }
     enum E lines 10-12 { variant A variant B { field x : "u8" field 0 : "i8" } }
-    trait Show lines 13-15 { signature fmt (f : "&mut Formatter") -> "Result" signature name }
+    trait Show lines 13-15 { const NAME : "&str" line 14 type Out : "" signature fmt (f : "&mut Formatter") -> "Result" signature name }
     impl "G" for "Show" lines 16-30 { method fmt pub(super) lines 17-18 unsafe self "&self" -> "String" }
     impl "G" lines 31-40 {
       method add pub(crate) lines 33-40 panics self "&mut self" (n : "Node") -> "NodeId" attr "inline"
     }
     const MAX : "u32" line 3
+    foreign c_ext (x : "i32") -> "i32"
     static COUNT : "usize"
     type Id : "u64" line 7
     function build pub(in "crate::a") async lines 42-55 (src : "&str") -> "G"

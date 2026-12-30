@@ -1,0 +1,471 @@
+{
+  "language": "rust",
+  "root": "items",
+  "nodes": [
+    {
+      "id": "items",
+      "kind": "package",
+      "name": "items",
+      "parent": null,
+      "file": "src/lib.rs",
+      "lines": [
+        1,
+        41
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "language": "rust",
+        "edition": "2021",
+        "consts": [
+          {
+            "name": "ERRNO",
+            "form": "static",
+            "type": "i32",
+            "line": 21
+          }
+        ],
+        "foreign": [
+          {
+            "name": "c_ext",
+            "params": [
+              {
+                "name": "x",
+                "type": "i32"
+              }
+            ],
+            "returns": "i32"
+          }
+        ]
+      }
+    },
+    {
+      "id": "items::Sink",
+      "kind": "trait",
+      "name": "Sink",
+      "parent": "items",
+      "file": "src/lib.rs",
+      "lines": [
+        1,
+        5
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "signatures": [
+          {
+            "name": "go",
+            "params": [],
+            "returns": null
+          }
+        ],
+        "consts": [
+          {
+            "name": "NAME",
+            "form": "assoc const",
+            "type": "&'static str",
+            "line": 2
+          },
+          {
+            "name": "Out",
+            "form": "assoc type",
+            "type": "",
+            "line": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "items::S",
+      "kind": "struct",
+      "name": "S",
+      "parent": "items",
+      "file": "src/lib.rs",
+      "lines": [
+        7,
+        7
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "fields": []
+      }
+    },
+    {
+      "id": "items::<S as Sink>",
+      "kind": "impl",
+      "name": "<S as Sink>",
+      "parent": "items",
+      "file": "src/lib.rs",
+      "lines": [
+        9,
+        13
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "target": "S",
+        "trait": "Sink",
+        "consts": [
+          {
+            "name": "NAME",
+            "form": "assoc const",
+            "type": "&'static str",
+            "line": 10
+          },
+          {
+            "name": "Out",
+            "form": "assoc type",
+            "type": "u8",
+            "line": 11
+          }
+        ]
+      }
+    },
+    {
+      "id": "items::<S as Sink>::go",
+      "kind": "method",
+      "name": "go",
+      "parent": "items::<S as Sink>",
+      "file": "src/lib.rs",
+      "lines": [
+        12,
+        12
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "selfForm": "&self",
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "items::<S>",
+      "kind": "impl",
+      "name": "<S>",
+      "parent": "items",
+      "file": "src/lib.rs",
+      "lines": [
+        15,
+        17
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "target": "S",
+        "trait": null,
+        "consts": [
+          {
+            "name": "K",
+            "form": "assoc const",
+            "type": "u32",
+            "line": 16
+          }
+        ]
+      }
+    },
+    {
+      "id": "items::Error",
+      "kind": "trait",
+      "name": "Error",
+      "parent": "items",
+      "file": "src/lib.rs",
+      "lines": [
+        24,
+        24
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "signatures": []
+      }
+    },
+    {
+      "id": "items::<Box<dyn std::error::Error> as Error>",
+      "kind": "impl",
+      "name": "<Box<dyn std::error::Error> as Error>",
+      "parent": "items",
+      "file": "src/lib.rs",
+      "lines": [
+        26,
+        26
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "target": "Box<dyn std::error::Error>",
+        "trait": "Error"
+      }
+    },
+    {
+      "id": "items::<&mut dyn Error as Error>",
+      "kind": "impl",
+      "name": "<&mut dyn Error as Error>",
+      "parent": "items",
+      "file": "src/lib.rs",
+      "lines": [
+        27,
+        27
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "target": "&mut dyn Error",
+        "trait": "Error"
+      }
+    },
+    {
+      "id": "items::<*const u8 as Error>",
+      "kind": "impl",
+      "name": "<*const u8 as Error>",
+      "parent": "items",
+      "file": "src/lib.rs",
+      "lines": [
+        28,
+        28
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "target": "*const u8",
+        "trait": "Error"
+      }
+    },
+    {
+      "id": "items::<Box<dyn for<'a>Fn(&'a u8)> as Error>",
+      "kind": "impl",
+      "name": "<Box<dyn for<'a>Fn(&'a u8)> as Error>",
+      "parent": "items",
+      "file": "src/lib.rs",
+      "lines": [
+        29,
+        29
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "target": "Box<dyn for<'a> Fn(&'a u8)>",
+        "trait": "Error"
+      }
+    },
+    {
+      "id": "items::<fn(&mut u8) as Error>",
+      "kind": "impl",
+      "name": "<fn(&mut u8) as Error>",
+      "parent": "items",
+      "file": "src/lib.rs",
+      "lines": [
+        30,
+        30
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "target": "fn(&mut u8)",
+        "trait": "Error"
+      }
+    },
+    {
+      "id": "items::<S as Send>",
+      "kind": "impl",
+      "name": "<S as Send>",
+      "parent": "items",
+      "file": "src/lib.rs",
+      "lines": [
+        31,
+        31
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "target": "S",
+        "trait": "Send"
+      }
+    },
+    {
+      "id": "items::<S>#2",
+      "kind": "impl",
+      "name": "<S> cfg(unix)",
+      "parent": "items",
+      "file": "src/lib.rs",
+      "lines": [
+        33,
+        36
+      ],
+      "visibility": "pub",
+      "attrs": [
+        "cfg(unix)"
+      ],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "target": "S",
+        "trait": null
+      }
+    },
+    {
+      "id": "items::<S>#2::a",
+      "kind": "method",
+      "name": "a",
+      "parent": "items::<S>#2",
+      "file": "src/lib.rs",
+      "lines": [
+        35,
+        35
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "selfForm": "none",
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "items::<S>#3",
+      "kind": "impl",
+      "name": "<S> cfg(not(unix))",
+      "parent": "items",
+      "file": "src/lib.rs",
+      "lines": [
+        38,
+        41
+      ],
+      "visibility": "pub",
+      "attrs": [
+        "cfg(not(unix))"
+      ],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "target": "S",
+        "trait": null
+      }
+    },
+    {
+      "id": "items::<S>#3::a",
+      "kind": "method",
+      "name": "a",
+      "parent": "items::<S>#3",
+      "file": "src/lib.rs",
+      "lines": [
+        40,
+        40
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "selfForm": "none",
+        "mayPanic": false
+      }
+    }
+  ],
+  "links": [
+    {
+      "from": "items::<S as Sink>",
+      "to": "items::Sink",
+      "kind": "implements",
+      "certainty": "proven",
+      "file": "src/lib.rs",
+      "line": 9
+    },
+    {
+      "from": "items::<S as Sink>",
+      "to": "items::S",
+      "kind": "implements",
+      "certainty": "proven",
+      "file": "src/lib.rs",
+      "line": 9
+    },
+    {
+      "from": "items::<Box<dyn std::error::Error> as Error>",
+      "to": "items::Error",
+      "kind": "implements",
+      "certainty": "proven",
+      "file": "src/lib.rs",
+      "line": 26
+    },
+    {
+      "from": "items::<&mut dyn Error as Error>",
+      "to": "items::Error",
+      "kind": "implements",
+      "certainty": "proven",
+      "file": "src/lib.rs",
+      "line": 27
+    },
+    {
+      "from": "items::<*const u8 as Error>",
+      "to": "items::Error",
+      "kind": "implements",
+      "certainty": "proven",
+      "file": "src/lib.rs",
+      "line": 28
+    },
+    {
+      "from": "items::<Box<dyn for<'a>Fn(&'a u8)> as Error>",
+      "to": "items::Error",
+      "kind": "implements",
+      "certainty": "proven",
+      "file": "src/lib.rs",
+      "line": 29
+    },
+    {
+      "from": "items::<fn(&mut u8) as Error>",
+      "to": "items::Error",
+      "kind": "implements",
+      "certainty": "proven",
+      "file": "src/lib.rs",
+      "line": 30
+    },
+    {
+      "from": "items::<S as Send>",
+      "to": "items::S",
+      "kind": "implements",
+      "certainty": "proven",
+      "file": "src/lib.rs",
+      "line": 31
+    }
+  ],
+  "problems": []
+}

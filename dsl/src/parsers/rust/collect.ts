@@ -17,12 +17,22 @@ interface Scope {
   readonly module: string // id of the enclosing module
   readonly inTest: boolean
   readonly consts: ConstFact[]
+  readonly foreign: Signature[] // fns of extern blocks, listed on the module
+  readonly wrap: readonly string[] // attrs of items read out of a wrapper macro
   readonly errors: readonly ErrorSpan[] // syntax errors of this file, outside macro bodies
 }
 
 /** Byte range of a syntax error. */
 interface ErrorSpan {
   readonly from: number
+}
+
+/** An item found by gather: where to read it, and the scope it was found in. */
+interface Entry {
+  readonly kids: readonly Node[]
+  readonly idx: number
+  readonly seg: string
+  readonly scope: Scope
 }
 
 interface RefCtx {
@@ -52,6 +62,11 @@ const ITEM_KINDS: Readonly<Record<string, string>> = {
   impl_item: 'impl',
 }
 const CONST_FORMS: Readonly<Record<string, ConstFact['form']>> = { const_item: 'const', static_item: 'static', type_item: 'type' }
+// A macro call at module level is read as items only when its tokens parse as nothing but items (the `cfg_fs! { pub mod fs; }` idiom).
+const WRAPPED_WORDS = /\b(mod|fn|struct|enum|trait|impl|use|const|static|type)\b/
+const NODE_WORDS = /\b(mod|fn|struct|enum|trait|impl)\b/
+const ITEM_LIST = new Set([...Object.keys(ITEM_KINDS), ...Object.keys(CONST_FORMS), 'use_declaration', 'union_item', 'extern_crate_declaration', 'foreign_mod_item', 'attribute_item', 'inner_attribute_item', 'line_comment', 'block_comment', 'macro_invocation', 'macro_definition'])
+const MAX_MACRO_DEPTH = 3
 const NOT_A_FIELD = new Set(['visibility_modifier', 'attribute_item', 'line_comment', 'block_comment'])
 const NAMED_TYPES = new Set(['type_identifier', 'scoped_type_identifier', 'generic_type'])
 const PATH_HEADS = new Set(['identifier', 'type_identifier', 'self', 'super', 'crate'])
@@ -191,6 +206,8 @@ export class Collector {
   readonly types: TypeRef[] = []
   readonly calls: CallRef[] = []
   readonly problems: Problem[] = []
+  readonly read = new Set<string>() // files whose text was parsed
+  readonly skippedMacros: Problem[] = [] // module-level macro calls that hold items but were not read
 
   private readonly files: ReadonlyMap<string, string>
   private readonly active: string[] = [] // module files being read, to stop #[path] loops
@@ -204,6 +221,7 @@ export class Collector {
   /** Adds the root node and everything below it. `rootFile` is null when the package has none. */
   readCrate(name: string, edition: string | undefined, rootFile: string | null): void {
     const consts: ConstFact[] = []
+    const foreign: Signature[] = []
     const data: NodeData = { language: 'rust', ...(edition ? { edition } : {}), consts }
     const text = rootFile === null ? '' : (this.files.get(rootFile) ?? '')
     const node: FactNode = { id: name, kind: 'package', name, parent: null, file: rootFile ?? '', lines: [1, lineCount(text)], visibility: 'pub', attrs: [], isTest: false, doc: null, data }
@@ -214,43 +232,55 @@ export class Collector {
     }
     this.active.push(rootFile)
     const doc = this.withTree(rootFile, text, (root, errors) => {
-      this.container(root, name, { file: rootFile, dir: dirname(rootFile), inline: false, module: name, inTest: false, consts, errors })
+      this.container(root, name, { file: rootFile, dir: dirname(rootFile), inline: false, module: name, inTest: false, consts, foreign, wrap: [], errors })
       return innerDoc(root)
     })
     this.active.pop()
     if (doc) this.nodes[0] = { ...node, doc }
+    this.withForeign(0, foreign)
     this.readTargets(name)
   }
 
-  /** `tests/x.rs`, `benches/x.rs` and `examples/x.rs` become test modules: `crate::tests::x`. */
+  /** Keeps the fns of `extern { }` blocks on the module node; no key when there are none. */
+  private withForeign(at: number, foreign: readonly Signature[]): void {
+    if (foreign.length > 0) this.nodes[at] = { ...this.nodes[at], data: { ...this.nodes[at].data, foreign } }
+  }
+
+  /**
+   * `tests/x.rs`, `benches/x.rs` and `examples/x.rs` become test modules under a folder module whose id ends in `#target`
+   * (`crate::tests#target::x`), so a real `mod tests` can never share an id. A `-` in a file name becomes `_` in the id only.
+   */
   private readTargets(crate: string): void {
-    const taken = new Set(this.nodes.map((n) => n.id))
     for (const folder of EXTRA_TARGETS) {
       const paths = [...this.files.keys()].filter((p) => p.startsWith(`${folder}/`) && p.endsWith('.rs') && !p.slice(folder.length + 1).includes('/'))
       if (paths.length === 0) continue
-      const folderId = dedupeAgainst(taken, buildId(crate, folder))
+      const folderId = buildId(crate, `${folder}#target`)
       this.nodes.push({ id: folderId, kind: 'module', name: folder, parent: crate, file: paths[0], lines: [1, 1], visibility: 'private', attrs: [], isTest: true, doc: null, data: { consts: [] } })
-      const ids = dedupeIds(paths.map((p) => buildId(folderId, p.slice(folder.length + 1, -3))))
+      const stems = paths.map((p) => p.slice(folder.length + 1, -3))
+      const ids = dedupeIds(stems.map((s) => buildId(folderId, s.replace(/-/g, '_'))))
       paths.forEach((path, i) => {
         const text = this.files.get(path) ?? ''
         const consts: ConstFact[] = []
+        const foreign: Signature[] = []
         const at = this.nodes.length
-        const node: FactNode = { id: ids[i], kind: 'module', name: path.slice(folder.length + 1, -3), parent: folderId, file: path, lines: [1, lineCount(text)], visibility: 'private', attrs: [], isTest: true, doc: null, data: { consts } }
+        const node: FactNode = { id: ids[i], kind: 'module', name: stems[i], parent: folderId, file: path, lines: [1, lineCount(text)], visibility: 'private', attrs: [], isTest: true, doc: null, data: { consts } }
         this.nodes.push(node)
         const doc = this.withTree(path, text, (root, errors) => {
           // Each target is its own crate root, so its `mod x;` files sit beside it.
           this.active.push(path)
-          this.container(root, ids[i], { file: path, dir: dirname(path), inline: false, module: ids[i], inTest: true, consts, errors })
+          this.container(root, ids[i], { file: path, dir: dirname(path), inline: false, module: ids[i], inTest: true, consts, foreign, wrap: [], errors })
           this.active.pop()
           return innerDoc(root)
         })
         if (doc) this.nodes[at] = { ...node, doc }
+        this.withForeign(at, foreign)
       })
     }
   }
 
   /** Parses `text`, runs `fn` on the root with its syntax errors, then frees the tree. Records the errors as problems; returns undefined when there is no tree. */
   private withTree<T>(path: string, text: string, fn: (root: Node, errors: readonly ErrorSpan[]) => T): T | undefined {
+    this.read.add(path)
     const tree = this.parser.parse(text)
     if (!tree) {
       this.problems.push({ file: path, line: null, message: 'could not parse file' })
@@ -265,28 +295,78 @@ export class Collector {
 
   /** Records each syntax error outside macro bodies (the first 20) and returns their spans. */
   private reportSyntax(path: string, root: Node): ErrorSpan[] {
-    const found: Node[] = []
-    const walk = (n: Node) => {
-      if ((!n.hasError && !n.isMissing) || MACRO_BODIES.has(n.type)) return
-      if (n.type === 'ERROR' || n.isMissing) found.push(n) // its children are the same error
-      else for (const c of n.children) walk(c)
-    }
-    walk(root)
+    const found = syntaxErrors(root)
     found.slice(0, MAX_SYNTAX_PROBLEMS).forEach((n) => this.problems.push({ file: path, line: line(n), message: n.isMissing ? `syntax error: missing "${n.type}"` : 'syntax error' }))
     if (found.length > MAX_SYNTAX_PROBLEMS) this.problems.push({ file: path, line: null, message: `${found.length - MAX_SYNTAX_PROBLEMS} more syntax errors` })
     return found.map((n) => ({ from: n.startIndex }))
   }
 
   private container(node: Node, parentId: string, scope: Scope): void {
+    const items: Entry[] = []
+    const trees: Tree[] = [] // sub-trees of wrapper macros: they must outlive the items read from them
+    try {
+      this.gather(node, scope, items, trees, 0)
+      // Ids are made over all items of the module at once, so two `cfg_*! { fn pick() {} }` branches become `pick` and `pick#2`.
+      const ids = dedupeIds(items.map((i) => buildId(parentId, i.seg)))
+      const from = this.nodes.length
+      items.forEach((it, k) => this.item(it.kids, it.idx, ids[k], parentId, it.scope))
+      for (let i = from; i < this.nodes.length; i++) {
+        // Two impls with one label (`impl Backtrace` under two cfgs) must read differently on the chart: add the cfg, or the id's `#n`.
+        const n = this.nodes[i]
+        const suffix = n.kind === 'impl' && n.parent === parentId ? n.id.slice(buildId(parentId, n.name).length) : ''
+        if (suffix) this.nodes[i] = { ...n, name: `${n.name} ${n.attrs.find((a) => a.startsWith('cfg(')) ?? suffix}` }
+      }
+    } finally {
+      for (const t of trees) t.delete()
+    }
+  }
+
+  private gather(node: Node, scope: Scope, items: Entry[], trees: Tree[], depth: number): void {
     const kids = node.namedChildren
-    const items: { idx: number; seg: string }[] = []
     kids.forEach((child, idx) => {
-      if (child.type in ITEM_KINDS && !isBroken(child, scope.errors)) items.push({ idx, seg: child.type === 'impl_item' ? implSegment(child) : (child.childForFieldName('name')?.text ?? '') })
+      if (child.type in ITEM_KINDS && !isBroken(child, scope.errors)) items.push({ kids, idx, seg: child.type === 'impl_item' ? implSegment(child) : (child.childForFieldName('name')?.text ?? ''), scope })
       else if (child.type in CONST_FORMS) scope.consts.push({ name: child.childForFieldName('name')?.text ?? '', form: CONST_FORMS[child.type], type: squash(child.childForFieldName('type') ?? child), line: line(child) })
       else if (child.type === 'use_declaration') this.readUse(child, scope)
+      else if (child.type === 'foreign_mod_item') this.readForeign(child, scope)
+      else if (child.type === 'macro_invocation') this.wrapper(child, scope, items, trees, depth)
+      else if (child.type === 'expression_statement' && child.namedChildren[0]?.type === 'macro_invocation') this.wrapper(child.namedChildren[0], scope, items, trees, depth)
     })
-    const ids = dedupeIds(items.map((i) => buildId(parentId, i.seg)))
-    items.forEach((it, k) => this.item(kids, it.idx, ids[k], parentId, scope))
+  }
+
+  /**
+   * `cfg_fs! { pub mod fs; }`: re-parses the tokens as items when they are nothing but items. Never expands a macro, so a call that
+   * is not a plain list of items (`bitflags! { struct A: u32 { .. } }`) is left alone and reported.
+   */
+  private wrapper(call: Node, scope: Scope, items: Entry[], trees: Tree[], depth: number): void {
+    const name = call.childForFieldName('macro')?.text.split('::').pop() ?? ''
+    const tt = call.namedChildren.find((c) => c.type === 'token_tree')
+    if (!tt || !WRAPPED_WORDS.test(tt.text)) return
+    const tree = depth < MAX_MACRO_DEPTH ? this.parser.parse('\n'.repeat(tt.startPosition.row) + tt.text.slice(1, -1)) : null // blank lines keep the line numbers
+    const root = tree?.rootNode
+    if (tree && root && syntaxErrors(root).length === 0 && root.namedChildren.every((c) => ITEM_LIST.has(c.type) || (c.type === 'expression_statement' && c.namedChildren[0]?.type === 'macro_invocation'))) {
+      trees.push(tree)
+      const inner = root.namedChildren.filter((c) => c.type === 'inner_attribute_item').map((c) => c.text.replace(/^#!\s*\[/, '').replace(/\]\s*$/, '').replace(/\s+/g, ''))
+      this.gather(root, { ...scope, errors: [], wrap: [...inner, `macro:${name}`] }, items, trees, depth + 1)
+      return
+    }
+    tree?.delete()
+    if (NODE_WORDS.test(tt.text) && !this.skippedMacros.some((p) => p.file === scope.file && p.line === line(call))) this.skippedMacros.push({ file: scope.file, line: line(call), message: `macro ${name}! holds items but is not a list of Rust items; not read` })
+  }
+
+  /** `extern "C" { fn f(); static S: T; }`: the fns are listed on the module, the statics join its consts. */
+  private readForeign(block: Node, scope: Scope): void {
+    for (const f of block.childForFieldName('body')?.namedChildren ?? []) {
+      if (f.type === 'function_signature_item') {
+        const params: Field[] = []
+        for (const p of f.childForFieldName('parameters')?.namedChildren ?? []) {
+          if (p.type === 'parameter') params.push({ name: p.childForFieldName('pattern')?.text ?? '', type: squash(p.childForFieldName('type') ?? p) })
+        }
+        const ret = f.childForFieldName('return_type')
+        scope.foreign.push({ name: f.childForFieldName('name')?.text ?? '', params, returns: ret ? squash(ret) : null })
+      } else if (f.type === 'static_item') {
+        scope.consts.push({ name: f.childForFieldName('name')?.text ?? '', form: 'static', type: squash(f.childForFieldName('type') ?? f), line: line(f) })
+      }
+    }
   }
 
   private readUse(n: Node, scope: Scope): void {
@@ -299,7 +379,7 @@ export class Collector {
 
   private make(id: string, kind: string, item: Node, parent: string, scope: Scope, m: Meta, data: NodeData, visibility: Visibility = visibilityOf(item), file = scope.file): FactNode {
     const isTest = scope.inTest || m.attrs.some(isTestAttr)
-    const node: FactNode = { id, kind, name: item.type === 'impl_item' ? implSegment(item) : (item.childForFieldName('name')?.text ?? ''), parent, file, lines: [m.first, item.endPosition.row + 1], visibility, attrs: m.attrs, isTest, doc: m.doc, data }
+    const node: FactNode = { id, kind, name: item.type === 'impl_item' ? implSegment(item) : (item.childForFieldName('name')?.text ?? ''), parent, file, lines: [m.first, item.endPosition.row + 1], visibility, attrs: scope.wrap.length > 0 ? [...m.attrs, ...scope.wrap] : m.attrs, isTest, doc: m.doc, data }
     this.nodes.push(node)
     return node
   }
@@ -332,7 +412,8 @@ export class Collector {
           const s = this.signature(f, id, { ...ctx, generics: [...generics, ...typeParamNames(f.childForFieldName('type_parameters'))] })
           signatures.push({ name: f.childForFieldName('name')?.text ?? '', params: s.params, returns: s.returns })
         }
-        this.make(id, 'trait', item, parent, scope, m, { signatures })
+        const consts = assocItems(item.childForFieldName('body'))
+        this.make(id, 'trait', item, parent, scope, m, { signatures, ...(consts.length > 0 ? { consts } : {}) })
         return
       }
       case 'function_item': {
@@ -349,11 +430,14 @@ export class Collector {
     const name = item.childForFieldName('name')?.text ?? ''
     const body = item.childForFieldName('body')
     const consts: ConstFact[] = []
+    const foreign: Signature[] = []
     const data: NodeData = { consts }
     const attr = pathAttr(m.attrs)
     if (body) {
       const node = this.make(id, 'module', item, parent, scope, { ...m, doc: m.doc ?? innerDoc(body) }, data)
-      this.container(body, id, { ...scope, dir: join(scope.dir, attr ?? name), inline: true, module: id, inTest: node.isTest, consts })
+      const at = this.nodes.length - 1
+      this.container(body, id, { ...scope, dir: join(scope.dir, attr ?? name), inline: true, module: id, inTest: node.isTest, consts, foreign, wrap: [] })
+      this.withForeign(at, foreign)
       return
     }
     // A #[path] is relative to the file's folder, or to the inline module's folder inside `mod x { }` (Rust Reference, "The path attribute").
@@ -363,6 +447,8 @@ export class Collector {
       this.problems.push({ file: scope.file, line: line(item), message: `file not found for module ${name}${attr === null ? '' : ` (path "${attr}")`}` })
       return
     }
+    // cfg_a! { mod x; } cfg_b! { mod x; }: one module, read once, not once per cfg branch.
+    if (this.nodes.some((n) => n.kind === 'module' && n.file === path && n.parent === parent && n.name === name)) return
     if (this.active.includes(path)) {
       this.make(id, 'module', item, parent, scope, m, data)
       this.problems.push({ file: scope.file, line: line(item), message: `module file loop: ${path}` })
@@ -375,12 +461,13 @@ export class Collector {
     const node = this.make(id, 'module', item, parent, scope, m, data, visibilityOf(item), path)
     this.active.push(path)
     const doc = this.withTree(path, text, (root, errors) => {
-      this.container(root, id, { file: path, dir, inline: false, module: id, inTest: node.isTest, consts, errors })
+      this.container(root, id, { file: path, dir, inline: false, module: id, inTest: node.isTest, consts, foreign, wrap: [], errors })
       return innerDoc(root)
     })
     this.active.pop()
     // The module spans its whole file, and the file's //! doc counts when the mod foo; line has none.
     this.nodes[at] = { ...node, lines: [1, lineCount(text)], doc: m.doc ?? doc ?? null }
+    this.withForeign(at, foreign)
   }
 
   private impl(item: Node, id: string, parent: string, scope: Scope, m: Meta): void {
@@ -394,12 +481,13 @@ export class Collector {
     const traitPaths: string[][] = []
     if (traitNode && NAMED_TYPES.has(traitNode.type)) typePaths(traitNode, traitPaths)
     this.impls.push({ id, module: scope.module, target: paths[0] ?? null, trait: traitPaths[0] ?? null, generics, file: scope.file, line: line(item) })
-    const node = this.make(id, 'impl', item, parent, scope, m, { target, trait }, 'pub')
     const body = item.childForFieldName('body')
+    const consts = assocItems(body)
+    const node = this.make(id, 'impl', item, parent, scope, m, { target, trait, ...(consts.length > 0 ? { consts } : {}) }, 'pub')
     const kids = body?.namedChildren ?? []
     const fns = kids.map((c, idx) => ({ c, idx })).filter((k) => k.c.type === 'function_item')
     const ids = dedupeIds(fns.map((f) => buildId(id, f.c.childForFieldName('name')?.text ?? '')))
-    const inner: Scope = { ...scope, inTest: node.isTest }
+    const inner: Scope = { ...scope, inTest: node.isTest, wrap: [] }
     fns.forEach((f, k) => {
       const fm = metaOf(kids, f.idx)
       const ctx: RefCtx = { file: scope.file, module: scope.module, impl: id, generics: [...generics, ...typeParamNames(f.c.childForFieldName('type_parameters'))] }
@@ -532,17 +620,36 @@ export class Collector {
   }
 }
 
+/** const X: T, 	ype X: the associated consts and types of a trait or impl body. */
+function assocItems(body: Node | null): ConstFact[] {
+  const out: ConstFact[] = []
+  for (const c of body?.namedChildren ?? []) {
+    const name = c.childForFieldName('name')?.text
+    if (!name) continue
+    const t = c.childForFieldName('type') ?? c.childForFieldName('default_type')
+    const type = t ? squash(t) : ''
+    if (c.type === 'const_item') out.push({ name, form: 'assoc const', type, line: line(c) })
+    else if (c.type === 'type_item' || c.type === 'associated_type') out.push({ name, form: 'assoc type', type, line: line(c) })
+  }
+  return out
+}
+
+/** Syntax errors outside macro bodies. */
+function syntaxErrors(root: Node): Node[] {
+  const found: Node[] = []
+  const walk = (n: Node) => {
+    if ((!n.hasError && !n.isMissing) || MACRO_BODIES.has(n.type)) return
+    if (n.type === 'ERROR' || n.isMissing) found.push(n) // its children are the same error
+    else for (const c of n.children) walk(c)
+  }
+  walk(root)
+  return found
+}
+
 /** An item with a syntax error inside is dropped. An inline module is not: its own items are checked one by one. */
 function isBroken(item: Node, errors: readonly ErrorSpan[]): boolean {
   if (item.type === 'mod_item' && item.childForFieldName('body')) return false
   return errors.some((e) => e.from >= item.startIndex && e.from <= item.endIndex)
-}
-
-function dedupeAgainst(taken: Set<string>, id: string): string {
-  let out = id
-  for (let n = 2; taken.has(out); n++) out = `${id}#${n}`
-  taken.add(out)
-  return out
 }
 
 /** `&Foo<T>` is an impl for Foo. */

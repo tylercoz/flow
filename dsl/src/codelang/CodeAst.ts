@@ -27,7 +27,7 @@ export type MemberAst =
   | { type: 'field'; name: string; valueType: string; range: SourceRange }
   | { type: 'variant'; name: string; fields: Param[]; range: SourceRange }
   | { type: 'const' | 'static' | 'type'; name: string; valueType: string; line: number; range: SourceRange }
-  | { type: 'signature'; name: string; params: Param[]; returns: string | null; range: SourceRange }
+  | { type: 'signature' | 'foreign'; name: string; params: Param[]; returns: string | null; range: SourceRange }
 
 export type ExternalAst = { type: 'external'; name: string; range: SourceRange }
 

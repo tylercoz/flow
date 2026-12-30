@@ -143,7 +143,7 @@
     {
       "id": "edge::<Foo>#2",
       "kind": "impl",
-      "name": "<Foo>",
+      "name": "<Foo> #2",
       "parent": "edge",
       "file": "src/lib.rs",
       "lines": [

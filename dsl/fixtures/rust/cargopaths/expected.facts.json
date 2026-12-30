@@ -1,0 +1,110 @@
+{
+  "language": "rust",
+  "root": "cargo_paths",
+  "nodes": [
+    {
+      "id": "cargo_paths",
+      "kind": "package",
+      "name": "cargo_paths",
+      "parent": null,
+      "file": "lib/main_lib.rs",
+      "lines": [
+        1,
+        3
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "language": "rust",
+        "consts": []
+      }
+    },
+    {
+      "id": "cargo_paths::inner",
+      "kind": "module",
+      "name": "inner",
+      "parent": "cargo_paths",
+      "file": "lib/inner.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "cargo_paths::inner::deep",
+      "kind": "function",
+      "name": "deep",
+      "parent": "cargo_paths::inner",
+      "file": "lib/inner.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "cargo_paths::top",
+      "kind": "function",
+      "name": "top",
+      "parent": "cargo_paths",
+      "file": "lib/main_lib.rs",
+      "lines": [
+        3,
+        3
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    }
+  ],
+  "links": [],
+  "problems": [
+    {
+      "file": "",
+      "line": null,
+      "message": "skipped: 2 files and 0 macro calls not read"
+    },
+    {
+      "file": "Cargo.toml",
+      "line": null,
+      "message": "edition is inherited from a workspace Cargo.toml that is not in this folder"
+    },
+    {
+      "file": "cmd/tool.rs",
+      "line": null,
+      "message": "file not read: binary target `tool`"
+    },
+    {
+      "file": "src/bin/other.rs",
+      "line": null,
+      "message": "file not read: binary target `other`"
+    }
+  ]
+}

@@ -9,6 +9,11 @@ Four tiny crates. Never built; only parsed. Ids follow `dsl/docs/code-model.md` 
 | `tests` | `isTest`, attrs |
 | `edge` | `#2` ids, hidden nodes, problems |
 | `paths` | `#[path]` on `mod`: file, inline, `..`, tests/ target |
+| `targets` | tests/, benches/, examples/ ids (`tests#target`), - in a file name, a real `mod tests` |
+| `wrappers` | items in `cfg_*! { }` macros, `#![feature]`, nested wrappers, skipped macros and files |
+| `cargopaths` | `[lib] path`, `[[bin]]`, inherited edition, files not read |
+| `workspace` | `[workspace]` with members, no package |
+| `items` | assoc consts and types, `extern` fns, `dyn` ids, impls with one label |
 
 ## basic
 

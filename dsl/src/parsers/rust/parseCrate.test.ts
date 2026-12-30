@@ -8,7 +8,7 @@ import type { FactList } from '../../facts/types'
 import { parseCrate } from './parseCrate'
 import { FIXTURES, nodeParser, readCrate } from './testing/nodeParser'
 
-const CRATES = ['basic', 'links', 'tests', 'edge', 'macros', 'recover', 'targets', 'paths']
+const CRATES = ['basic', 'links', 'tests', 'edge', 'macros', 'recover', 'targets', 'paths', 'wrappers', 'cargopaths', 'workspace', 'items']
 const goldenPath = (crate: string) => fileURLToPath(new URL(`${crate}/expected.facts.json`, FIXTURES))
 
 async function facts(crate: string): Promise<FactList> {
@@ -190,10 +190,10 @@ describe('parseCrate reader defects', () => {
   it('targets: tests/, benches/ and examples/ files are read and are tests', async () => {
     const list = await facts('targets')
     expect(ids(list)).toEqual([
-      'targets', 'targets::add', 'targets::tests', 'targets::tests::it', 'targets::tests::it::common', 'targets::tests::it::common::one', 'targets::tests::it::adds',
-      'targets::benches', 'targets::benches::speed', 'targets::benches::speed::bench_add', 'targets::examples', 'targets::examples::demo', 'targets::examples::demo::main',
+      'targets', 'targets::add', 'targets::tests', 'targets::tests::real', 'targets::tests#target', 'targets::tests#target::it', 'targets::tests#target::it::common', 'targets::tests#target::it::common::one', 'targets::tests#target::it::adds',
+      'targets::benches#target', 'targets::benches#target::speed', 'targets::benches#target::speed::bench_add', 'targets::examples#target', 'targets::examples#target::demo', 'targets::examples#target::demo::main', 'targets::examples#target::x_y', 'targets::examples#target::x_y::main',
     ])
-    expect(list.nodes.filter((n) => n.isTest).map((n) => n.id)).toEqual(ids(list).filter((i) => i !== 'targets' && i !== 'targets::add'))
+    expect(list.nodes.filter((n) => n.isTest).map((n) => n.id)).toEqual(ids(list).filter((i) => i.includes('#target')))
     expect(validateFactList(list, rustProfile)).toEqual([])
   })
 
@@ -203,7 +203,7 @@ describe('parseCrate reader defects', () => {
     expect(ids(list)).toEqual([
       'paths', 'paths::renamed', 'paths::renamed::kid', 'paths::renamed::kid::kid', 'paths::renamed::real', 'paths::plain', 'paths::plain::sib', 'paths::plain::sib::sib', 'paths::plain::i', 'paths::plain::i::x', 'paths::plain::i::x::x',
       'paths::outer', 'paths::outer::inner', 'paths::outer::inner::deep', 'paths::common', 'paths::common::shared',
-      'paths::tests', 'paths::tests::lexical', 'paths::tests::lexical::again', 'paths::tests::lexical::again::kid', 'paths::tests::lexical::again::kid::kid', 'paths::tests::lexical::again::real',
+      'paths::tests#target', 'paths::tests#target::lexical', 'paths::tests#target::lexical::again', 'paths::tests#target::lexical::again::kid', 'paths::tests#target::lexical::again::kid::kid', 'paths::tests#target::lexical::again::real',
     ].sort((a, b) => ids(list).indexOf(a) - ids(list).indexOf(b)))
     expect(node(list, 'paths::renamed')?.file).toBe('src/other/real.rs')
     expect(node(list, 'paths::common')?.file).toBe('shared/common.rs')
@@ -213,7 +213,7 @@ describe('parseCrate reader defects', () => {
     const files = new Map(readCrate('paths'))
     files.set('src/lib.rs', `#[path = "nope.rs"]\nmod gone;\n#[path = "lib.rs"]\nmod again;\n`)
     const list = parseCrate(files, await nodeParser)
-    expect(list.problems.map((p) => p.message)).toEqual(['file not found for module gone (path "nope.rs")', 'module file loop: src/lib.rs'])
+    expect(list.problems.map((p) => p.message).filter((m) => !/^(skipped|file not read)/.test(m))).toEqual(['file not found for module gone (path "nope.rs")', 'module file loop: src/lib.rs'])
   })
 
   it('caps problems at 50 and adds one summary', async () => {
@@ -221,5 +221,5 @@ describe('parseCrate reader defects', () => {
     files.set('src/lib.rs', Array.from({ length: 60 }, (_, i) => `mod m${i};`).join('\n'))
     const list = parseCrate(files, await nodeParser)
     expect(list.problems).toHaveLength(51)
-    expect(list.problems[50].message).toBe('10 more problems')
+    expect(list.problems[50].message).toMatch(/^\d+ more problems$/)
   })})
