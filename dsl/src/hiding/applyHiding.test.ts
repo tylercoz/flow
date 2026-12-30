@@ -1,0 +1,187 @@
+import fc from 'fast-check'
+import { describe, expect, it } from 'vitest'
+import { rustProfile } from '../facts/rustProfile'
+import type { Certainty, FactLink, FactList, FactNode, Visibility } from '../facts/types'
+import { validateFactList } from '../facts/validateFactList'
+import { applyHiding, DEFAULT_HIDE_SETTINGS, type HideSettings } from './applyHiding'
+
+function node(id: string, kind: string, parent: string | null, extra: Partial<FactNode> = {}): FactNode {
+  return { id, kind, name: id, parent, file: parent === null && kind === 'external' ? '' : 'src/lib.rs', lines: [1, 2], visibility: 'pub', attrs: [], isTest: false, doc: null, data: {}, ...extra }
+}
+function link(from: string, to: string, kind = 'calls', certainty: Certainty = 'proven'): FactLink {
+  return { from, to, kind, certainty, file: 'src/lib.rs', line: 1 }
+}
+const total = (links: readonly FactLink[]) => links.reduce((s, l) => s + (l.count ?? 1), 0)
+const settings = (over: Partial<HideSettings>): HideSettings => ({ ...DEFAULT_HIDE_SETTINGS, ...over })
+const ids = (l: FactList) => l.nodes.map((n) => n.id)
+
+// root > a (module) > [f, g (private), t (test module)] ; root > b (module) > h ; root > ext
+const sample: FactList = {
+  language: 'rust',
+  root: 'c',
+  nodes: [
+    node('c', 'package', null),
+    node('c::a', 'module', 'c'),
+    node('c::a::f', 'function', 'c::a'),
+    node('c::a::g', 'function', 'c::a', { visibility: 'private' }),
+    node('c::a::t', 'module', 'c::a', { isTest: true }),
+    node('c::a::t::x', 'function', 'c::a::t', { isTest: true }),
+    node('c::b', 'module', 'c'),
+    node('c::b::h', 'function', 'c::b'),
+    node('std', 'external', null),
+  ],
+  links: [
+    link('c::a::f', 'c::b::h'),
+    link('c::a::g', 'c::b::h'),
+    link('c::b::h', 'c::a::g'),
+    link('c::a::f', 'std', 'imports'),
+    link('c::a::t::x', 'c::a::f'),
+    link('c::a::f', 'c::b::h', 'calls', 'approximate'),
+  ],
+  problems: [],
+}
+
+describe('applyHiding on a hand-built list', () => {
+  it('default settings hide tests and approximate links, and stay valid', () => {
+    const out = applyHiding(sample, DEFAULT_HIDE_SETTINGS, rustProfile)
+    expect(ids(out)).not.toContain('c::a::t')
+    expect(ids(out)).toContain('c::a::g')
+    expect(out.links).toHaveLength(5) // the test node's link moves to its module
+    expect(out.links.some((l) => l.certainty === 'approximate')).toBe(false)
+    expect(validateFactList(out, rustProfile)).toEqual([])
+  })
+
+  it('collapse moves links to the node and merges them with a count', () => {
+    const out = applyHiding(sample, settings({ collapsed: ['c::a'] }), rustProfile)
+    expect(ids(out)).toEqual(['c', 'c::a', 'c::b', 'c::b::h', 'std'])
+    const calls = out.links.find((l) => l.from === 'c::a' && l.to === 'c::b::h')
+    expect(calls?.count).toBe(2)
+    expect(out.links.find((l) => l.from === 'c::b::h' && l.to === 'c::a')?.count).toBeUndefined()
+  })
+
+  it('drops a link whose ends fold into the same node', () => {
+    const out = applyHiding(sample, settings({ collapsed: ['c::a'], hideTests: false }), rustProfile)
+    expect(out.links.some((l) => l.from === l.to)).toBe(false)
+  })
+
+  it('merged certainty is approximate only when all merged links are', () => {
+    const list: FactList = {
+      ...sample,
+      links: [link('c::a::f', 'c::b::h', 'calls', 'approximate'), link('c::a::g', 'c::b::h', 'calls', 'approximate'), link('c::a::f', 'c::b', 'calls', 'approximate'), link('c::a::g', 'c::b', 'calls')],
+    }
+    const out = applyHiding(list, settings({ collapsed: ['c::a'], hideApproximate: false }), rustProfile)
+    expect(out.links.find((l) => l.to === 'c::b::h')).toMatchObject({ certainty: 'approximate', count: 2 })
+    expect(out.links.find((l) => l.to === 'c::b')).toMatchObject({ certainty: 'proven', count: 2 })
+  })
+
+  it('hide private drops private nodes, except one a shown link points at', () => {
+    const out = applyHiding(sample, settings({ hidePrivate: true }), rustProfile)
+    expect(ids(out)).toContain('c::a::g') // c::b::h links to it
+    const noPointer = { ...sample, links: [link('c::a::g', 'c::b::h')] }
+    const out2 = applyHiding(noPointer, settings({ hidePrivate: true }), rustProfile)
+    expect(ids(out2)).not.toContain('c::a::g')
+    expect(out2.links[0]).toMatchObject({ from: 'c::a', to: 'c::b::h' })
+  })
+
+  it('kinds hides a kind and its subtree', () => {
+    const out = applyHiding(sample, settings({ kinds: ['package', 'module', 'external'] }), rustProfile)
+    expect(ids(out)).toEqual(['c', 'c::a', 'c::b', 'std'])
+    expect(out.links.find((l) => l.kind === 'imports')).toMatchObject({ from: 'c::a', to: 'std' })
+  })
+
+  it('depth limits levels below the opened node and drops nodes outside it', () => {
+    const out = applyHiding(sample, settings({ opened: 'c::a', depth: 1, hideTests: false }), rustProfile)
+    expect(ids(out)).toEqual(['c', 'c::a', 'c::a::f', 'c::a::g', 'c::a::t', 'std'])
+    expect(applyHiding(sample, settings({ depth: 0, opened: 'c' }), rustProfile).nodes.map((n) => n.id)).toEqual(['c', 'std'])
+  })
+
+  it('neighbours keeps the node, its linked nodes and their ancestors', () => {
+    const out = applyHiding(sample, settings({ focus: { id: 'c::b::h', n: 1 } }), rustProfile)
+    expect(ids(out)).toEqual(['c', 'c::a', 'c::a::f', 'c::a::g', 'c::b', 'c::b::h'])
+    expect(validateFactList(out, rustProfile)).toEqual([])
+    const zero = applyHiding(sample, settings({ focus: { id: 'c::b::h', n: 0 } }), rustProfile)
+    expect(ids(zero)).toEqual(['c', 'c::b', 'c::b::h'])
+  })
+})
+
+// Random valid lists: modules hold modules, structs and functions; links go between any two nodes.
+const kindsOfChild = ['module', 'struct', 'function'] as const
+const listArb: fc.Arbitrary<FactList> = fc
+  .record({
+    shape: fc.array(fc.record({ parent: fc.nat(), kind: fc.constantFrom(...kindsOfChild), vis: fc.constantFrom<Visibility>('pub', 'private'), test: fc.boolean() }), { maxLength: 12 }),
+    externals: fc.nat(2),
+    links: fc.array(fc.record({ a: fc.nat(), b: fc.nat(), kind: fc.constantFrom(...rustProfile.linkKinds), approx: fc.boolean() }), { maxLength: 25 }),
+  })
+  .map(({ shape, externals, links }) => {
+    const nodes: FactNode[] = [node('r', 'package', null)]
+    const modules = ['r']
+    shape.forEach((s, i) => {
+      const parent = modules[s.parent % modules.length]
+      const id = `${parent}::n${i}`
+      const parentNode = nodes.find((n) => n.id === parent)!
+      nodes.push(node(id, s.kind, parent, { visibility: s.vis, isTest: s.test || parentNode.isTest }))
+      if (s.kind === 'module') modules.push(id)
+    })
+    for (let i = 0; i < externals; i++) nodes.push(node(`ext${i}`, 'external', null))
+    const out = links.map((l) => link(nodes[l.a % nodes.length].id, nodes[l.b % nodes.length].id, l.kind, l.approx ? 'approximate' : 'proven'))
+    return { language: 'rust', root: 'r', nodes, links: out, problems: [] }
+  })
+
+const pairArb: fc.Arbitrary<{ list: FactList; s: HideSettings }> = listArb.chain((list) => {
+  const pick = fc.constantFrom(...list.nodes.map((n) => n.id))
+  return fc.record({
+    kinds: fc.option(fc.subarray(['package', 'module', 'struct', 'function', 'external']), { nil: null }),
+    opened: fc.option(pick, { nil: null }),
+    depth: fc.option(fc.nat(3), { nil: null }),
+    hidePrivate: fc.boolean(),
+    hideTests: fc.boolean(),
+    collapsed: fc.subarray(list.nodes.map((n) => n.id)),
+    focus: fc.option(fc.record({ id: pick, n: fc.nat(3) }), { nil: null }),
+    hideApproximate: fc.boolean(),
+  }).map((s) => ({ list, s }))
+})
+
+describe('applyHiding properties', () => {
+  it('never changes the input and returns a valid list with links on output nodes', () => {
+    fc.assert(fc.property(pairArb, ({ list, s }) => {
+      const before = JSON.stringify(list)
+      const out = applyHiding(list, s, rustProfile)
+      expect(JSON.stringify(list)).toBe(before)
+      expect(validateFactList(out, rustProfile)).toEqual([])
+      const present = new Set(ids(out))
+      expect(out.links.every((l) => present.has(l.from) && present.has(l.to) && l.from !== l.to)).toBe(true)
+      expect(total(out.links)).toBeLessThanOrEqual(list.links.length)
+    }))
+  })
+
+  it('conserves the link count when nothing is hidden', () => {
+    fc.assert(fc.property(listArb, (list) => {
+      const out = applyHiding(list, settings({ hideTests: false, hideApproximate: false }), rustProfile)
+      expect(ids(out)).toEqual(ids(list))
+      const selfLinks = list.links.filter((l) => l.from === l.to).length
+      expect(total(out.links) + selfLinks).toBe(list.links.length)
+    }))
+  })
+
+  it('shows nothing deeper than depth below the opened node, and nothing under a collapsed node', () => {
+    fc.assert(fc.property(pairArb, ({ list, s }) => {
+      const out = applyHiding(list, s, rustProfile)
+      const byId = new Map(list.nodes.map((n) => [n.id, n]))
+      const collapsed = new Set(s.collapsed)
+      for (const n of out.nodes) {
+        if (n.parent !== null) expect(collapsed.has(n.parent)).toBe(false)
+        if (s.opened !== null && s.depth !== null && byId.has(s.opened)) {
+          const steps = n.id.startsWith(s.opened + '::') ? n.id.split('::').length - s.opened.split('::').length : 0
+          expect(steps).toBeLessThanOrEqual(s.depth)
+        }
+      }
+    }))
+  })
+
+  it('applying twice equals applying once', () => {
+    fc.assert(fc.property(pairArb, ({ list, s }) => {
+      const once = applyHiding(list, s, rustProfile)
+      expect(applyHiding(once, s, rustProfile)).toEqual(once)
+    }))
+  })
+})

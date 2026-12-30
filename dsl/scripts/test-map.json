@@ -2,6 +2,7 @@
   "src/app/app.test.ts": "DslApp",
   "src/facts/factIds.test.ts": "UnownedTests",
   "src/facts/factTree.test.ts": "UnownedTests",
+  "src/hiding/applyHiding.test.ts": "UnownedTests",
   "src/printer/printFactList.test.ts": "UnownedTests",
   "src/app/e2eViews.test.ts": "StarterText",
   "src/app/starterTests.test.ts": "StarterText",
