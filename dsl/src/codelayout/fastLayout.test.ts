@@ -2,6 +2,7 @@ import ELK from 'elkjs/lib/elk.bundled.js'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { FactLink, FactNode } from '../facts/types'
 import { assignLayers } from './fastLayout'
+import { linksThroughOtherNodes, routeCrosses } from './linkCrossings'
 import { layoutLevel, setLayoutElk } from './layoutLevel'
 import { nodeSize } from './nodeSize'
 import type { LevelInput } from './types'
@@ -48,6 +49,11 @@ describe('layoutLevel on big levels', () => {
       expect(a.y < b.y + b.height && b.y < a.y + a.height, `${a.id} overlaps ${b.id}`).toBe(false)
     }
     expect(out.width / out.height).toBeLessThan(4)
-    expect(out.edges.every((e) => e.points.length === 2 && e.labelBox)).toBe(true)
+    expect(out.edges.every((e) => e.labelBox)).toBe(true)
+    // Straight lines between the same end points are the before; the routed links are the after.
+    const straight = out.edges.filter((e) => routeCrosses([e.points[0], e.points[e.points.length - 1]], out.nodes.filter((n) => n.id !== e.from && n.id !== e.to))).length
+    const routed = linksThroughOtherNodes(out)
+    console.log(`links through other nodes: straight ${straight} of ${out.edges.length}, routed ${routed}`)
+    expect(routed).toBeLessThan(straight / 4)
   })
 })

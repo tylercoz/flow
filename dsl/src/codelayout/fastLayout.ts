@@ -1,9 +1,11 @@
+import { routeCrosses } from './linkCrossings'
 import type { ChartNodeBox } from './types'
 
 // Layered layout without ELK, for levels where ELK needs seconds (it adds a dummy node per layer an edge crosses).
 // Layers by longest path after DFS cycle breaking, rows ordered by barycenter, layers wrapped into bands so the
-// drawing stays near 1.6:1, links drawn straight. shortcut: no crossing-free routing, links may cross nodes; upgrade
-// by routing around boxes if long straight links read badly.
+// drawing stays near 1.6:1. A link is straight unless that crosses a node; then it takes the shortest square route through
+// the free gutters between columns and channels between bands (or round the outside). shortcut: routes may overlap each
+// other and a link with no clean route stays straight.
 
 const COL_GAP = 70
 const ROW_GAP = 20
@@ -81,23 +83,58 @@ export function fastLayout(nodes: { id: string; width: number; height: number }[
   const target = Math.max(Math.max(...colW), Math.sqrt(area * ASPECT))
 
   const boxes: ChartNodeBox[] = []
+  const grid = new Map<string, Cell>()
+  const bands: { top: number; bottom: number }[] = []
   let x = 0, y = 0, bandH = 0, width = 0
+  const closeBand = () => bands.push({ top: y, bottom: y + bandH })
   columns.forEach((c, i) => {
-    if (x > 0 && x + colW[i] > target) { y += bandH + BAND_GAP; x = 0; bandH = 0 }
+    if (x > 0 && x + colW[i] > target) { closeBand(); y += bandH + BAND_GAP; x = 0; bandH = 0 }
     let cy = y
     for (const id of c) {
       const n = size.get(id)!
       boxes.push({ id, x: x + (colW[i] - n.width) / 2, y: cy, width: n.width, height: n.height })
+      grid.set(id, { band: bands.length, left: x, right: x + colW[i] })
       cy += n.height + ROW_GAP
     }
     bandH = Math.max(bandH, colH[i])
     width = Math.max(width, x + colW[i])
     x += colW[i] + COL_GAP
   })
+  closeBand()
   const byId = new Map(boxes.map((b) => [b.id, b]))
-  const points = new Map<string, { x: number; y: number }[]>()
-  for (const e of edges) points.set(e.id, [edgePoint(byId.get(e.from)!, byId.get(e.to)!), edgePoint(byId.get(e.to)!, byId.get(e.from)!)])
+  const points = new Map<string, Point[]>()
+  for (const e of edges) {
+    const [a, b] = [byId.get(e.from)!, byId.get(e.to)!]
+    const straight = [edgePoint(a, b), edgePoint(b, a)]
+    const others = boxes.filter((o) => o !== a && o !== b)
+    points.set(e.id, routeCrosses(straight, others) ? route(a, b, grid.get(e.from)!, grid.get(e.to)!, bands, width, others) ?? straight : straight)
+  }
   return { nodes: boxes, points, width, height: y + bandH }
+}
+
+type Point = { x: number; y: number }
+interface Cell { band: number; left: number; right: number } // the node's band and the x range of its column
+
+// Square routes between a node's side and another's: out into the gutter beside its column, up or down to the channel
+// above or below its band, along it (round the outside when the bands differ), then the same in reverse. The shortest
+// route that crosses no other node wins; null when none does.
+function route(a: ChartNodeBox, b: ChartNodeBox, ca: Cell, cb: Cell, bands: { top: number; bottom: number }[], width: number, others: ChartNodeBox[]): Point[] | null {
+  const mid = (r: ChartNodeBox) => r.y + r.height / 2
+  const gutters = (r: ChartNodeBox, c: Cell) => [{ edge: r.x + r.width, g: c.right + COL_GAP / 2 }, { edge: r.x, g: c.left - COL_GAP / 2 }]
+  const channels = (c: Cell) => [bands[c.band].top - BAND_GAP / 2, bands[c.band].bottom + BAND_GAP / 2]
+  const candidates: Point[][] = []
+  for (const sa of gutters(a, ca)) for (const sb of gutters(b, cb)) {
+    if (sa.g === sb.g && ca.band === cb.band) candidates.push([{ x: sa.edge, y: mid(a) }, { x: sa.g, y: mid(a) }, { x: sb.g, y: mid(b) }, { x: sb.edge, y: mid(b) }])
+    for (const ya of channels(ca)) for (const yb of channels(cb)) {
+      const lanes = ya === yb ? [null] : [-COL_GAP / 2, width + COL_GAP / 2]
+      for (const lane of lanes) {
+        const via = lane === null ? [] : [{ x: lane, y: ya }, { x: lane, y: yb }]
+        candidates.push([{ x: sa.edge, y: mid(a) }, { x: sa.g, y: mid(a) }, { x: sa.g, y: ya }, ...via, { x: sb.g, y: yb }, { x: sb.g, y: mid(b) }, { x: sb.edge, y: mid(b) }])
+      }
+    }
+  }
+  const length = (p: Point[]) => p.reduce((s, q, i) => (i ? s + Math.abs(q.x - p[i - 1].x) + Math.abs(q.y - p[i - 1].y) : 0), 0)
+  return candidates.sort((p, q) => length(p) - length(q)).find((p) => !routeCrosses(p, others)) ?? null
 }
 
 // Where the line from a box's centre toward another box's centre leaves the box.

@@ -136,7 +136,9 @@ function layoutFast(level: LevelInput, edges: { id: string; from: string; to: st
   const laid = fastLayout(level.nodes.map((n) => ({ id: n.id, ...sizes(n) })), edges)
   const out: ChartEdge[] = edges.map((e) => {
     const points = laid.points.get(e.id)!
-    const x = (points[0].x + points[1].x) / 2 - e.size.width / 2
+    // Square routes have short stubs at the ends: the label rides the longest horizontal run.
+    const run = points.slice(1).map((q, i) => [points[i], q] as const).reduce((best, s) => (Math.abs(s[1].x - s[0].x) > Math.abs(best[1].x - best[0].x) ? s : best))
+    const x = (run[0].x + run[1].x) / 2 - e.size.width / 2
     const top = topOfLine(points, x, x + e.size.width) ?? points[0].y
     return { id: e.id, from: e.from, to: e.to, label: e.label, certainty: e.certainty, count: e.count, points, labelBox: { x, y: top - LABEL_LIFT - e.size.height, ...e.size } }
   })
