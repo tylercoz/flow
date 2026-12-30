@@ -19,14 +19,18 @@ export type Attr =
   | { tag: 'type'; name: Name; range: SourceRange }
   | { tag: 'contains'; names: Name[]; range: SourceRange }
   | { tag: 'preview'; range: SourceRange }
+  | TestsAttr
   | AnnotationAttr
+// Unit tests of one test file: `tests "src/a.test.ts" { "title" note "what it checks", "other" }`. Any resource kind may have them.
+export type TestDecl = { title: Str; note: Str | null }
+export type TestsAttr = { tag: 'tests'; file: Str; tests: TestDecl[]; range: SourceRange }
 export type PortDecl = { tag: 'port'; direction: 'in' | 'out'; name: Name; type: TypeExpr | null; optional: boolean; multiple: boolean; validate: Str | null; range: SourceRange }
 export type ListingKind = 'throws' | 'logs' | 'env' | 'config'
 export type Listing = { tag: 'listing'; kind: ListingKind; names: Name[]; range: SourceRange }
 export type VarDecl = { tag: 'var'; name: Name; type: TypeExpr | null; format: Str | null; range: SourceRange }
 export type Inside = { tag: 'inside'; body: DiagramStmt[]; range: SourceRange }
 export type ComponentItem = PortDecl | Listing | VarDecl | Inside | Attr
-const ATTR_TAGS: ReadonlySet<string> = new Set(['text', 'type', 'contains', 'preview', 'annotation'])
+const ATTR_TAGS: ReadonlySet<string> = new Set(['text', 'type', 'contains', 'preview', 'tests', 'annotation'])
 export const isAttr = (item: ComponentItem): item is Attr => ATTR_TAGS.has(item.tag)
 export type EntryDecl = {
   tag: 'entry'
@@ -57,7 +61,11 @@ export type FrameStmt = { tag: 'frame'; id: Name; label: Str | null; members: Re
 export type OnStmt = { tag: 'on'; target: Ref; annotation: AnnotationAttr; range: SourceRange }
 export type LinkStmt = { tag: 'link'; source: Ref; target: Ref; label: Str | null; range: SourceRange }
 export type DiagramStmt = UseStmt | ShapeStmt | FrameStmt | OnStmt | LinkStmt
-export type DiagramDecl = { tag: 'diagram'; name: Name; body: DiagramStmt[]; range: SourceRange }
-export type Item = TypeDecl | CatalogDecl | ResourceDecl | DiagramDecl
+// `diagram "Name" e2e file "e2e/x.spec.ts" { ... }`: a diagram of what one end-to-end test exercises. `file` is null when missing, which the Binder reports.
+export type E2eDecl = { file: Str | null; range: SourceRange }
+export type DiagramDecl = { tag: 'diagram'; name: Name; e2e: E2eDecl | null; body: DiagramStmt[]; range: SourceRange }
+// `tests Auth "src/Auth.test.ts" { ... }` at the top level adds a block to a resource declared elsewhere, so a generated file can list tests without touching the file that declares the resource.
+export type TestsOfDecl = { tag: 'testsOf'; resource: Name; block: TestsAttr; range: SourceRange }
+export type Item = TypeDecl | CatalogDecl | ResourceDecl | DiagramDecl | TestsOfDecl
 export type ProjectDecl = { name: Str; description: Str | null; range: SourceRange }
 export type File = { project: ProjectDecl | null; items: Item[] }

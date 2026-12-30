@@ -25,6 +25,7 @@ import { ResourceMembers } from './ResourceMembers'
 import { ResourceRegistry } from './ResourceRegistry'
 import type { ObservableStore } from './ObservableStore'
 import type { Viewport } from './Viewport'
+import type { E2eInfo } from './TestBlock'
 import { SCHEMA_VERSION, type NamedDiagramDto, type ProjectDto, type ResourceDto, type WorkspaceSnapshot } from './WorkspaceSnapshot'
 import { buildDiagram, buildResource, diagramToDto, resourceToDto } from './WorkspaceSnapshotMapper'
 
@@ -37,7 +38,7 @@ export type ResourceImpact = {
 
 
 // A top-level Diagram and its name. Component Levels are named by their component instead.
-export type TopDiagram = { name: string; readonly diagram: Diagram }
+export type TopDiagram = { name: string; readonly diagram: Diagram; readonly e2e?: E2eInfo }
 export class Workspace implements ObservableStore {
   private readonly signal = new ChangeSignal()
   // Locked while a read-only view is open; every mutator of this Workspace's objects checks it first.
@@ -107,10 +108,10 @@ export class Workspace implements ObservableStore {
   stampSaved(at: string): void {
     this._project.updatedAt = at
   }
-  addDiagram(name: string): Diagram {
+  addDiagram(name: string, e2e?: E2eInfo): Diagram {
     this.lock.assertEditable()
     const diagram = new Diagram(this.ctx.ids.next(), this.ctx)
-    this._diagrams.push({ name, diagram })
+    this._diagrams.push({ name, diagram, ...(e2e && { e2e: { ...e2e } }) })
     this.signal.notify()
     return diagram
   }
@@ -149,7 +150,7 @@ export class Workspace implements ObservableStore {
       logs: entries(this._logChannels),
       environmentVariables: entries(this._environmentVariables),
       resources: this._resources.all.map((r) => resourceToDto(r, includeViewports)),
-      diagrams: this._diagrams.map((d): NamedDiagramDto => ({ name: d.name, diagram: diagramToDto(d.diagram, includeViewports) })),
+      diagrams: this._diagrams.map((d): NamedDiagramDto => ({ name: d.name, diagram: diagramToDto(d.diagram, includeViewports), ...(d.e2e && { e2e: { ...d.e2e } }) })),
       ...(this._annotations.all.length > 0 && { annotations: this._annotations.all.map((a) => ({ ...a })) }),
     }
   }
@@ -181,7 +182,7 @@ export class Workspace implements ObservableStore {
   }
   private apply(s: WorkspaceSnapshot, viewports?: ReadonlyMap<string, Viewport>): void {
     this.loadResources(s.resources, viewports)
-    this._diagrams = s.diagrams.map((d) => ({ name: d.name, diagram: buildDiagram(d.diagram, this.ctx, viewports) }))
+    this._diagrams = s.diagrams.map((d) => ({ name: d.name, diagram: buildDiagram(d.diagram, this.ctx, viewports), ...(d.e2e && { e2e: { ...d.e2e } }) }))
     this._types.replace(s.types)
     this._exceptions.replace(s.exceptions)
     this._logChannels.replace(s.logs ?? [])
@@ -504,7 +505,7 @@ export class Workspace implements ObservableStore {
   // Expects a snapshot already validated by WorkspaceSerializer.
   static restore(snapshot: WorkspaceSnapshot, ids: IdGenerator): Workspace {
     const workspace = new Workspace(ids, snapshot.project, snapshot.types, snapshot.exceptions, snapshot.logs ?? [], snapshot.environmentVariables, snapshot.resources, (ctx) =>
-      snapshot.diagrams.map((d) => ({ name: d.name, diagram: buildDiagram(d.diagram, ctx) })),
+      snapshot.diagrams.map((d) => ({ name: d.name, diagram: buildDiagram(d.diagram, ctx), ...(d.e2e && { e2e: { ...d.e2e } }) })),
     )
     workspace._annotations.replace(snapshot.annotations ?? [])
     return workspace

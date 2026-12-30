@@ -40,6 +40,16 @@ const SAMPLES: Record<string, string> = {
     exception Plain
     component A { out o : string throws InvalidLogin, Plain, Implicit }
     diagram Main { use A }`,
+  // `tests`, `e2e`, `file` and `test` became contextual words; they stay valid as names.
+  'v3: test, tests, e2e and file used as names': `
+    user test
+    component tests { in file out e2e }
+    user file "e2e"
+    diagram e2e { test -> tests.file
+      tests.e2e -> file }
+    diagram file { use tests }
+    user x
+    diagram t { test -> x }`,
   'v1: comments and a triple-quoted note': `
     // a comment
     /* and a

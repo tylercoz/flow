@@ -233,6 +233,77 @@ button:disabled {
   text-decoration: underline wavy var(--danger);
   text-underline-offset: 3px;
 }
+/* The diagram strip and the Tests group of end-to-end diagrams; the group opens as a menu over the chart. */
+.diagram-bar {
+  position: relative;
+  display: flex;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.diagram-bar .tab-list {
+  flex: 1;
+  min-width: 0;
+  border-bottom: none;
+}
+.e2e-group {
+  flex: none;
+  padding: 4px 8px 0;
+}
+.e2e-group > summary {
+  cursor: pointer;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+}
+.e2e-group.viewing > summary {
+  background: var(--bg);
+  border-color: var(--accent);
+}
+.e2e-menu {
+  position: absolute;
+  right: 8px;
+  top: 100%;
+  z-index: 20;
+  max-height: 60vh;
+  min-width: 240px;
+  overflow: auto;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+.e2e-file {
+  color: var(--muted);
+  margin: 4px 0 2px;
+}
+.e2e-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+.e2e-item[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+/* Unit tests in the information panel. */
+.info-tests {
+  margin-top: 12px;
+}
+.info-tests summary,
+.info-tests-file summary {
+  cursor: pointer;
+}
+.info-tests-file {
+  margin: 4px 0 0 12px;
+}
+.info-tests-file ul {
+  margin: 4px 0;
+  padding-left: 20px;
+}
+.info-test-note {
+  display: block;
+  color: var(--muted);
+}
 .chart-only .editor-pane {
   display: none;
 }

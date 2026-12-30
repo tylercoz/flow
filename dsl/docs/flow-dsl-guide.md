@@ -216,6 +216,46 @@ Inside a component the chart always shows a node for every input and output. Eve
 
 A component cannot contain itself, directly or through other components.
 
+## Tests
+
+A resource or component lists the unit tests that cover it, and a diagram can show what one end-to-end test exercises.
+
+```flow valid
+component Parser {
+  in text : string
+  out ast : string
+  tests "src/language/Parser.test.ts" {
+    "parses the project header",
+    "reports a missing brace" note "The error points at the opening brace",
+  }
+  tests "src/language/AstPrinter.property.test.ts" { "parses printed text back to the same AST" }
+}
+user Reader
+tests Reader "src/Reader.test.ts" { "reads the chart" }
+diagram "Text becomes a chart" e2e file "e2e/chart.spec.ts" {
+  Reader -> Parser.text "types text"
+  Parser.ast -> Reader "chart appears"
+}
+```
+
+- `tests "path/to/File.test.ts" { "title", "title" note "what it checks" }` goes in the header or block of any resource of any kind. The path is a string. Each title is a string, written once per block; a comma between titles is optional. `note "text"` after a title says what the test checks; it is optional. Give one block per test file; a second block for the same file is an error.
+- `tests Name "path/to/File.test.ts" { "title" }` at the top level adds a block to a resource declared anywhere in the project, so a file of generated tests can list them apart from the declarations. The name must be a declared resource, and the one-block-per-file rule counts both places together.
+- `diagram "Name" e2e file "e2e/name.spec.ts" { ... }` is an end-to-end test view. The name may be a quoted string. The body is an ordinary diagram body, so list only the resources the test exercises. The chart shows it in the Tests group of the diagram tabs, not in the main tab strip.
+- The links of an e2e diagram keep source order and the chart numbers them 1, 2, 3, so write them from the start of the test to its end.
+- `file` is required after `e2e`. `tests`, `e2e` and `file` are words only in these places, so they stay usable as names.
+
+```flow invalid
+diagram "Opens the chart" e2e { }
+```
+
+An e2e diagram needs `file "e2e/name.spec.ts"`.
+
+```flow invalid
+user U tests "a.test.ts" { "same", "same" }
+```
+
+A title is written once per block.
+
 ## Splitting a project into files
 
 A project may be one text or several files, such as `main.flow`, `auth.flow` and `types.flow`. The files share one set of names: whatever one file declares, every other file may use, and the order of the files does not matter. There is no import statement; a file never names another file. A name is still declared once in the whole project, so two files may not both declare `user Customer`.

@@ -11,12 +11,12 @@ flowchart TD
     PS[ProjectStorage: debounced localStorage, reads the older single text]
     TF[TextFiles: Export each file, Import several]
     FN[fileNames: name rules]
-    ST[starter]
+    ST[starter: main.flow, tests.flow and e2e.flow]
   end
   subgraph language[language, no workspace until Compiler]
     CS[compileProject: per file, then merged into one namespace]
     LX[Lexer, ranges name their file] --> PA[Parser, recovers per statement]
-    PA --> AST[Ast with source ranges]
+    PA --> AST[Ast with source ranges, incl. tests blocks and e2e diagrams]
     AST --> MG[merge: items in file order, one project line]
     MG --> BD[Binder: names, handles, frames]
     BD --> CP[Compiler: domain calls under ScopedIdGenerator]
@@ -38,7 +38,8 @@ flowchart TD
     PRJ[DiagramProjector]
     NODES[PlacementNode, ShapeNode, PortNode, LinkEdge]
     VM[ViewportMemory]
-    NB[Breadcrumb, DiagramTabs]
+    NB[Breadcrumb, DiagramTabs: e2e diagrams in a Tests group]
+    TI[ResourceInfoPanel Tests section, testsInfo]
     FS[Full screen toggle in the footer: hides the editor pane, Escape or Show text restores it]
   end
   MON -->|setText of a file| LP

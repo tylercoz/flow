@@ -1,4 +1,4 @@
-import { attrsOf, type AnnotationAttr, type Attr, type ComponentItem, type DiagramStmt, type File, type Name, type Ref, type ResourceDecl, type ResourceKindWord, type TypeDecl } from './Ast'
+import { attrsOf, type AnnotationAttr, type Attr, type ComponentItem, type DiagramStmt, type File, type Name, type Ref, type ResourceDecl, type ResourceKindWord, type TestsAttr, type TypeDecl } from './Ast'
 import { DiagnosticSink, type SourceRange } from './diagnostics'
 // Name resolution and the checks that need no workspace. It turns the AST into `Bound`, where every reference points at
 // a declaration, so the Compiler only translates and never has to look a name up twice.
@@ -13,8 +13,10 @@ export type BoundNode =
 export type BoundLink = { source: Endpoint; target: Endpoint; label: string | null; range: SourceRange }
 export type BoundAnnotation = { node: string; annotation: AnnotationAttr }
 // `key` names the diagram in ids: `diagram:Main` or `inside:Auth`. `owner` is the component whose `inside` block it is.
-export type BoundDiagram = { key: string; name: string; owner: string | null; nodes: BoundNode[]; links: BoundLink[]; annotations: BoundAnnotation[] }
-export type Bound = { resources: ResourceDecl[]; types: TypeDecl[]; diagrams: BoundDiagram[] }
+// `e2e` is the spec file of an end-to-end diagram; the Compiler numbers its links in source order.
+export type BoundDiagram = { key: string; name: string; owner: string | null; e2e: { file: string } | null; nodes: BoundNode[]; links: BoundLink[]; annotations: BoundAnnotation[] }
+// `tests` holds each resource's test blocks, written on it or added by a top-level `tests Name "file" { ... }`.
+export type Bound = { resources: ResourceDecl[]; types: TypeDecl[]; diagrams: BoundDiagram[]; tests: ReadonlyMap<string, TestsAttr[]> }
 // Which handles can start or end a link where. Outside a component only ports are reachable; inside it, its own
 // variables and configuration entries are too. Names need to be unique per lookup, not across them, so `in data` and
 // `out data` may coexist.
@@ -58,7 +60,7 @@ export class Binder {
       const inside = this.scopes.get(r.id.value)?.inside
       if (inside) diagrams.push(this.bindDiagram(inside, `inside:${r.id.value}`, r.id.value, r.id.value))
     }
-    return { resources, types, diagrams }
+    return { resources, types, diagrams, tests: this.collectTests(file, resources) }
   }
   private collectTypes(file: File): TypeDecl[] {
     const seen = new Set<string>()
@@ -96,6 +98,7 @@ export class Binder {
     const seen = new Set<string>()
     for (const a of attrsOf(r)) {
       const key = attrKey(a)
+      if (a.tag === 'tests') continue
       if (a.tag === 'annotation' || key === 'note') {
         if (key === 'note' && seen.has(key)) this.sink.error(a.range, `'note' is given twice`)
         seen.add(key)
@@ -113,6 +116,27 @@ export class Binder {
         if (keys.has(e.key.value)) this.sink.error(e.key.range, `Duplicate entry '${e.key.value}' in ${r.id.value}`)
         keys.add(e.key.value)
       }
+    }
+  }
+  private collectTests(file: File, resources: readonly ResourceDecl[]): Map<string, TestsAttr[]> {
+    const tests = new Map(resources.map((r) => [r.id.value, attrsOf(r).filter((a): a is TestsAttr => a.tag === 'tests')]))
+    for (const item of file.items) {
+      if (item.tag === 'testsOf' && this.requireResource(item.resource)) tests.get(item.resource.value)!.push(item.block)
+    }
+    for (const blocks of tests.values()) {
+      const files = new Set<string>()
+      blocks.forEach((b) => this.checkTests(b, files))
+    }
+    return tests
+  }
+  // One block per test file, and a title once per block.
+  private checkTests(block: TestsAttr, files: Set<string>): void {
+    if (files.has(block.file.value)) this.sink.error(block.file.range, `Tests for '${block.file.value}' are listed twice; keep one block per file`)
+    files.add(block.file.value)
+    const titles = new Set<string>()
+    for (const t of block.tests) {
+      if (titles.has(t.title.value)) this.sink.error(t.title.range, `Duplicate test '${t.title.value}' in ${block.file.value}`)
+      titles.add(t.title.value)
     }
   }
   private requireResource(name: Name): ResourceDecl | undefined {
@@ -186,13 +210,16 @@ export class Binder {
         continue
       }
       seen.add(item.name.value)
-      out.push(this.bindDiagram(item.body, `diagram:${item.name.value}`, item.name.value, null))
+      if (item.e2e && !item.e2e.file) this.sink.error(item.e2e.range, 'An e2e diagram needs the spec file: e2e file "e2e/name.spec.ts"')
+      const diagram = this.bindDiagram(item.body, `diagram:${item.name.value}`, item.name.value, null)
+      if (item.e2e?.file) diagram.e2e = { file: item.e2e.file.value }
+      out.push(diagram)
     }
     return out
   }
   private bindDiagram(body: readonly DiagramStmt[], key: string, name: string, owner: string | null): BoundDiagram {
     const scope = owner ? this.scopes.get(owner) ?? null : null
-    const diagram: BoundDiagram = { key, name, owner, nodes: [], links: [], annotations: [] }
+    const diagram: BoundDiagram = { key, name, owner, e2e: null, nodes: [], links: [], annotations: [] }
     const declared = this.declareNodes(body)
     const nodes = new Map<string, BoundNode>()
     // A node enters the diagram when text first mentions it, so the node order follows the text.

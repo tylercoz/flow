@@ -15,6 +15,8 @@ function attr(a: Attr): string {
       return `contains ${names(a.names)}`
     case 'preview':
       return 'preview'
+    case 'tests':
+      return ('tests ' + q(a.file) + ' { ' + a.tests.map((x) => q(x.title) + (x.note ? ' note ' + q(x.note) : '')).join(', ') + ' }')
     case 'annotation':
       return `${a.kind} ${q(a.text)}${a.done ? ' done' : ''}`
   }
@@ -77,8 +79,10 @@ function item(i: Item): string {
       return `${i.kind} ${i.name.value}${i.note ? ` note ${q(i.note)}` : ''}`
     case 'resource':
       return [`${i.kind} ${i.id.value}`, i.label ? q(i.label) : '', ...i.attrs.map(attr)].filter(Boolean).join(' ') + body(i.body)
+    case 'testsOf':
+      return 'tests ' + i.resource.value + ' ' + attr(i.block).slice('tests '.length)
     case 'diagram':
-      return `diagram ${i.name.value} {\n${diagramBody(i.body)}}`
+      return `diagram ${i.e2e ? q(i.name) : i.name.value}${i.e2e ? ' e2e' + (i.e2e.file ? ' file ' + q(i.e2e.file) : '') : ''} {\n${diagramBody(i.body)}}`
   }
 }
 export function printFile(file: File): string {

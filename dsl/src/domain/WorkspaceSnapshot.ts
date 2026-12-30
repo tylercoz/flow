@@ -9,6 +9,7 @@ import type { LogChannel } from './LogChannel'
 import type { LocalVariable } from './LocalVariable'
 import type { ResourceKind } from './ResourceKinds'
 import type { ShapeKind } from './Shape'
+import type { E2eInfo, TestBlock } from './TestBlock'
 import type { Viewport } from './Viewport'
 
 export type AnnotationDto = Annotation
@@ -84,6 +85,8 @@ export type ResourceDto = {
   path?: string
   // Only a directory or library has them. Omitted when empty.
   members?: string[]
+  // Unit tests, any kind. Omitted when empty, so data saved before it existed still loads.
+  tests?: TestBlock[]
   component: ComponentDto | null
 }
 
@@ -97,7 +100,8 @@ export type DiagramDto = {
 }
 
 // A top-level Diagram. Component Levels are named by their component, so only these carry a name.
-export type NamedDiagramDto = { name: string; diagram: DiagramDto }
+// e2e marks an end-to-end test diagram; omitted for an ordinary one, so older data loads as ordinary.
+export type NamedDiagramDto = { name: string; diagram: DiagramDto; e2e?: E2eInfo }
 export type ProjectDto = {
   name: string
   description: string

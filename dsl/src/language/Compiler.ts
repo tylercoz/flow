@@ -6,6 +6,7 @@ import type { NewLocalVariable } from '../domain/LocalVariable'
 import type { Position } from '../domain/NodeBounds'
 import type { NewPort } from '../domain/Port'
 import type { Resource } from '../domain/Resource'
+import type { TestBlock } from '../domain/TestBlock'
 import { Workspace } from '../domain/Workspace'
 import { attrsOf, type EntryDecl, type File, type PortDecl, type ResourceDecl, type TypeExpr } from './Ast'
 import type { Bound, BoundDiagram, BoundNode, Endpoint, HandleRef } from './Binder'
@@ -51,7 +52,7 @@ export class Compiler {
       if (item.note) this.ws.setExceptionNote(id, item.note.value)
     }
     this.compileTypes(bound)
-    for (const r of bound.resources) this.compileResource(r)
+    for (const r of bound.resources) this.compileResource(r, bound)
     for (const r of bound.resources) if (r.body?.kind === 'configuration') this.compileEntries(r, r.body.entries)
     for (const r of bound.resources) this.compileMembers(r)
     for (const r of bound.resources) if (r.kind === 'component') this.compileComponent(r)
@@ -104,7 +105,7 @@ export class Compiler {
     }
   }
   // --- resources ---
-  private compileResource(r: ResourceDecl): void {
+  private compileResource(r: ResourceDecl, bound: Bound): void {
     const attrs = attrsOf(r)
     const typeAttr = attrs.find((a) => a.tag === 'type')
     this.ids.setScope(`res:${r.id.value}`)
@@ -123,6 +124,8 @@ export class Compiler {
         this.annotate(a, resource.id, 'resource')
       }
     }
+    const tests: TestBlock[] = (bound.tests.get(r.id.value) ?? []).map((b) => ({ file: b.file.value, tests: b.tests.map((t) => omitEmpty({ title: t.title.value, note: t.note?.value })) }))
+    if (tests.length > 0) resource.setTests(tests)
   }
   private annotate(a: { kind: Parameters<Workspace['addAnnotation']>[0]['kind']; text: { value: string }; done: boolean }, targetId: string, targetKind: 'resource' | 'placement'): void {
     this.ids.setScope(`ann:${targetId}`)
@@ -200,7 +203,9 @@ export class Compiler {
   }
   // --- diagrams ---
   private compileDiagrams(bound: Bound): void {
-    const tops = bound.diagrams.filter((d) => d.owner === null)
+    // The first ordinary diagram is the root; an end-to-end diagram is never the one shown on start.
+    const tops = bound.diagrams.filter((d) => d.owner === null && !d.e2e)
+    const e2es = bound.diagrams.filter((d) => d.e2e)
     const targets = new Map<string, Diagram>()
     this.ws.renameDiagram(this.ws.root.id, tops[0]?.name ?? 'Main')
     tops.forEach((d, i) => {
@@ -211,6 +216,10 @@ export class Compiler {
         targets.set(d.key, this.ws.root)
       }
     })
+    for (const d of e2es) {
+      this.ids.setScope(d.key)
+      targets.set(d.key, this.ws.addDiagram(d.name, d.e2e!))
+    }
     for (const d of bound.diagrams) {
       const diagram = targets.get(d.key) ?? (d.owner ? this.resources.get(d.owner)?.definition?.diagram : undefined)
       if (diagram) this.compileDiagram(d, diagram)
@@ -226,14 +235,16 @@ export class Compiler {
       frame?.setMembers(node.members.flatMap((m) => nodeIds.get(m) ?? []))
     }
     const portNodes = this.addPortNodes(d)
-    for (const link of d.links) {
+    // An end-to-end diagram reads start to end, so its links are numbered in source order.
+    for (const [i, link] of d.links.entries()) {
       const source = this.endpoint(link.source, 'source', nodeIds, resourceOf, portNodes, d.owner)
       const target = this.endpoint(link.target, 'target', nodeIds, resourceOf, portNodes, d.owner)
       if (!source || !target) continue
       this.ids.setScope(`link:${d.key}/${source.label}>${target.label}`)
       this.guard(link.range, () => {
         const made = diagram.addLink(source.nodeId, target.nodeId, source.handleId, target.handleId)
-        if (link.label) made.setName(link.label)
+        const label = d.e2e ? `${i + 1}${link.label ? `. ${link.label}` : ''}` : link.label
+        if (label) made.setName(label)
       })
     }
     for (const a of d.annotations) {

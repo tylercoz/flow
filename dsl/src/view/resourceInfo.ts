@@ -9,10 +9,12 @@ import type { Shape, ShapeKind } from '../domain/Shape'
 import type { Workspace } from '../domain/Workspace'
 import { displayName } from './displayName'
 import { portMarks } from './portMarks'
+import { testGroups, type TestGroups } from './testsInfo'
 
 // One labelled block of the info panel; each line is one list item, so a long list stays readable.
 export type InfoField = { label: string; lines: string[] }
-export type ResourceInfo = { title: string; fields: InfoField[] }
+// `tests` is set only for a resource that has some, so the panel shows no Tests section for the rest.
+export type ResourceInfo = { title: string; fields: InfoField[]; tests?: TestGroups }
 
 const NONE = 'none'
 const yesNo = (v: boolean | undefined): string => (v ? 'yes' : 'no')
@@ -179,7 +181,8 @@ const RESOURCE_BUILDERS: Record<ResourceKind, (c: ResourceContext) => InfoField[
 // annotations written on that one placement.
 export function resourceInfo(resource: Resource, workspace: Workspace, placementId?: string): ResourceInfo {
   const fields = RESOURCE_BUILDERS[resource.kind]({ resource, names: namesOf(workspace), placementId })
-  return { title: displayName(resource, workspace.types, 'Unnamed'), fields }
+  const tests = testGroups(resource)
+  return { title: displayName(resource, workspace.types, 'Unnamed'), fields, ...(tests && { tests }) }
 }
 
 type ShapeContext = { shape: Shape; diagram: Diagram; workspace: Workspace }

@@ -6,10 +6,9 @@ import '@fontsource-variable/roboto-mono'
 import '@xyflow/react/dist/style.css'
 import './index.css'
 import App from './App'
-import { DEFAULT_FILE } from './app/fileNames'
 import { LiveProject } from './app/LiveProject'
 import { ProjectStorage } from './app/ProjectStorage'
-import { STARTER } from './app/starter'
+import { STARTER_FILES } from './app/starter'
 import { BrowserTextFiles } from './app/TextFiles'
 import { Navigator } from './domain/Navigator'
 import { Notifier } from './domain/Notifier'
@@ -25,7 +24,7 @@ const scheduler = new TimerScheduler()
 const notifier = new Notifier(scheduler)
 const storage = new ProjectStorage(window.localStorage, scheduler, notifier)
 // An empty file is a saved project too (the user cleared it), so only null falls back to the starter.
-const project = new LiveProject(storage.load() ?? [{ name: DEFAULT_FILE, text: STARTER }], storage)
+const project = new LiveProject(storage.load() ?? [...STARTER_FILES], storage)
 const navigator = new Navigator(project)
 // Before the chart hears of a new workspace, the Navigator leaves a level the text no longer has.
 project.onSwap(() => navigator.reconcile())

@@ -4,6 +4,7 @@ import { Link } from './Link'
 import { Placement } from './Placement'
 import { Resource } from './Resource'
 import { Shape } from './Shape'
+import { copyTestBlocks } from './TestBlock'
 import { DEFAULT_VIEWPORT, type Viewport } from './Viewport'
 import type { DiagramDto, LinkDto, PlacementDto, ResourceDto, ShapeDto } from './WorkspaceSnapshot'
 
@@ -71,6 +72,7 @@ export function resourceToDto(r: Resource, includeViewports: boolean): ResourceD
     ...(r.importedFrom !== null && { importedFrom: r.importedFrom }),
     ...(r.path !== null && r.path !== '' && { path: r.path }),
     ...(r.members !== null && r.members.length > 0 && { members: [...r.members] }),
+    ...(r.tests.length > 0 && { tests: copyTestBlocks(r.tests) }),
     ...(r.entries !== null && { entries: r.entries.map((e) => ({ ...e, ...(e.options && { options: [...e.options] }) })) }),
     component: d && {
       inputs: d.inputs.map((p) => ({ ...p })),
@@ -90,6 +92,6 @@ export function resourceToDto(r: Resource, includeViewports: boolean): ResourceD
 export function buildResource(dto: ResourceDto, ctx: DiagramContext, viewports?: ReadonlyMap<string, Viewport>): Resource {
   const c = dto.component
   const definition = c && new ComponentDefinition(buildDiagram(c.diagram, ctx, viewports), ctx.onChange, ctx.ids, c, ctx.lock, ctx.resources)
-  return new Resource(dto.id, dto.kind, dto.name, dto.typeId, definition, ctx.onChange, dto.remote ?? null, dto.format ?? null, dto.entries, ctx.lock, { notes: dto.note, example: dto.example, showPreview: dto.showPreview, importedFrom: dto.importedFrom, path: dto.path, members: dto.members })
+  return new Resource(dto.id, dto.kind, dto.name, dto.typeId, definition, ctx.onChange, dto.remote ?? null, dto.format ?? null, dto.entries, ctx.lock, { notes: dto.note, example: dto.example, showPreview: dto.showPreview, importedFrom: dto.importedFrom, path: dto.path, members: dto.members, tests: dto.tests })
 }
 

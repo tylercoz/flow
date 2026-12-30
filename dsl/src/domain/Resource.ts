@@ -3,6 +3,7 @@ import type { ConfigEntry } from './ConfigEntry'
 import { DomainError } from './DomainError'
 import { EditLock } from './EditLock'
 import { ResourceMembers } from './ResourceMembers'
+import { copyTestBlocks, type TestBlock } from './TestBlock'
 import { handleIds, hasExample, hasFormat, hasMembers, kindInvariantError, RESOURCE_KINDS, type HandleRole, type ResourceKind } from './ResourceKinds'
 
 // Optional extras kept off the positional parameter list so existing calls keep working.
@@ -13,6 +14,7 @@ export type ResourceExtras = {
   importedFrom?: string
   path?: string
   members?: readonly string[]
+  tests?: readonly TestBlock[]
 }
 export class Resource {
   readonly id: string
@@ -29,6 +31,7 @@ export class Resource {
   private readonly _importedFrom: string | null
   private _path: string | null
   private _members: string[] | null
+  private _tests: TestBlock[]
   private readonly onChange: () => void
   private readonly lock: EditLock
 
@@ -64,7 +67,12 @@ export class Resource {
     this._importedFrom = kind === 'component' ? (extras.importedFrom ?? null) : null
     this._path = kind === 'directory' ? (extras.path ?? '') : null
     this._members = hasMembers(kind) ? ResourceMembers.dedupe(extras.members ?? []) : null
+    this._tests = copyTestBlocks(extras.tests ?? [])
     this.onChange = onChange
+  }
+  // Any kind can have unit tests.
+  get tests(): readonly TestBlock[] {
+    return this._tests
   }
   get path(): string | null {
     return this._path
@@ -122,6 +130,11 @@ export class Resource {
   setNote(note: string): void {
     this.lock.assertEditable()
     this._note = note
+    this.onChange()
+  }
+  setTests(blocks: readonly TestBlock[]): void {
+    this.lock.assertEditable()
+    this._tests = copyTestBlocks(blocks)
     this.onChange()
   }
   setExample(example: string): void {

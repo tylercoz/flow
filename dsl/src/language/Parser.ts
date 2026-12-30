@@ -9,6 +9,7 @@ import {
   type ComponentItem,
   type DiagramDecl,
   type DiagramStmt,
+  type E2eDecl,
   type EntryDecl,
   type File,
   type Item,
@@ -22,6 +23,8 @@ import {
   type ResourceDecl,
   type ResourceKindWord,
   type Str,
+  type TestDecl,
+  type TestsAttr,
   type TextAttrKey,
   type TypeDecl,
   type TypeExpr,
@@ -32,7 +35,7 @@ import { DiagnosticSink, spanOf, type SourceRange } from './diagnostics'
 import type { Token } from './Lexer'
 const ITEM_WORDS = new Set<string>(['type', 'exception', 'log', 'env', 'diagram', ...RESOURCE_KINDS])
 const ATTR_WORDS = new Set<string>([...TEXT_ATTRS, 'contains', 'preview', ...ANNOTATION_KINDS])
-const COMPONENT_WORDS = new Set<string>(['in', 'out', 'throws', 'logs', 'env', 'config', 'var', 'inside', ...ATTR_WORDS])
+const COMPONENT_WORDS = new Set<string>(['tests', 'in', 'out', 'throws', 'logs', 'env', 'config', 'var', 'inside', ...ATTR_WORDS])
 const DIAGRAM_WORDS = new Set<string>(['use', 'box', 'diamond', 'frame', 'on'])
 const isResourceKind = (w: string): w is ResourceKindWord => (RESOURCE_KINDS as readonly string[]).includes(w)
 const isTextAttr = (w: string): w is TextAttrKey => (TEXT_ATTRS as readonly string[]).includes(w)
@@ -175,6 +178,7 @@ export class Parser {
     if (t.text === 'type') return this.typeDecl()
     if (t.text === 'exception' || t.text === 'log' || t.text === 'env') return this.catalogDecl(t.text)
     if (t.text === 'diagram') return this.diagramDecl()
+    if (t.text === 'tests' && this.peek(1).kind === 'word' && this.peek(2).kind === 'string') return this.testsOf()
     if (isResourceKind(t.text)) return this.resourceDecl(t.text)
     this.skipUnexpected()
     return null
@@ -317,6 +321,8 @@ export class Parser {
       const name = this.name('a type name')
       return name && { tag: 'type', name, range: this.since(start) }
     }
+    // 	ests is a name elsewhere; it opens a block only when a file name in quotes follows.
+    if (t.kind === 'word' && t.text === 'tests' && this.peek(1).kind === 'string') return this.tests()
     if (t.kind !== 'word' || !ATTR_WORDS.has(t.text)) return null
     if (isTextAttr(t.text)) {
       const start = this.advance().range
@@ -330,6 +336,34 @@ export class Parser {
     }
     if (t.text === 'preview') return { tag: 'preview', range: this.advance().range }
     return this.annotation()
+  }
+  private tests(): TestsAttr | null {
+    return this.testsBlock(this.advance().range)
+  }
+  private testsOf(): Item | null {
+    const start = this.advance().range
+    const resource = this.name('a resource name')
+    const block = resource && this.testsBlock(start)
+    return block && { tag: 'testsOf', resource: resource, block, range: this.since(start) }
+  }
+  private testsBlock(start: SourceRange): TestsAttr | null {
+    const file = this.str('the test file in quotes')
+    const open = this.peek().range
+    if (!file || !this.punct('{')) return null
+    const tests: TestDecl[] = []
+    this.statements(() => {
+      const title = this.str('a test title in quotes')
+      if (!title) return void this.advance()
+      let note: Str | null = null
+      if (this.isWord('note')) {
+        this.advance()
+        note = this.str('the note in quotes')
+      }
+      tests.push({ title, note })
+      if (this.isPunct(',')) this.advance()
+    })
+    this.close(open)
+    return { tag: 'tests', file, tests, range: this.since(start) }
   }
   private annotation(): AnnotationAttr | null {
     const t = this.advance()
@@ -447,13 +481,24 @@ export class Parser {
   // --- diagrams ---
   private diagramDecl(): DiagramDecl | null {
     const start = this.advance().range
-    const name = this.name('a diagram name')
+    // A quoted name suits an end-to-end test, which is named after its Playwright title.
+    const name = this.peek().kind === 'string' ? this.str('a diagram name') : this.name('a diagram name')
     if (!name) return null
+    const e2e = this.isWord('e2e') ? this.e2e() : null
     const open = this.peek().range
     if (!this.punct('{')) return null
     const body = this.diagramBody()
     this.close(open)
-    return { tag: 'diagram', name, body, range: this.since(start) }
+    return { tag: 'diagram', name, e2e, body, range: this.since(start) }
+  }
+  private e2e(): E2eDecl {
+    const start = this.advance().range
+    let file: Str | null = null
+    if (this.isWord('file')) {
+      this.advance()
+      file = this.str('the spec file in quotes')
+    }
+    return { file, range: this.since(start) }
   }
   private diagramBody(): DiagramStmt[] {
     const body: DiagramStmt[] = []

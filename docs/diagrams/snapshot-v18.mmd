@@ -46,6 +46,7 @@ classDiagram
         importedFrom: optional, NEW
         path: optional, NEW, directory only
         members: string list, optional, NEW, directory and library
+        tests: TestBlock list, optional, written only when non-empty
         component: ComponentDto or null
     }
     class ConfigEntry {
@@ -95,6 +96,7 @@ classDiagram
     class NamedDiagramDto {
         name
         diagram: DiagramDto
+        e2e: file, optional, written only for an end-to-end test diagram
     }
     class DiagramDto {
         id

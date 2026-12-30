@@ -1,7 +1,13 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test'
+import { STARTER } from '../src/app/starter'
 export const test = base.extend({
   page: async ({ page }, use) => {
     // An uncaught error in the app fails the test even when the asserted element still renders.
+    // A first visit brings main, tests and e2e files. Most tests write one text into main.flow, so they start from main.flow alone; the
+    // key is set only when empty, so a reload keeps what the test saved. New project, and tests-view.spec.ts, show all three files.
+    await page.addInitScript((text) => {
+      if (localStorage.getItem('flow-dsl.project') === null) localStorage.setItem('flow-dsl.project', JSON.stringify({ files: [{ name: 'main.flow', text }] }))
+    }, STARTER)
     const errors: Error[] = []
     page.on('pageerror', (e) => errors.push(e))
     // Import and New ask before replacing text, and a new file's name prompt is answered with the name it suggests.

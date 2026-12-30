@@ -29,6 +29,9 @@ const ALL_FORMS = [
   'attr.type',
   'attr.contains',
   'attr.preview',
+  'attr.tests',
+  'tests.note',
+  'tests.of',
   ...ANNOTATION_KINDS.map((k) => `annotation.${k}`),
   'annotation.done',
   'port.in',
@@ -52,6 +55,7 @@ const ALL_FORMS = [
   'typeExpr.union',
   'typeExpr.nullable',
   'diagram',
+  'diagram.e2e',
   'use',
   'use.alias',
   'box',
@@ -71,7 +75,10 @@ function formsOf(file: File, into: Set<string>): void {
   }
   const attr = (a: File['items'][number] extends infer I ? (I extends { attrs: (infer A)[] } ? A : never) : never): void => {
     if (a.tag === 'text') add(`attr.${a.key}`)
-    else if (a.tag === 'annotation') {
+    else if (a.tag === 'tests') {
+      add('attr.tests')
+      add('tests.note', a.tests.some((t) => !!t.note))
+    } else if (a.tag === 'annotation') {
       add(`annotation.${a.kind}`)
       add('annotation.done', a.done)
     } else add(`attr.${a.tag}`)
@@ -109,8 +116,12 @@ function formsOf(file: File, into: Set<string>): void {
       add(item.kind)
       add('exception.note', !!item.note)
     }
-    else if (item.tag === 'diagram') {
+    else if (item.tag === 'testsOf') {
+      add('tests.of')
+      attr(item.block)
+    } else if (item.tag === 'diagram') {
       add('diagram')
+      add('diagram.e2e', !!item.e2e)
       stmts(item.body)
     } else {
       add(`resource.${item.kind}`)

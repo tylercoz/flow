@@ -5,7 +5,7 @@ import { compileProject, compileSource, type SourceFile } from '../language/comp
 import { DEFAULT_FILE, fileNameProblem, normalizeFileName, uniqueFileNames } from './fileNames'
 import { LiveProject } from './LiveProject'
 import { DAMAGED_KEY, LEGACY_KEY, ProjectStorage, SAVE_DELAY_MS, STORAGE_KEY } from './ProjectStorage'
-import { STARTER } from './starter'
+import { STARTER, STARTER_FILES } from './starter'
 type Pending = { fn: () => void; ms: number } | null
 function fakeTimers() {
   const pending: Pending[] = []
@@ -42,6 +42,16 @@ describe('starter', () => {
     expect(components.length).toBeGreaterThan(30)
     const empty = components.filter((r) => r.definition!.diagram.placements.length + r.definition!.diagram.shapes.length === 0)
     expect(empty.map((r) => r.name)).toEqual([])
+  })
+})
+describe('starter files', () => {
+  it('are main, tests and e2e, and compile together with no diagnostics', () => {
+    expect(STARTER_FILES.map((f) => f.name)).toEqual(['main.flow', 'tests.flow', 'e2e.flow'])
+    const { workspace, diagnostics } = compileProject(STARTER_FILES)
+    expect(diagnostics).toEqual([])
+    expect(workspace!.diagrams.map((d) => d.name)).toEqual(['Main', 'Domain', 'Saving', 'typing new text redraws the chart'])
+    expect(workspace!.resources.all.find((r) => r.name === 'Lexer')!.tests).toHaveLength(1)
+    expect(workspace!.diagrams[3].diagram.links.map((l) => l.name)).toEqual(['1. types DSL text', '2. text changed', '3. chart redraws'])
   })
 })
 describe('ProjectStorage', () => {

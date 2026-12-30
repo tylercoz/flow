@@ -1,6 +1,7 @@
 import { useApp } from './AppProvider'
 import { catalogKey } from './CatalogPanel'
 import { nodeInfo } from './resourceInfo'
+import { TestsSection } from './TestsSection'
 import { useStore } from './useStore'
 
 // Read-only: the text is the only editor, so this lists what the model holds and offers nothing to change.
@@ -55,6 +56,7 @@ export function ResourceInfoPanel({ nodeId, portNodeId, onClose, onCatalog }: { 
           </div>
         ))}
       </dl>
+      {info.tests && <TestsSection key={nodeId} groups={info.tests} />}
     </aside>
   )
 }

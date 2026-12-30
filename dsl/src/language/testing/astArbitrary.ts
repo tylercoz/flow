@@ -40,7 +40,14 @@ const textAttrArb: fc.Arbitrary<Attr> = fc.record({ tag: fc.constant('text' as c
 const containsArb: fc.Arbitrary<Attr> = fc.record({ tag: fc.constant('contains' as const), names: list(nameArb, 1), range: fc.constant(ZERO) })
 const previewArb: fc.Arbitrary<Attr> = fc.constant({ tag: 'preview' as const, range: ZERO })
 const typeAttrArb: fc.Arbitrary<Attr> = fc.record({ tag: fc.constant('type' as const), name: nameArb, range: fc.constant(ZERO) })
-const bodyAttrArb: fc.Arbitrary<Attr> = fc.oneof(textAttrArb, containsArb, previewArb, annotationArb)
+const testsArb: fc.Arbitrary<Attr> = fc.record({
+  tag: fc.constant('tests' as const),
+  file: strArb,
+  tests: list(fc.record({ title: strArb, note: some(strArb) })),
+  range: fc.constant(ZERO),
+})
+const testsOfArb: fc.Arbitrary<Item> = fc.record({ tag: fc.constant('testsOf' as const), resource: nameArb, block: testsArb as fc.Arbitrary<Extract<Attr, { tag: 'tests' }>>, range: fc.constant(ZERO) })
+const bodyAttrArb: fc.Arbitrary<Attr> = fc.oneof(textAttrArb, containsArb, previewArb, testsArb, annotationArb)
 const headerAttrArb: fc.Arbitrary<Attr> = fc.oneof(typeAttrArb, bodyAttrArb)
 const stmtArb: fc.Arbitrary<DiagramStmt> = fc.oneof(
   fc.record({ tag: fc.constant('use' as const), resource: nameArb, alias: some(nameArb), range: fc.constant(ZERO) }),
@@ -91,7 +98,9 @@ const itemArb: fc.Arbitrary<Item> = fc.oneof(
   resourceArb,
   fc.record({ tag: fc.constant('catalog' as const), kind: fc.constantFrom('log' as const, 'env' as const), name: nameArb, note: fc.constant(null), range: fc.constant(ZERO) }),
     fc.record({ tag: fc.constant('catalog' as const), kind: fc.constant('exception' as const), name: nameArb, note: fc.option(strArb, { nil: null }), range: fc.constant(ZERO) }),
-  fc.record({ tag: fc.constant('diagram' as const), name: nameArb, body: list(stmtArb), range: fc.constant(ZERO) }),
+  testsOfArb,
+  fc.record({ tag: fc.constant('diagram' as const), name: nameArb, e2e: fc.constant(null), body: list(stmtArb), range: fc.constant(ZERO) }),
+  fc.record({ tag: fc.constant('diagram' as const), name: strArb, e2e: fc.record({ file: some(strArb), range: fc.constant(ZERO) }), body: list(stmtArb), range: fc.constant(ZERO) }),
   fc.record({
     tag: fc.constant('type' as const),
     name: nameArb,

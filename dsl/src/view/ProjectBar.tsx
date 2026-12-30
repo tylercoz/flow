@@ -1,5 +1,5 @@
-import { DEFAULT_FILE, uniqueFileNames } from '../app/fileNames'
-import { STARTER } from '../app/starter'
+import { uniqueFileNames } from '../app/fileNames'
+import { STARTER_FILES } from '../app/starter'
 import type { SourceFile } from '../language/compileSource'
 import { useApp } from './AppProvider'
 import { useStore } from './useStore'
@@ -24,7 +24,7 @@ export function ProjectBar() {
   }
   return (
     <div className="project-bar">
-      <button type="button" onClick={() => replace([{ name: DEFAULT_FILE, text: STARTER }])}>
+      <button type="button" onClick={() => replace([...STARTER_FILES])}>
         New project
       </button>
       <button type="button" onClick={() => void importFiles()}>
