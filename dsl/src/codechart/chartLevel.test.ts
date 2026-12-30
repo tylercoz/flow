@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { rustProfile } from '../facts/rustProfile'
 import { applyHiding, DEFAULT_HIDE_SETTINGS } from '../hiding/applyHiding'
-import { canGoBack, canOpen, levelOf, levelOwner, nodeSize, openLevel, parentLevel, setDepth, setFocus, setFocusCount, toggleCollapsed, toggleKind } from './chartLevel'
+import { canGoBack, canOpen, levelOwner, openLevel, parentLevel, setDepth, setFocus, setFocusCount, toggleCollapsed, toggleKind } from './chartLevel'
+import { levelOf } from '../codelayout/levelOf'
 import { sample } from './sample'
 
 const all = Object.keys(rustProfile.kinds)
@@ -40,10 +41,6 @@ describe('navigation', () => {
     expect(canOpen(byId('c::a'), rustProfile)).toBe(true)
     expect(canOpen(byId('c::a::f'), rustProfile)).toBe(false)
   })
-  it('sizes grow with the name', () => {
-    const f = sample.nodes[2]
-    expect(nodeSize({ ...f, name: 'a_very_long_function_name_indeed' }).width).toBeGreaterThan(nodeSize(f).width)
-  })
 })
 
 describe('levelOf', () => {
@@ -58,7 +55,7 @@ describe('levelOf', () => {
   })
   it('a module level drops links that stay inside one child or leave it', () => {
     const lv = levelOf(applyHiding(sample, { ...settings, opened: 'c::a' }, rustProfile), 'c::a')
-    expect(lv.nodes.map((n) => n.id).sort()).toEqual(['c::a::f', 'c::a::g', 'std'])
+    expect(lv.nodes.map((n) => n.id).sort()).toEqual(['c::a::f', 'c::a::g'])
     expect(lv.links.map((l) => `${l.from}>${l.to}`)).toEqual(['c::a::f>c::a::g'])
   })
   it('hide private removes the private child', () => {

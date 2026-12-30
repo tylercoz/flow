@@ -1426,6 +1426,46 @@ diagram "New project brings the sample tests and the sample e2e view of the star
   Chrome -> SampleView "opens the sample e2e view"
   use Asserts36
 }
+text Asserts37 "Asserts: no label lies on a node"
+diagram "root level shows the modules and the external node" e2e file "e2e/codechart.spec.ts" {
+  Developer -> ReadOnlyCanvas "the chart opens on the root level"
+  box RootLevel "Root level: a, b, std"
+  ReadOnlyCanvas -> RootLevel "no label lies on a node"
+  use Asserts37
+}
+
+text Asserts38 "Asserts: Doc and Params read none"
+diagram "clicking a node lists every fact, none where empty" e2e file "e2e/codechart.spec.ts" {
+  Developer -> ReadOnlyCanvas "clicks the external node std"
+  box FactList "Info panel: every fact, none where empty"
+  ReadOnlyCanvas -> FactList "Doc and Params read none"
+  use Asserts38
+}
+
+text Asserts39 "Asserts: Back returns to a, b, std"
+diagram "open a container, then Back" e2e file "e2e/codechart.spec.ts" {
+  Developer -> ReadOnlyCanvas "clicks Open on a, then Back"
+  box ModuleLevel "Module a: f, g, lonely"
+  ReadOnlyCanvas -> ModuleLevel "Back returns to a, b, std"
+  use Asserts39
+}
+
+text Asserts40 "Asserts: approximate links are dashed"
+diagram "hide private, hide tests and hide approximate links" e2e file "e2e/codechart.spec.ts" {
+  Developer -> ReadOnlyCanvas "ticks and unticks the hiding boxes"
+  box HidingLevel "Hidden nodes and dashed links"
+  ReadOnlyCanvas -> HidingLevel "approximate links are dashed"
+  use Asserts40
+}
+
+text Asserts41 "Asserts: no element has a rounded border"
+diagram "square corners everywhere" e2e file "e2e/codechart.spec.ts" {
+  Developer -> ReadOnlyCanvas "opens the chart and clicks a node"
+  box SquareBoxes "Every box has square corners"
+  ReadOnlyCanvas -> SquareBoxes "no element has a rounded border"
+  use Asserts41
+}
+
 `
 
 // The files of a new project: the starter text, its unit tests and its end-to-end views.
