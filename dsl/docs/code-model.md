@@ -174,6 +174,7 @@ Limits found while building (more in section 9):
 | Link labels touch lines | A label can sit on a link line in dense levels | Route labels around lines |
 | Wide charts need pan | A level with many nodes is wider than the screen; zoom stays readable | Fit modes, collapse by default |
 | Workspaces | A Cargo workspace is not one chart | Many crates in one chart |
+| Big levels | ELK took 2 s for 100 nodes with 200 links and 12.7 s for 200 nodes with 400 links, and overflows the stack on thousands. A level over 150 nodes or 300 merged links is cut to its most linked nodes (1000 nodes when it has no links, drawn as a grid); a layout error or 20 s timeout shows a message (levelLimits.ts) | Layout in slices, or ELK on a compound parent per module |
 | Link crossings | Layout lowers them (`linkCrossings.ts`), not to zero | Better ordering |
 | Macro bodies skipped | Items made by macros do not exist | Optional expansion |
 | TypeScript reader missing | The Flow starter needs one before the old app can go | One parser per language (section 8) |

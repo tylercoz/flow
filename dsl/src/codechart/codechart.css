@@ -46,3 +46,9 @@
 .cc-minimap.react-flow__minimap { background: var(--surface); border: 1px solid var(--border); border-radius: 0; box-shadow: var(--shadow); }
 .cc-minimap .react-flow__minimap-node { rx: 0; ry: 0; }
 .cc-toolbar .cc-side-toggle { margin-left: auto; }
+/* Messages over the top of the canvas; the chart below stays usable. */
+.cc-canvas { position: relative; }
+.cc-alert { position: absolute; z-index: 5; top: 8px; left: 8px; right: 8px; padding: 8px 10px; background: var(--surface); color: var(--text); border: 2px solid var(--accent); border-radius: 0; }
+.cc-notice { border-width: 1px; }
+.cc-empty { position: absolute; z-index: 4; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--cc-muted); pointer-events: none; }
+.cc-limits { margin: 4px 0 6px; font-size: 0.75rem; color: var(--cc-muted); }

@@ -2,6 +2,7 @@ import { Background, MiniMap, ReactFlow, ReactFlowProvider, useReactFlow, Marker
 import '@xyflow/react/dist/style.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { layoutLevel } from '../codelayout/layoutLevel'
+import { capLevel, gridLayout, LAYOUT_TIMEOUT_MS, withTimeout } from '../codelayout/levelLimits'
 import { levelOf } from '../codelayout/levelOf'
 import { nodeSize } from '../codelayout/nodeSize'
 import { visibleLinks } from '../codelayout/visibleLinks'
@@ -24,6 +25,7 @@ const edgeTypes = { chart: ChartEdgeView }
 // (anchored at the top left) and the user pans instead of getting a thumbnail.
 export const MIN_READABLE_ZOOM = 0.7
 const FIT_PADDING = 24
+const NARROW_CANVAS = 1000
 
 export interface CodeChartProps {
   factList: FactList
@@ -53,6 +55,8 @@ function Chart({ factList, profile = rustProfile, settings: controlled, onSettin
   const [result, setResult] = useState<{ level: LevelInput; layout: ChartLayout } | null>(null)
   const [shownKinds, setShownKinds] = useState<string[]>([])
   const [sideOpen, setSideOpen] = useState(true)
+  const [failure, setFailure] = useState<{ level: LevelInput; message: string } | null>(null)
+  const [fits, setFits] = useState(true)
   const { fitView, setViewport } = useReactFlow()
   const canvas = useRef<HTMLDivElement>(null)
 
@@ -68,26 +72,37 @@ function Chart({ factList, profile = rustProfile, settings: controlled, onSettin
     return counts
   }, [factList])
 
+  const capped = useMemo(() => capLevel(drawn), [drawn])
+  // A narrow canvas starts without the side panels so they do not cover the chart.
+  useEffect(() => { if ((canvas.current?.clientWidth ?? NARROW_CANVAS) < NARROW_CANVAS) setSideOpen(false) }, [])
   useEffect(() => {
     let stale = false
-    void layout(drawn, nodeSize).then((l) => { if (!stale) setResult({ level: drawn, layout: l }) })
+    // Links dropped by the limits mean a plain grid: ELK has nothing to route.
+    const run = capped.notice && capped.level.links.length === 0 ? Promise.resolve(gridLayout(capped.level, nodeSize)) : withTimeout(layout(capped.level, nodeSize), LAYOUT_TIMEOUT_MS)
+    run.then((l) => { if (!stale) setResult({ level: drawn, layout: l }) }, (e: unknown) => { if (!stale) setFailure({ level: drawn, message: e instanceof Error ? e.message : String(e) }) })
     return () => { stale = true }
-  }, [drawn, layout])
+  }, [drawn, capped, layout])
   // Only draw a layout that belongs to the level on screen.
+  const failureText = failure && failure.level === drawn ? failure.message : null
   const current = result && result.level === drawn ? result.layout : null
   useEffect(() => {
     if (!current) return
     const { clientWidth: width = 0, clientHeight: height = 0 } = canvas.current ?? {} // the canvas only; the side panels are outside it
     const fit = Math.min((width - 2 * FIT_PADDING) / current.width, (height - 2 * FIT_PADDING) / current.height)
-    if (fit >= MIN_READABLE_ZOOM || !(fit > 0)) void fitView({ padding: FIT_PADDING / Math.max(1, Math.min(width, height)), maxZoom: 1, duration: 200 })
-    else void setViewport({ x: FIT_PADDING, y: FIT_PADDING, zoom: MIN_READABLE_ZOOM }, { duration: 200 })
-  }, [current, fitView, setViewport])
+    setFits(!(fit < MIN_READABLE_ZOOM))
+    // Own viewport maths, not fitView: it needs no measured nodes, so nothing is clipped at the top edge on first draw.
+    const zoom = fit > 0 ? Math.min(1, Math.max(fit, MIN_READABLE_ZOOM)) : 1
+    const x = Math.max(FIT_PADDING, (width - current.width * zoom) / 2)
+    const y = Math.max(FIT_PADDING, (height - current.height * zoom) / 2)
+    void setViewport({ x, y, zoom }, { duration: 0 })
+  }, [current, setViewport])
 
   const open = (id: string) => { setSelected(null); change(openLevel(settings, id)) }
   const nodes: Node[] = useMemo(() => {
     if (!current) return []
+    const facts = new Map(level.nodes.map((n) => [n.id, n]))
     return current.nodes.flatMap((box) => {
-      const fact = level.nodes.find((n) => n.id === box.id)
+      const fact = facts.get(box.id)
       if (!fact) return []
       const data: ChartNodeData = { fact, kindLabel: profile.kinds[fact.kind]?.label ?? fact.kind, openable: canOpen(fact, profile), onOpen: open, hiddenChildren: settings.collapsed.includes(fact.id) ? childCounts.get(fact.id) ?? 0 : null }
       return [{ id: box.id, type: 'chart', position: { x: box.x, y: box.y }, width: box.width, height: box.height, style: { width: box.width, height: box.height }, data, selected: box.id === selected, draggable: false, connectable: false } satisfies Node]
@@ -100,6 +115,7 @@ function Chart({ factList, profile = rustProfile, settings: controlled, onSettin
     return { id: e.id, source: e.from, target: e.to, type: 'chart', data, markerEnd: { type: MarkerType.ArrowClosed, color: 'var(--cc-line)' }, selectable: true } satisfies Edge
   }), [current])
 
+  const skipped = factList.problems.filter((p) => /skipp/i.test(p.message) && (!owner?.file || p.file === owner.file)).length
   const node = selected ? factList.nodes.find((n) => n.id === selected) : undefined
   return (
     <div className="cc-root">
@@ -111,10 +127,15 @@ function Chart({ factList, profile = rustProfile, settings: controlled, onSettin
       </div>
       <div className="cc-main">
       <div className="cc-canvas" ref={canvas}>
+        {failureText && <div role="alert" className="cc-alert">{failureText}</div>}
+        {!failureText && capped.notice && <div role="status" className="cc-alert cc-notice">{capped.notice}</div>}
+        {!failureText && level.nodes.length === 0 && (
+          <div role="status" className="cc-empty">No items in this module{skipped > 0 ? ` (${skipped} skipped, see Problems)` : ''}</div>
+        )}
         <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} nodesDraggable={false} nodesConnectable={false} elementsSelectable minZoom={0.02} proOptions={{ hideAttribution: true }}
           onNodeClick={(_, n) => { setSelected(n.id); onSelect?.(n.id) }} onPaneClick={() => { setSelected(null); onSelect?.(null) }}>
           <Background />
-          <MiniMap pannable zoomable className="cc-minimap" nodeColor="var(--cc-line)" nodeStrokeWidth={0} maskColor="var(--cc-mask)" />
+          {!fits && <MiniMap position="bottom-left" style={{ width: 140, height: 90 }} pannable zoomable className="cc-minimap" nodeColor="var(--cc-line)" nodeStrokeWidth={0} maskColor="var(--cc-mask)" />}
         </ReactFlow>
       </div>
       {sideOpen && <div className="cc-side">

@@ -1490,12 +1490,44 @@ diagram "Code mode parses a crate under the dev server (module worker)" e2e file
   use Asserts44
 }
 
-text Asserts45 "Asserts: Fit all shows every node, the minimap shows, panels hide"
-diagram "Fit all brings every node into the canvas, the minimap shows, and the panels can hide" e2e file "e2e/codechart.spec.ts" {
+text Asserts45 "Asserts: Fit all shows every node, the minimap stays hidden while the chart fits, panels hide"
+diagram "Fit all brings every node into the canvas, the minimap stays away while it fits, and the panels can hide" e2e file "e2e/codechart.spec.ts" {
   Developer -> ReadOnlyCanvas "clicks Fit all and Hide panels"
   box FitView "Every node inside the canvas"
-  ReadOnlyCanvas -> FitView "the minimap shows the whole chart"
+  ReadOnlyCanvas -> FitView "the chart fits, so there is no minimap"
   use Asserts45
+}
+
+text Asserts46 "Asserts: a narrow canvas starts with the side panels collapsed"
+diagram "a narrow canvas starts with the side panels collapsed" e2e file "e2e/codechart.spec.ts" {
+  Developer -> ReadOnlyCanvas "opens the chart in a 900 px window"
+  box NarrowChart "No side panels, Show panels button"
+  ReadOnlyCanvas -> NarrowChart "the panels start collapsed"
+  use Asserts46
+}
+
+text Asserts47 "Asserts: a Cargo workspace folder gets an alert with its member folders"
+diagram "a Cargo workspace gets an alert naming the member folders" e2e file "e2e/codeapp.spec.ts" {
+  Developer -> ReadOnlyCanvas "picks a folder whose Cargo.toml is a workspace"
+  box WorkspaceAlert "Alert: members listed, Pick one member folder."
+  ReadOnlyCanvas -> WorkspaceAlert "the canvas shows the alert"
+  use Asserts47
+}
+
+text Asserts48 "Asserts: an empty module shows No items in this module"
+diagram "an empty module says so" e2e file "e2e/codeapp.spec.ts" {
+  Developer -> ReadOnlyCanvas "opens a module with no items"
+  box EmptyLevel "No items in this module"
+  ReadOnlyCanvas -> EmptyLevel "the canvas says it is empty"
+  use Asserts48
+}
+
+text Asserts49 "Asserts: a level over the limit shows a notice and still draws"
+diagram "a level over the limit shows a notice and still draws" e2e file "e2e/codeapp.spec.ts" {
+  Developer -> ReadOnlyCanvas "opens a crate with 200 linked functions"
+  box CappedLevel "Notice: Level too big, most linked nodes drawn"
+  ReadOnlyCanvas -> CappedLevel "the chart shows a capped level"
+  use Asserts49
 }
 `
 

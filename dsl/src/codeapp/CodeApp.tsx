@@ -1,10 +1,11 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CodeChart } from '../codechart/CodeChart'
 import type { FactList } from '../facts/types'
 import { DEFAULT_HIDE_SETTINGS, type HideSettings } from '../hiding/applyHiding'
 import { printFactList } from '../printer/printFactList'
 import { fromDirectory, fromInput, readCrateFiles, type PickedFile } from './crateFiles'
 import { parseInWorker } from './parseInWorker'
+import { workspaceNotice } from './workspaceNotice'
 import { IndexedDbSourceStore, type SourceStore } from './sourceStore'
 import './codeapp.css'
 
@@ -23,12 +24,14 @@ export default function CodeApp({ store: given, parse = parseInWorker }: CodeApp
   const [settings, setSettings] = useState<HideSettings>(DEFAULT_HIDE_SETTINGS)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [cargoToml, setCargoToml] = useState<string | undefined>()
   const input = useRef<HTMLInputElement>(null)
 
   const show = useCallback(async (files: Record<string, string>) => {
     setBusy(true)
     try {
       setFacts(await parse(files))
+      setCargoToml(files['Cargo.toml'])
       setError(null)
       setSettings(DEFAULT_HIDE_SETTINGS)
     } catch (e) {
@@ -70,6 +73,7 @@ export default function CodeApp({ store: given, parse = parseInWorker }: CodeApp
   }
 
   const text = useMemo(() => (facts ? printFactList(facts) : ''), [facts])
+  const notice = useMemo(() => (facts ? workspaceNotice(facts, cargoToml) : null), [facts, cargoToml])
 
   return (
     <div className="ca-root">
@@ -85,7 +89,13 @@ export default function CodeApp({ store: given, parse = parseInWorker }: CodeApp
       {error && <div role="alert" className="ca-error">{error}</div>}
       <div className="ca-body">
         <section className="ca-chart" aria-label="Chart">
-          {facts ? <CodeChart factList={facts} settings={settings} onSettingsChange={setSettings} /> : <p className="ca-empty">Open a Rust folder (the one with Cargo.toml).</p>}
+          {notice ? (
+            <div role="alert" className="ca-workspace">
+              <strong>{notice.title}</strong>
+              {notice.members.length > 0 && <><p>Member crate folders:</p><ul>{notice.members.map((m) => <li key={m}><code>{m}</code></li>)}</ul></>}
+              <p>{notice.advice}</p>
+            </div>
+          ) : facts ? <CodeChart factList={facts} settings={settings} onSettingsChange={setSettings} /> : <p className="ca-empty">Open a Rust folder (the one with Cargo.toml).</p>}
         </section>
         {facts && (
           <aside className="ca-side">

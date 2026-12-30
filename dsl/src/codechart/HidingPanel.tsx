@@ -1,5 +1,6 @@
 import type { LanguageProfile } from '../facts/types'
 import type { HideSettings } from '../hiding/applyHiding'
+import { MAX_GRID_NODES, MAX_LEVEL_LINKS, MAX_LEVEL_NODES } from '../codelayout/levelLimits'
 import { NOISY_LINK_KINDS } from '../codelayout/visibleLinks'
 import { setDepth, setFocusCount, toggleCollapsed, toggleKind } from './chartLevel'
 
@@ -22,6 +23,7 @@ export function HidingPanel({ settings, profile, names, onChange, shownLinkKinds
   return (
     <section className="cc-panel cc-hiding" aria-label="Hiding">
       <strong>Hiding</strong>
+      <p className="cc-limits">Limits per level: {MAX_LEVEL_NODES} nodes and {MAX_LEVEL_LINKS} links ({MAX_GRID_NODES} nodes when there are no links). Above that only the most linked nodes are drawn; hide kinds or open a child to see the rest.</p>
       <fieldset>
         <legend>Kinds</legend>
         {all.map((k) => (

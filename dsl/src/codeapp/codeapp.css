@@ -15,3 +15,5 @@
 .mode-switch button[aria-pressed='true'] { border-color: var(--accent); }
 .mode-root { display: flex; flex-direction: column; height: 100%; }
 .mode-body { flex: 1; min-height: 0; }
+.ca-workspace { margin: 16px; padding: 12px 16px; background: var(--surface); color: var(--text); border: 2px solid var(--accent); border-radius: 0; }
+.ca-workspace ul { margin: 4px 0 8px; }

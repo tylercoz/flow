@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest'
+import type { FactList } from '../facts/types'
+import { workspaceNotice } from './workspaceNotice'
+
+const list = (messages: string[], nodes = 1): FactList => ({
+  language: 'rust', root: 'c', nodes: Array.from({ length: nodes }, (_, i) => ({ id: `c${i}`, kind: 'crate', name: 'c', parent: null, file: '', lines: [1, 1], visibility: 'pub', attrs: [], isTest: false, doc: null, data: {} })), links: [],
+  problems: messages.map((message) => ({ file: '', line: null, message })),
+} as FactList)
+
+describe('workspaceNotice', () => {
+  it('is null for a crate that read fine', () => {
+    expect(workspaceNotice(list([], 4), '[package]\nname = "a"')).toBeNull()
+  })
+  it('names the members from Cargo.toml', () => {
+    const n = workspaceNotice(list(['no src/lib.rs or src/main.rs']), '[workspace]\nmembers = [\n "crates/a",\n "crates/b",\n]')
+    expect(n?.title).toContain('Cargo workspace')
+    expect(n?.members).toEqual(['crates/a', 'crates/b'])
+    expect(n?.advice).toBe('Pick one member folder.')
+  })
+  it('reads members out of the problem text when there is no Cargo.toml text', () => {
+    const n = workspaceNotice(list(['Cargo workspace; members: serde, serde_derive, serde_test.']))
+    expect(n?.members).toEqual(['serde', 'serde_derive', 'serde_test'])
+  })
+  it('explains a folder with no crate root', () => {
+    const n = workspaceNotice(list(['no src/lib.rs or src/main.rs']), '[package]\nname = "x"')
+    expect(n?.title).toContain('No crate root')
+    expect(n?.members).toEqual([])
+  })
+})

@@ -2,6 +2,8 @@
   "src/app/app.test.ts": "DslApp",
   "src/codelayout/layoutLevel.test.ts": "UnownedTests",
   "src/codeapp/crateFiles.test.ts": "UnownedTests",
+  "src/codeapp/workspaceNotice.test.ts": "UnownedTests",
+  "src/codelayout/levelLimits.test.ts": "UnownedTests",
   "src/codeapp/parseInWorker.test.ts": "UnownedTests",
   "src/codechart/chartLevel.test.ts": "UnownedTests",
   "src/codechart/infoRows.test.ts": "UnownedTests",
