@@ -83,6 +83,33 @@ describe('applyHiding on a hand-built list', () => {
     expect(out2.links[0]).toMatchObject({ from: 'c::a', to: 'c::b::h' })
   })
 
+  it('hide private keeps a private module that holds a public item, and drops one holding only private items', () => {
+    const list: FactList = {
+      ...sample,
+      nodes: [
+        ...sample.nodes,
+        node('c::pm', 'module', 'c', { visibility: 'private' }),
+        node('c::pm::s', 'struct', 'c::pm'), // pub, re-exported by the crate
+        node('c::pm::inner', 'module', 'c::pm', { visibility: 'private' }),
+        node('c::pm::inner::t', 'struct', 'c::pm::inner'),
+        node('c::qm', 'module', 'c', { visibility: 'private' }),
+        node('c::qm::p', 'function', 'c::qm', { visibility: 'private' }),
+      ],
+      links: [link('c', 'c::pm::s', 'imports')],
+    }
+    const out = applyHiding(list, settings({ hidePrivate: true }), rustProfile)
+    expect(ids(out)).toContain('c::pm')
+    expect(ids(out)).toContain('c::pm::s')
+    expect(ids(out)).toContain('c::pm::inner') // its pub struct keeps it
+    expect(ids(out)).not.toContain('c::qm')
+    expect(validateFactList(out, rustProfile)).toEqual([])
+  })
+
+  it('hide private does not keep a module for a public item that another rule hides', () => {
+    const list: FactList = { ...sample, nodes: [...sample.nodes, node('c::pm', 'module', 'c', { visibility: 'private' }), node('c::pm::s', 'struct', 'c::pm', { isTest: true })], links: [] }
+    expect(ids(applyHiding(list, settings({ hidePrivate: true }), rustProfile))).not.toContain('c::pm')
+  })
+
   it('kinds hides a kind and its subtree', () => {
     const out = applyHiding(sample, settings({ kinds: ['package', 'module', 'external'] }), rustProfile)
     expect(ids(out)).toEqual(['c', 'c::a', 'c::b', 'std'])
@@ -174,6 +201,17 @@ describe('applyHiding properties', () => {
           const steps = n.id.startsWith(s.opened + '::') ? n.id.split('::').length - s.opened.split('::').length : 0
           expect(steps).toBeLessThanOrEqual(s.depth)
         }
+      }
+    }))
+  })
+
+  it('hide private shows a private node only for a shown child or a link to it', () => {
+    fc.assert(fc.property(pairArb, ({ list, s }) => {
+      const out = applyHiding(list, { ...s, hidePrivate: true, focus: null, depth: null }, rustProfile)
+      const targets = new Set(list.links.map((l) => l.to))
+      for (const n of out.nodes) {
+        if (n.id === list.root || n.visibility !== 'private') continue
+        expect(out.nodes.some((c) => c.parent === n.id) || targets.has(n.id)).toBe(true)
       }
     }))
   })

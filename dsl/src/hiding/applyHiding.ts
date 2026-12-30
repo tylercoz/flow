@@ -45,19 +45,19 @@ export function applyHiding(list: FactList, settings: HideSettings, profile: Lan
 
   const keptPrivate = new Set<string>()
   let memo = new Map<string, boolean>()
-  const passes = (n: FactNode): boolean => { // every rule except the private one, parent included
+  const passesAlone = (n: FactNode, ignoreDepth = false): boolean => { // every rule except the private one and the parent's
     if (n.id === list.root) return true
     if (kinds && !kinds.has(n.kind)) return false
     if (settings.hideTests && n.isTest) return false
     if (n.parent === null) return n.kind === profile.externalKind
-    if (!shown(byId.get(n.parent))) return false
     if (collapsed.has(n.parent)) return false
     if (openedNode && !openedPath.has(n.id)) {
       const below = levelsBelowOpened(n)
-      if (below === null || (settings.depth !== null && below > settings.depth)) return false
+      if (below === null || (!ignoreDepth && settings.depth !== null && below > settings.depth)) return false
     }
     return true
   }
+  const passes = (n: FactNode): boolean => passesAlone(n) && (n.parent === null || shown(byId.get(n.parent)))
   const shown = (n: FactNode | undefined): boolean => {
     if (!n) return false
     const cached = memo.get(n.id)
@@ -68,11 +68,20 @@ export function applyHiding(list: FactList, settings: HideSettings, profile: Lan
     return result
   }
 
-  // A private node stays when a shown, non-private node links to it. Growing keptPrivate can
-  // show more parents, so repeat until nothing is added.
+  // A private node stays when a shown, non-private node links to it, or when a child would show
+  // and is non-private or kept itself (depth aside: a private module holding re-exported pub types). Growing
+  // keptPrivate can show more nodes, so repeat until nothing is added.
   for (let grew = settings.hidePrivate; grew; ) {
     grew = false
     memo = new Map()
+    for (const c of list.nodes) {
+      const p = c.parent === null ? undefined : byId.get(c.parent)
+      if (!p || p.visibility !== 'private' || keptPrivate.has(p.id) || p.id === list.root) continue
+      if ((c.visibility !== 'private' || keptPrivate.has(c.id)) && passesAlone(c, true) && passesAlone(p)) {
+        keptPrivate.add(p.id)
+        grew = true
+      }
+    }
     for (const l of links) {
       const to = byId.get(l.to)
       const from = byId.get(l.from)
