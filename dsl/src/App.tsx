@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { BackButton } from './view/BackButton'
+import type { CatalogState } from './view/CatalogPanel'
 import { Breadcrumb } from './view/Breadcrumb'
 import { DiagnosticsPanel } from './view/DiagnosticsPanel'
 import { DiagramTabs } from './view/DiagramTabs'
@@ -11,6 +12,7 @@ import { ReadOnlyCanvas } from './view/ReadOnlyCanvas'
 const EditorPane = lazy(() => import('./view/EditorPane'))
 export default function App() {
   const [chartOnly, setChartOnly] = useState(false)
+  const [catalog, setCatalog] = useState<CatalogState | null>(null)
   useEffect(() => {
     if (!chartOnly) return
     const onKey = (e: KeyboardEvent): void => {
@@ -29,17 +31,20 @@ export default function App() {
       <main className={`app-main${chartOnly ? ' chart-only' : ''}`}>
         <section className="editor-pane" aria-label="Text">
           <FileTabs />
-          <Suspense fallback={<div className="editor-host editor-loading">Loading editor…</div>}>
+          <Suspense fallback={<div className="editor-host editor-loading">Loading editorâ€¦</div>}>
             <EditorPane />
           </Suspense>
           <DiagnosticsPanel />
         </section>
         <section className="chart-pane" aria-label="Chart">
           <DiagramTabs />
-          <ReadOnlyCanvas />
+          <ReadOnlyCanvas catalog={catalog} onCatalog={setCatalog} />
           <footer className="app-footer">
             <BackButton />
             <Breadcrumb />
+            <button type="button" className="catalog-toggle" aria-pressed={catalog !== null} onClick={() => setCatalog(catalog ? null : {})}>
+              Types
+            </button>
             <button type="button" className="fullscreen-toggle" aria-pressed={chartOnly} onClick={() => setChartOnly(!chartOnly)}>
               {chartOnly ? 'Show text' : 'Full screen'}
             </button>

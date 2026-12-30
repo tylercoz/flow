@@ -669,3 +669,31 @@ button:disabled {
 .link-label.selected {
   border-color: var(--accent);
 }
+.catalog-heading {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.catalog-label {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.catalog-entry {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.catalog-lines,
+.catalog-note {
+  margin: 0 0 6px;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+.catalog-note {
+  padding-left: 0;
+}
+.catalog-link {
+  padding: 0 4px;
+  font: inherit;
+}

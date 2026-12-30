@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useApp } from './AppProvider'
 import { toEdges, toNodes } from './DiagramProjector'
 import { LinkEdge } from './LinkEdge'
+import { CatalogPanel, type CatalogState } from './CatalogPanel'
 import { PlacementNode } from './PlacementNode'
 import { PortNode } from './PortNode'
 import type { HandleSpot } from '../layout/NodeSizes'
@@ -15,14 +16,15 @@ const FIT = { padding: 0.2, duration: 200 }
 const INFO_DELAY_MS = 300
 // The diagram on screen. The text is the only editor, so nothing here can be moved, connected or deleted; the user can
 // look around, select, and open a component.
-export function ReadOnlyCanvas() {
+type CatalogProps = { catalog: CatalogState | null; onCatalog: (c: CatalogState | null) => void }
+export function ReadOnlyCanvas(props: CatalogProps) {
   const { project, navigator } = useApp()
   useStore(project)
   useStore(navigator)
   // Keyed by diagram, so each level starts with fresh canvas state and its own saved view.
   return (
     <ReactFlowProvider key={navigator.current.id}>
-      <Canvas />
+      <Canvas {...props} />
     </ReactFlowProvider>
   )
 }
@@ -42,7 +44,7 @@ function handleSpots(nodeId: string, width: number): HandleSpot[] {
     return [{ id, type: h.classList.contains('source') ? 'source' : 'target', side, x: (r.x + r.width / 2 - box.x) / scale, y: (r.y + r.height / 2 - box.y) / scale } as const]
   })
 }
-function Canvas() {
+function Canvas({ catalog, onCatalog }: CatalogProps) {
   const { project, navigator, layout, sizes, viewports } = useApp()
   useStore(layout)
   const diagram = navigator.current
@@ -88,6 +90,13 @@ function Canvas() {
       setShownId(null)
     }
   }, [selectedId])
+  // Only one side panel is shown at a time: opening the types clears the selection, and selecting a node closes them.
+  useEffect(() => {
+    if (catalog) setNodes((all) => all.map((n) => (n.selected ? { ...n, selected: false } : n)))
+  }, [catalog, setNodes])
+  useEffect(() => {
+    if (selectedId) onCatalog(null)
+  }, [selectedId, onCatalog])
   const onChanges: OnNodesChange<Node> = (changes) => {
     for (const c of changes.toArray()) if (c.type === 'dimensions' && c.dimensions) sizes.report(c.id, c.dimensions, handleSpots(c.id, c.dimensions.width))
     onNodesChange(changes)
@@ -118,7 +127,8 @@ function Canvas() {
         </ReactFlow>
         {project.diagnostics.some((d) => d.severity === 'error') && <div className="stale-badge">Showing the last chart without errors</div>}
       </div>
-      {shownId && <ResourceInfoPanel nodeId={shownId} portNodeId={nodes.find((n) => n.id === shownId)?.data.portNodeId as string | undefined} onClose={() => setNodes((all) => all.map((n) => ({ ...n, selected: false })))} />}
+      {catalog && <CatalogPanel key={catalog.focus ?? ''} focus={catalog.focus} onClose={() => onCatalog(null)} />}
+      {shownId && !catalog && <ResourceInfoPanel onCatalog={(focus) => onCatalog({ focus })} nodeId={shownId} portNodeId={nodes.find((n) => n.id === shownId)?.data.portNodeId as string | undefined} onClose={() => setNodes((all) => all.map((n) => ({ ...n, selected: false })))} />}
     </div>
   )
 }
