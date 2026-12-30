@@ -1,0 +1,120 @@
+# Code model (Rust)
+
+A parser reads Rust and fills a typed fact list. A small printer turns the list into Flow DSL. The chart draws the DSL. Parser: `syn` (syntax only, no compiler). Old saves and hand-drawn diagrams are not kept.
+
+## 1. Kinds
+
+Each row says: what the node holds, what it may contain, and the `syn` node it comes from. A node with "none" in Contains has no inside (no open button).
+
+| Kind | Holds | Contains | From (`syn`) |
+| --- | --- | --- | --- |
+| crate | name, edition | modules, items | one `Cargo.toml` package; root is `lib.rs` or `main.rs` |
+| module | name | modules, items | `ItemMod`, and a file `foo.rs` or `foo/mod.rs` named by `mod foo;` |
+| struct | name, fields (name, type text) | none (methods live in its impls) | `ItemStruct` |
+| enum | name, variants (name, fields) | none | `ItemEnum` |
+| trait | name, method signatures | none (signatures are listed, not nodes) | `ItemTrait` |
+| impl | target type text, trait text or none | methods | `ItemImpl` |
+| function | name, params (name, type text), return type text, `async`/`unsafe` | none | `ItemFn` in a module |
+| method | same as function, plus `self` form (none, `self`, `&self`, `&mut self`) | none | `ImplItemFn` in an `ItemImpl` |
+| const | name, type text | none | `ItemConst`, `ItemStatic` |
+| type alias | name, target type text | none | `ItemType` |
+
+Rules a reviewer can check:
+
+- An impl node sits inside the module that contains the `impl` block, not inside the struct.
+- A trait's methods are not nodes. Methods of `impl Trait for T` are nodes of that impl.
+- A nested function inside a function body is not a node. A `mod` inside a function body is not a node.
+- Items made by macros (`macro_rules!` output, derives) are not nodes.
+
+## 2. Facts on every node
+
+| Fact | Definition |
+| --- | --- |
+| file | Path of the `.rs` file, relative to the crate root folder. |
+| lines | First and last line of the item, 1-based, from the span. Attributes and doc comments are inside the range. |
+| visibility | One of `pub`, `pub(crate)`, `pub(super)`, `pub(in path)`, `private`. Methods in a trait impl take `pub` (the trait decides). |
+| id | See below. |
+| attrs | Attribute paths as text, e.g. `test`, `cfg(test)`, `derive(Debug)`, `deprecated`. |
+| isTest | True when the item has `#[test]` or `#[cfg(test)]`, or any parent has `#[cfg(test)]`. |
+| doc | First line of the `///` doc comment, or none. |
+
+**Id.** Built from the path, never from lines. Segments join with `::`.
+
+| Node | Id | Example |
+| --- | --- | --- |
+| crate | crate name | `flow_core` |
+| module, struct, enum, trait, function, const, type alias | parent id + `::` + name | `flow_core::graph::Graph` |
+| impl | parent module id + `::` + `<Type>` or `<Type as Trait>` | `flow_core::graph::<Graph as Display>` |
+| method | impl id + `::` + name | `flow_core::graph::<Graph>::add_node` |
+
+- The id uses the module path, not the file. Moving a module's code to another file keeps its ids. Adding, moving or deleting lines elsewhere keeps them too.
+- Renaming an item or moving it to another module changes its id. That is a delete plus an add.
+- Two siblings with the same id (two `impl Foo` blocks, `#[cfg]` variants) get `#2`, `#3`, in file order.
+- Type text in an impl id is the source text with spaces removed, generics kept (`<Vec<T>>`).
+
+## 3. Links
+
+A link has a from-node, a to-node, a kind, and the file and line of the use. "Proven" means the parser can decide it from syntax alone.
+
+| Link | Rust source | Proven? |
+| --- | --- | --- |
+| imports | `use a::b::C;` in module M gives M to the item named by the path. | Yes, when the path starts with `crate`, `self`, `super`, or names a module in this crate. Glob (`use a::*`) is approximate. External crates link to a leaf "external" node. |
+| uses type | A type path in a field, param, return type or `let` annotation. | Yes, when the name resolves through the module's `use` lines or its own items. No, for type aliases to other aliases and for `Self`-dependent names (approximate). |
+| implements | `impl Trait for Type`: impl to trait, impl to type. | Yes, when both names resolve. Blanket impls (`impl<T> Trait for T`) link to the trait only. |
+| calls | A call `f(..)` or `a::f(..)` inside a function or method body. | Yes, for a path call that resolves to a function. Approximate for `x.method(..)` (receiver type unknown: link to every method of that name in the crate, marked approximate), for `Self::f`, for trait-method calls (dispatch), and for calls through closures or fn pointers. |
+| returns error | A return type `Result<_, E>`. Link method or function to the type `E`. | Yes, when `E` resolves. Aliases such as `io::Result` link to the external node. |
+| throws | `panic!`, `.unwrap()`, `.expect(..)`, `?` on an unresolved error. | Not linked. Stored as a fact `mayPanic: true` on the node. |
+
+Each link carries `certainty`: `proven` or `approximate`. The chart draws approximate links dashed.
+
+## 4. Hiding rules
+
+These are chart settings, applied to the fact list before printing. None changes the facts.
+
+| Rule | Meaning |
+| --- | --- |
+| kinds | Show only the checked kinds. A hidden node's links go to its nearest shown parent. |
+| depth N | Show nodes up to N levels below the opened node. Deeper nodes fold into their parent. |
+| hide private | Drop nodes whose visibility is `private`, unless a shown link points at them. |
+| hide tests | Drop nodes with `isTest` true. Default: on. |
+| collapse | Fold one node's children into it. Links to children move to the node. Saved per id. |
+| neighbours N | Show one node and everything within N links of it (N = 1, 2, 3). Both directions. |
+| certainty | Hide `approximate` links. Default: show. |
+
+Links that fold onto the same pair of nodes merge into one link with a count.
+
+## 5. What the parser does not do
+
+- No macro expansion. A macro call is read as text; items it makes do not exist.
+- No type inference. `x.foo()` has no known receiver type.
+- No trait resolution or dispatch. No `dyn` or generic target is chosen.
+- No cross-crate reading. Other crates, `std` and dependencies are one "external" node each.
+- No `cfg` evaluation, no build scripts, no `include!`. A `mod foo;` whose file is missing gives a problem note, not a crash.
+- A file that fails to parse gives a problem note; its module has no children.
+
+## 6. From today's model
+
+| Today (`dsl/src/domain`) | Becomes | Change |
+| --- | --- | --- |
+| `Workspace`, `Diagram` (one level) | Fact list with a tree; one chart level per container node | Kept in idea. Rewritten around ids from section 2. |
+| Resource kind `component` | module, struct, enum, trait, impl, function, method | **Dropped.** Replaced by concrete kinds. `ComponentDefinition` goes. |
+| Resource kinds `database`, `repository`, `artifact`, `user`, `input-object`, `text`, `configuration`, `directory`, `library` | none | **Dropped.** `library` returns only as the "external" node. `directory` becomes module. |
+| `Placement` (many per Resource) | none | **Dropped.** One node per item. |
+| `Link` (with source and target port) | Link with kind and certainty | Kept, renamed fields. Ports removed. |
+| `Port` (input, output, environment, local, configuration, exception, log) | function and method params; return type | **Dropped** as nodes. Params stay as facts on the node. |
+| `ExceptionType` | the error type `E` in a returns-error link | **Dropped** as its own list; it is an ordinary struct or enum. |
+| `DataType`, `TypeExpression`, `Catalog` (Types panel) | struct, enum, type alias; type text on facts | Kept as the Types panel, fed from struct and enum nodes. |
+| `TestBlock`, `UnitTest`, `E2eInfo` | nodes with `isTest` | Dropped. Tests are ordinary function nodes, hidden by "hide tests". |
+| `Annotation`, `Shape`, `SideChannel`, `LogChannel`, `EnvironmentVariable`, `LocalVariable`, `ConfigEntry` | none | **Dropped.** |
+| `History`, `EditLock`, `Notifier`, `Viewport`, `ViewState`, `Navigator` | same | Kept. `Navigator` steps through container nodes. History covers only chart settings (read-only model). |
+| `language/` Lexer, Parser, Binder, Compiler | Rust parser plus printer | Replaced. The DSL keeps a small grammar for the new kinds; it is output, not input. |
+| Saved `flow-dsl.project`, `compatibility.test.ts` | none | **Dropped.** No old text must load. |
+| `layout/` (ELK), `view/` chart | same | Kept. Node kinds need new looks. |
+
+## 7. Open questions
+
+1. Should methods show as nodes inside an impl, or as rows inside the struct node? (Plan above: nodes. Rows are shorter but cannot hold calls.)
+2. For `x.method()` with an unknown receiver, link to all same-named methods (noisy) or drop the link (misses calls)? Plan above: link all, dashed.
+3. Is `main.flow`-style text still edited by hand, or is the DSL output only? This decides whether the Monaco editor stays.
+4. One crate at a time, or a Cargo workspace with many crates?
+5. Are `const`, `static` and type aliases worth nodes in the first version, or facts on their module?
