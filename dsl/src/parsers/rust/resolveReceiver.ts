@@ -12,6 +12,8 @@ export type Recv =
   | { readonly k: 'call'; readonly base: Recv; readonly name: string }
   /** `f(..)`: the type is what that function returns. */
   | { readonly k: 'fcall'; readonly path: readonly string[] }
+  /** An impl Trait or dyn Trait value: the call is a trait method. */
+  | { readonly k: 'dyn' }
 
 /** Names that mean a std or trait method on most types. Without a known receiver they are not linked by name. */
 export const COMMON_METHODS: ReadonlySet<string> = new Set(
@@ -56,6 +58,13 @@ export function typePathOf(text: string): string[] | null {
     return typePathOf(inner.split(',')[0]) // the first argument is the inner type
   }
   return path
+}
+
+/** What a written type says about a value. */
+function typeGuess(text: string): Recv | null {
+  const path = typePathOf(text)
+  if (path) return { k: 'type', path }
+  return /^(?:&\s*(?:'\w+\s+)?(?:mut\s+)?)*(?:Box\s*<\s*)?(?:dyn|impl)\b/.test(text.trim()) ? { k: 'dyn' } : null
 }
 
 /** The type a value expression has, when its shape says: `Foo { .. }`, `Foo::new(..)`, `&x`, a string or number literal. */
@@ -120,8 +129,7 @@ export class Bindings {
     const pat = p.childForFieldName('pattern')
     const t = p.childForFieldName('type')
     if (pat?.type === 'identifier') {
-      const path = t ? typePathOf(t.text) : null
-      this.bind(pat.text, path ? { k: 'type', path } : null)
+      this.bind(pat.text, t ? typeGuess(t.text) : null)
     } else if (pat) this.unknown(pat)
   }
 
@@ -140,8 +148,7 @@ export class Bindings {
         const t = n.childForFieldName('type')
         const v = n.childForFieldName('value')
         if (pat?.type === 'identifier') {
-          const path = t ? typePathOf(t.text) : null
-          this.bind(pat.text, path ? { k: 'type', path } : t ? null : v ? () => initGuess(v, this) : null)
+          this.bind(pat.text, t ? typeGuess(t.text) : v ? () => initGuess(v, this) : null)
         } else if (pat) this.unknown(pat)
         break
       }

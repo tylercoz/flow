@@ -15,7 +15,7 @@ describe('method calls with a known receiver', () => {
       '<Core>::len proven',
       '<Core>::new proven',
       '<Core>::spin proven', // `self.core.spin()`, `c.spin()`, and `x.spin()` inside the closure
-      '<Other>::lonely approximate', // unknown receiver, one candidate, not a common name
+      '<Other>::lonely approximate', // w is unknown: one candidate, not a common name (unknown: &impl Sized reaches trait methods only)
       '<Other>::spin proven',
       '<Part>::fit proven',
       '<Part>::len proven',
@@ -40,6 +40,14 @@ describe('method calls with a known receiver', () => {
 
   it('does not link `self.core.len()` in another method to Part::len', () => {
     expect(callsFrom('<Engine>::show')).toEqual(['<Core>::len proven'])
+  })
+
+  it('trusts a trait constructor the crate does not define, such as Default::default', () => {
+    expect(callsFrom('<Engine>::make')).toEqual(['<Core>::spin proven'])
+  })
+
+  it('links a type parameter or dyn Trait receiver to trait methods only', () => {
+    expect(callsFrom('<Engine>::generic')).toEqual(['<Core as Turn>::turn approximate'])
   })
 })
 

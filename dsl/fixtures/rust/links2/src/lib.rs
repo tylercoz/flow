@@ -5,6 +5,7 @@ pub struct Engine {
     pub core: Core,
 }
 
+#[derive(Default)]
 pub struct Core;
 pub struct Part;
 pub struct Other;
@@ -28,7 +29,16 @@ impl Part {
     }
 }
 
+pub trait Turn {
+    fn turn(&self);
+}
+
+impl Turn for Core {
+    fn turn(&self) {}
+}
+
 impl Other {
+    pub fn turn(&self) {}
     pub fn spin(&self) {}
     pub fn lonely(&self) {}
 }
@@ -56,6 +66,8 @@ impl Engine {
         p.len();
         o.spin();
         unknown.lonely();
+        let w = make();
+        w.lonely();
         unknown.len();
         p.fit()
             .len();
@@ -74,5 +86,16 @@ impl Engine {
     pub fn chain(&self, p: &Part) {
         p.fit()
             .len();
+    }
+
+    pub fn make(&self) {
+        let d = Core::default();
+        d.spin();
+    }
+
+    pub fn generic<T: Turn>(&self, t: &T, d: &dyn Turn) {
+        t.turn();
+        t.lonely();
+        d.turn();
     }
 }

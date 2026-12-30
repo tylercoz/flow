@@ -139,7 +139,7 @@ describe('parseCrate on odd input', () => {
     const impls = Array.from({ length: 10 }, (_, i) => `struct S${i};\nimpl S${i} { fn go(&self) {} }\n`).join('')
     const files = new Map([
       ['Cargo.toml', '[package]\nname = "c"\n'],
-      ['src/lib.rs', `${impls}fn run(x: &impl Sized) { x.go(); }\n`],
+      ['src/lib.rs', `${impls}fn run() { let f = |x| x.go(); }\n`],
     ])
     const list = parseCrate(files, await nodeParser)
     expect(list.links.filter((l) => l.from === 'c::run' && l.kind === 'calls')).toHaveLength(8)
