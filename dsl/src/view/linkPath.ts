@@ -40,12 +40,28 @@ export function roundedPath(points: Position[], radius: number): string {
 }
 // ELK routes between node boxes, but the link starts and ends on a port's row. The first and last bend sit on the
 // first and last run, so they take the rows' heights; every other bend stays where ELK put it, clear of the nodes.
-export function routePath(route: Position[], source: Position, target: Position): string {
+export function routePoints(route: Position[], source: Position, target: Position): Position[] {
   const bends = route.slice(1, -1)
   const mid = (source.x + target.x) / 2
   const inner = bends.length >= 2 ? [{ x: bends[0].x, y: source.y }, ...bends.slice(1, -1), { x: bends[bends.length - 1].x, y: target.y }] : [{ x: mid, y: source.y }, { x: mid, y: target.y }]
-  const points = [source, ...inner, target].filter((p, i, all) => i === 0 || Math.hypot(p.x - all[i - 1].x, p.y - all[i - 1].y) > 0.5)
-  return roundedPath(points, RADIUS)
+  return [source, ...inner, target].filter((p, i, all) => i === 0 || Math.hypot(p.x - all[i - 1].x, p.y - all[i - 1].y) > 0.5)
+}
+export function routePath(route: Position[], source: Position, target: Position): string {
+  return roundedPath(routePoints(route, source, target), RADIUS)
+}
+// The highest y the polyline reaches between x = from and x = to, so a label spanning them can sit clear above it.
+// Rounded corners stay inside the polyline's bends, so the corners never rise above this. Null when no segment spans that range.
+export function topOfLine(points: Position[], from: number, to: number): number | null {
+  let top: number | null = null
+  for (let i = 1; i < points.length; i++) {
+    const [a, b] = [points[i - 1], points[i]]
+    const [lo, hi] = [Math.max(from, Math.min(a.x, b.x)), Math.min(to, Math.max(a.x, b.x))]
+    if (lo > hi) continue
+    const yAt = (x: number) => (a.x === b.x ? Math.min(a.y, b.y) : a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x))
+    const y = Math.min(yAt(lo), yAt(hi))
+    top = top === null ? y : Math.min(top, y)
+  }
+  return top
 }
 // A back link between ports leaves the output on the right, drops below both nodes, runs left in its own lane, rises and enters the input from the left.
 export function backLinkPath({ source, target, bottom, right, left, lane, merged }: BackLinkInput): { path: string; labelX: number; labelY: number } {

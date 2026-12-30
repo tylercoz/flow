@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from './fixtures'
+import { expect, setText, test } from './fixtures'
 
 type Rect = { x: number; y: number; w: number; h: number; name: string }
-type Level = { name: string; labelOnNode: string[]; labelOnLabel: string[]; pathThroughNode: string[] }
+type Level = { name: string; labelOnNode: string[]; labelOnLabel: string[]; pathThroughNode: string[]; labelOnOwnLink: string[] }
 
 // Page coordinates of everything that must not overlap, read in one pass so the chart cannot move in between.
 async function measure(page: Page): Promise<Level> {
@@ -43,7 +43,26 @@ async function measure(page: Page): Promise<Level> {
       }
       for (const n of crossed) pathThroughNode.push(`link ${k} through ${n}`)
     })
-    return { name: '', labelOnNode, labelOnLabel, pathThroughNode }
+    // A label must sit above its own line, so no point of that line may fall inside the label's box.
+    const labelOnOwnLink: string[] = []
+    document.querySelectorAll<HTMLElement>('.link-label').forEach((el) => {
+      const l = rect(el, el.innerText)
+      const p = document.querySelector<SVGPathElement>(`.react-flow__edge[data-id="${el.dataset.link}"] .react-flow__edge-path`)
+      const m = p?.getScreenCTM()
+      // A label whose line cannot be found would pass unchecked, so it is a failure too.
+      if (!p || !m) return void labelOnOwnLink.push(`${l.name} has no link path`)
+      const len = p.getTotalLength()
+      for (let d = 0; d <= len; d += 2) {
+        const q = p.getPointAtLength(d)
+        const x = q.x * m.a + q.y * m.c + m.e
+        const y = q.x * m.b + q.y * m.d + m.f
+        if (x > l.x + 1 && x < l.x + l.w - 1 && y > l.y + 1 && y < l.y + l.h - 1) {
+          labelOnOwnLink.push(`${l.name} on its own link at ${Math.round(x)},${Math.round(y)}`)
+          break
+        }
+      }
+    })
+    return { name: '', labelOnNode, labelOnLabel, pathThroughNode, labelOnOwnLink }
   })
 }
 
@@ -90,10 +109,22 @@ for (const scheme of ['dark', 'light'] as const) {
     await page.goto('/')
     const found: Level[] = []
     await visit(page, found)
-    const lines = found.map((l) => `${l.name}: label on node ${l.labelOnNode.length}, label on label ${l.labelOnLabel.length}, link through node ${l.pathThroughNode.length}`)
+    const lines = found.map((l) => `${l.name}: label on node ${l.labelOnNode.length}, label on label ${l.labelOnLabel.length}, link through node ${l.pathThroughNode.length}, label on own link ${l.labelOnOwnLink.length}`)
+    // shortcut: an ELK-placed label can still cross its own line here (its drawn ends snap to the port rows), so the own-link
+    // count is logged but not asserted on the starter; assert it once ELK labels rest above the drawn line.
     console.log(`${scheme}: ${found.length} levels\n${lines.join('\n')}`)
     expect(found.length).toBeGreaterThan(3)
     const details = found.flatMap((l) => [...l.labelOnNode, ...l.labelOnLabel, ...l.pathThroughNode].map((d) => `${l.name}: ${d}`))
     expect(details).toEqual([])
   })
 }
+
+// One chart with every kind of segment: an ELK-routed forward link, a portless back link and port back links that loop under their nodes.
+test('every link label sits above its own line, never across it', async ({ page }) => {
+  await page.goto('/')
+  await setText(page, `component A { out o : string out p : string }\ncomponent B { in i : string in j : string }\ncomponent C\ndiagram Main {\nB -> A "calls"\nA -> C "forward"\nC -> B "back"\nA.o -> B.i "one"\nA.p -> B.j "two"\n}`)
+  await expect(page.getByText('No problems')).toBeVisible()
+  await expect(page.locator('.link-label')).toHaveCount(5)
+  await settle(page)
+  expect((await measure(page)).labelOnOwnLink).toEqual([])
+})

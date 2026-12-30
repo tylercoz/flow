@@ -1,6 +1,6 @@
 import { Position } from '@xyflow/react'
 import { describe, expect, it } from 'vitest'
-import { backLinkPath, loopsUnder, roundedPath, routePath } from './linkPath'
+import { backLinkPath, loopsUnder, roundedPath, routePath, topOfLine } from './linkPath'
 describe('loopsUnder', () => {
   it('is true only when both ends are bottom handles', () => {
     expect(loopsUnder(Position.Bottom, Position.Bottom)).toBe(true)
@@ -51,5 +51,18 @@ describe('routePath', () => {
   })
   it('bends once between the ends when ELK gave a straight line', () => {
     expect(routePath([{ x: 0, y: 0 }, { x: 100, y: 0 }], { x: 0, y: 0 }, { x: 100, y: 30 })).toContain('L 50 ')
+  })
+})
+describe('topOfLine', () => {
+  const step = [{ x: 0, y: 30 }, { x: 50, y: 30 }, { x: 50, y: 10 }, { x: 100, y: 10 }]
+  it('is the highest point of the line within the range, a vertical run included', () => {
+    expect(topOfLine(step, 20, 40)).toBe(30)
+    expect(topOfLine(step, 40, 60)).toBe(10)
+  })
+  it('reads a sloped segment at the range ends', () => {
+    expect(topOfLine([{ x: 0, y: 0 }, { x: 100, y: 100 }], 50, 80)).toBe(50)
+  })
+  it('is null when the line does not reach the range', () => {
+    expect(topOfLine(step, 200, 300)).toBeNull()
   })
 })

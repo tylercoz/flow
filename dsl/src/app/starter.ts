@@ -1363,6 +1363,16 @@ diagram "on every level of the starter no label or link overlaps a node or anoth
   use Asserts32
 }
 
+text AssertsOwnLine "Asserts: no point of a link's own line falls inside its label, on forward links, back links and lanes"
+diagram "every link label sits above its own line, never across it" e2e file "e2e/overlap.spec.ts" {
+  Developer -> ReadOnlyCanvas "types a chart with forward links, a back link and two port lanes"
+  ReadOnlyCanvas.sizes -> LayoutScheduler.sizes "measured"
+  LayoutScheduler.layout -> ReadOnlyCanvas.layout "lines and labels get a place"
+  box LabelAbove "Labels sit above their lines"
+  ReadOnlyCanvas -> LabelAbove "each label is lifted clear of its own line"
+  use AssertsOwnLine
+}
+
 // ---------------------------------------------------------------- e2e/tests-view.spec.ts
 
 text Asserts33 "Asserts: Tests (13) is collapsed, the first file has a cap of 10, and the second file shows its title and note"

@@ -723,11 +723,9 @@ button:disabled {
 /* Labels are portalled outside the edge, where React Flow disables pointer events. */
 .link-label {
   position: absolute;
-  padding: 5px 10px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 0;
   font-size: 0.85em;
+  /* Plain text, no box; a halo in the page colour keeps it readable where a line passes behind. */
+  text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 3px var(--bg);
   /* An explicit line height and no wrapping keep the text centred in the box and the box centred on the line. */
   line-height: 1;
   white-space: nowrap;
@@ -738,7 +736,7 @@ button:disabled {
   z-index: 1001;
 }
 .link-label.selected {
-  border-color: var(--accent);
+  color: var(--accent);
 }
 .catalog-heading {
   margin: 0;
