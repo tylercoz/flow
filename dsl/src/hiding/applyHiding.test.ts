@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { rustProfile } from '../facts/rustProfile'
 import type { Certainty, FactLink, FactList, FactNode, Visibility } from '../facts/types'
 import { validateFactList } from '../facts/validateFactList'
-import { applyHiding, DEFAULT_HIDE_SETTINGS, type HideSettings } from './applyHiding'
+import { applyHiding, applyHidingWithInfo, DEFAULT_HIDE_SETTINGS, type HideSettings } from './applyHiding'
 
 function node(id: string, kind: string, parent: string | null, extra: Partial<FactNode> = {}): FactNode {
   return { id, kind, name: id, parent, file: parent === null && kind === 'external' ? '' : 'src/lib.rs', lines: [1, 2], visibility: 'pub', attrs: [], isTest: false, doc: null, data: {}, ...extra }
@@ -303,5 +303,21 @@ describe('applyHiding properties', () => {
       const links = new Set(full.links.map(key))
       expect(focused.links.every((l) => links.has(key(l)))).toBe(true)
     }), { numRuns: 5000 })
+  })
+})
+
+describe('hiddenCounts', () => {
+  const list: FactList = {
+    language: 'rust',
+    root: 'c',
+    nodes: [node('c', 'package', null), node('c::a', 'module', 'c'), node('c::a::f', 'function', 'c::a'), node('c::a::g', 'function', 'c::a', { visibility: 'private' })],
+    links: [],
+    problems: [],
+  }
+  it('counts children hidden by the private rule per container', () => {
+    const r = applyHidingWithInfo(list, settings({ hidePrivate: true }), rustProfile)
+    expect(r.hiddenCounts).toEqual({ 'c::a': 1 })
+    expect(r.list).toEqual(applyHiding(list, settings({ hidePrivate: true }), rustProfile))
+    expect(applyHidingWithInfo(list, settings({}), rustProfile).hiddenCounts).toEqual({})
   })
 })

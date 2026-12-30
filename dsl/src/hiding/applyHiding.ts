@@ -29,7 +29,17 @@ export const DEFAULT_HIDE_SETTINGS: HideSettings = {
  * Returns a smaller list. A node is shown only when its parent is shown, so every output node
  * has its parent in the output. Links of a hidden node move to its nearest shown ancestor.
  */
+export interface HidingResult {
+  readonly list: FactList
+  /** Per shown container: children that only the private rule hid. */
+  readonly hiddenCounts: Record<string, number>
+}
+
 export function applyHiding(list: FactList, settings: HideSettings, profile: LanguageProfile): FactList {
+  return applyHidingWithInfo(list, settings, profile).list
+}
+
+export function applyHidingWithInfo(list: FactList, settings: HideSettings, profile: LanguageProfile): HidingResult {
   const byId = new Map<string, FactNode>(list.nodes.map((n) => [n.id, n]))
   const kinds = settings.kinds === null ? null : new Set(settings.kinds)
   const collapsed = new Set(settings.collapsed)
@@ -134,7 +144,12 @@ export function applyHiding(list: FactList, settings: HideSettings, profile: Lan
     folded = folded.filter((l) => keep.has(l.from) && keep.has(l.to))
   }
 
-  return { ...list, nodes: list.nodes.filter((n) => keep.has(n.id)), links: folded }
+  const hiddenCounts: Record<string, number> = {}
+  for (const n of list.nodes) {
+    if (n.parent === null || !keep.has(n.parent) || keep.has(n.id)) continue
+    if (settings.hidePrivate && isPrivate(n) && !keptPrivate.has(n.id) && passes(n)) hiddenCounts[n.parent] = (hiddenCounts[n.parent] ?? 0) + 1
+  }
+  return { list: { ...list, nodes: list.nodes.filter((n) => keep.has(n.id)), links: folded }, hiddenCounts }
 }
 
 function foldLinks(links: readonly FactLink[], resolve: (id: string) => string | null): FactLink[] {
