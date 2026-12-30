@@ -74,6 +74,7 @@
   "src/parsers/rust/ids.property.test.ts": "UnownedTests",
   "src/parsers/rust/parseCrate.test.ts": "UnownedTests",
   "src/parsers/rust/resolve.test.ts": "UnownedTests",
+  "src/parsers/rust/resolveCalls.test.ts": "UnownedTests",
   "src/parsers/rust/rustParser.test.ts": "UnownedTests",
   "src/layout/cycleBreaking.test.ts": "LayoutGraphBuilder",
   "src/layout/layout.property.test.ts": "ElkLayoutEngine",

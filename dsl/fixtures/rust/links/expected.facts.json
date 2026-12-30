@@ -528,14 +528,6 @@
       "line": 13
     },
     {
-      "from": "links::<Store>::get",
-      "to": "links::<Store>::get",
-      "kind": "calls",
-      "certainty": "approximate",
-      "file": "src/lib.rs",
-      "line": 18
-    },
-    {
       "from": "links::<Store>::load",
       "to": "links::util::parse",
       "kind": "calls",
@@ -547,7 +539,7 @@
       "from": "links::<Store>::load",
       "to": "links::<Store>::get",
       "kind": "calls",
-      "certainty": "approximate",
+      "certainty": "proven",
       "file": "src/lib.rs",
       "line": 23
     },
@@ -563,7 +555,7 @@
       "from": "links::<Store>::run",
       "to": "links::<Store>::new",
       "kind": "calls",
-      "certainty": "approximate",
+      "certainty": "proven",
       "file": "src/lib.rs",
       "line": 29
     },
@@ -571,7 +563,7 @@
       "from": "links::<Store>::run",
       "to": "links::model::<Item>::touch",
       "kind": "calls",
-      "certainty": "approximate",
+      "certainty": "proven",
       "file": "src/lib.rs",
       "line": 30
     },
@@ -579,7 +571,7 @@
       "from": "links::<Store>::run",
       "to": "links::util::helper",
       "kind": "calls",
-      "certainty": "approximate",
+      "certainty": "proven",
       "file": "src/lib.rs",
       "line": 31
     }

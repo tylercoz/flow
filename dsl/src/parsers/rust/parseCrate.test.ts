@@ -68,11 +68,11 @@ describe('parseCrate against the README answer key', () => {
     expect(link(list, `${s}::load`, 'links::model::AppError', 'returns error')?.certainty).toBe('proven')
     expect(link(list, 'links::util::parse', 'links::model::AppError', 'returns error')?.certainty).toBe('proven')
     expect(link(list, `${s}::load`, 'links::util::parse', 'calls')?.certainty).toBe('proven')
-    expect(link(list, `${s}::load`, `${s}::get`, 'calls')?.certainty).toBe('approximate')
+    expect(link(list, `${s}::load`, `${s}::get`, 'calls')?.certainty).toBe('proven')
     expect(link(list, `${s}::run`, 'links::util::double', 'calls')?.certainty).toBe('proven')
-    expect(link(list, `${s}::run`, `${s}::new`, 'calls')?.certainty).toBe('approximate')
-    expect(link(list, `${s}::run`, 'links::model::<Item>::touch', 'calls')?.certainty).toBe('approximate')
-    expect(link(list, `${s}::run`, 'links::util::helper', 'calls')?.certainty).toBe('approximate')
+    expect(link(list, `${s}::run`, `${s}::new`, 'calls')?.certainty).toBe('proven')
+    expect(link(list, `${s}::run`, 'links::model::<Item>::touch', 'calls')?.certainty).toBe('proven')
+    expect(link(list, `${s}::run`, 'links::util::helper', 'calls')?.certainty).toBe('proven')
     expect(link(list, 'links::model::<Item>::touch', 'links::util::double', 'calls')?.certainty).toBe('proven')
     expect(node(list, `${s}::load`)?.data.mayPanic).toBe(true)
     expect(node(list, `${s}::get`)?.data.mayPanic).toBe(false)
@@ -139,11 +139,11 @@ describe('parseCrate on odd input', () => {
     const impls = Array.from({ length: 10 }, (_, i) => `struct S${i};\nimpl S${i} { fn go(&self) {} }\n`).join('')
     const files = new Map([
       ['Cargo.toml', '[package]\nname = "c"\n'],
-      ['src/lib.rs', `${impls}fn run(x: u8) { x.go(); }\n`],
+      ['src/lib.rs', `${impls}fn run(x: &impl Sized) { x.go(); }\n`],
     ])
     const list = parseCrate(files, await nodeParser)
     expect(list.links.filter((l) => l.from === 'c::run' && l.kind === 'calls')).toHaveLength(8)
-    expect(list.problems).toEqual([{ file: 'src/lib.rs', line: 21, message: '.go() matches 10 methods; linked the first 8' }])
+    expect(list.problems).toEqual([]) // the candidate count is an informational note, not a problem
   })
 
   it('reads the signature facts', async () => {

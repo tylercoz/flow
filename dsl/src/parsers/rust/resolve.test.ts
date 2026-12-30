@@ -78,10 +78,10 @@ describe('resolveLinks', () => {
   const fact = (s: ScopeNode): FactNode => ({ ...root, ...s, file: 'lib.rs' })
   const call = (method: string) => ({ from: 'c::a::f', module: 'c::a', impl: null, generics: [], path: null, method, inClosure: false, file: 'lib.rs', line: 3 })
 
-  it('marks a path call to a function proven, and the same call inside a closure approximate', () => {
+  it('marks a path call to a function proven, also inside a closure', () => {
     const refs = { uses: [], impls: [], types: [], calls: [{ ...call('x'), method: null, path: ['f'] }, { ...call('x'), from: 'c::a::<A>::new', method: null, path: ['f'], inClosure: true }] }
     const out = resolveLinks(nodes.map(fact), refs)
-    expect(out.links.map((l) => [l.from, l.certainty])).toEqual([['c::a::f', 'proven'], ['c::a::<A>::new', 'approximate']])
+    expect(out.links.map((l) => [l.from, l.certainty])).toEqual([['c::a::f', 'proven'], ['c::a::<A>::new', 'proven']])
   })
 
   it('caps method-call targets and notes it', () => {
@@ -89,10 +89,12 @@ describe('resolveLinks', () => {
     const out = resolveLinks([...nodes, ...many].map(fact), { uses: [], impls: [], types: [], calls: [call('go')] })
     expect(out.links).toHaveLength(MAX_METHOD_TARGETS)
     expect(out.links.every((l) => l.certainty === 'approximate')).toBe(true)
-    expect(out.problems).toHaveLength(1)
+    expect(out.problems).toHaveLength(0)
+    expect(out.notes).toHaveLength(1) // informational, outside the problem list
+    expect(out.notes[0].message).toContain(String(MAX_METHOD_TARGETS + 2))
   })
 
-  it('links an unknown method name to nothing', () => {
+  it('links a common std method name to nothing when the receiver is unknown', () => {
     expect(resolveLinks(nodes.map(fact), { uses: [], impls: [], types: [], calls: [call('clone')] }).links).toEqual([])
   })
 })
