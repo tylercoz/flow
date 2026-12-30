@@ -46,7 +46,7 @@ describe('printFactList', () => {
           }
           enum E file "src/lib.rs" lines 10-13 {
             variant A
-            variant B : "x : u8"
+            variant B { field x : "u8" }
           }
           impl "G" file "src/lib.rs" lines 14-17 {
             method add pub(crate) file "src/lib.rs" lines 15-18 panics self "&mut self" (n : "Node") -> "NodeId" attr "inline"

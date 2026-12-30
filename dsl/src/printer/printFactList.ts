@@ -9,11 +9,12 @@
 //  4. Fact order is fixed: edition, lang, vis, async, unsafe, file, lines, test, panics, self, params, ->, attr, doc.
 //  5. `( ... )` prints for every function and method, `()` when empty. It is left out for other kinds.
 //  6. `self` prints for methods whose selfForm is not 'none'; the string is the self form text.
-//  7. impl: the name is node.name, printed as a string; data.target and data.trait are not printed (the reader derives
-//     them by splitting the name on " as "). The doc example shows only `impl "Graph"`.
-//  8. variant fields print as one string `"a : T, b : U"` after the colon; a variant with no fields has no colon.
-//  9. const members print as `const NAME : "type"`; form (const/static/type) and line are not in the grammar and are lost.
-// 10. Trait signatures, problems, link `count` and `lang`/`edition` of non-root nodes are not printed (no grammar slot).
+//  7. impl: `impl "TARGET" for "TRAIT"`; node.name is the target. The reader rebuilds the id from both.
+//  8. variant fields print as `variant NAME { field x : "T" }`; a variant with no fields has no braces.
+//  9. consts print as `const|static|type NAME : "type" line N`; `line` is left out when 0 (the default).
+// 10. Trait signatures print as `signature NAME (params) -> "T"`; `(params)` and `->` are left out when empty or null.
+//     A link prints `count N` only when set. Problems print after the links as `problem "msg" at "file" : N`.
+//     `edition` and `lang` print on the root only, the one place the grammar reads them.
 // 11. Braces: printed when the kind has an inside (profile hasInside) or the node has members (fields, variants,
 //     consts). An empty inside prints `{}`. A kind with neither prints no braces.
 // 12. Link kinds map to LKIND words: `uses type` -> `uses`, `returns error` -> `returns-error`; others print as is.
@@ -24,12 +25,13 @@
 
 import { rustProfile } from '../facts/rustProfile'
 import { validateFactList } from '../facts/validateFactList'
-import type { FactLink, FactList, FactNode, Field, LanguageProfile } from '../facts/types'
+import type { FactLink, FactList, FactNode, Field, LanguageProfile, Problem } from '../facts/types'
 
 const KEYWORDS = new Set([
   'crate', 'module', 'struct', 'enum', 'trait', 'impl', 'function', 'method', 'field', 'variant', 'const', 'external', 'link',
   'pub', 'async', 'unsafe', 'test', 'panics', 'edition', 'lang', 'file', 'lines', 'doc', 'attr', 'self', 'at',
-  'imports', 'uses', 'implements', 'calls', 'returns-error', 'proven', 'approximate',
+  'imports', 'uses', 'implements', 'calls', 'returns-error', 'uses-type', 'proven', 'approximate',
+  'static', 'type', 'signature', 'problem', 'for', 'count', 'line',
 ])
 
 const LINK_WORDS: Readonly<Record<string, string>> = { 'uses type': 'uses', 'returns error': 'returns-error' }
@@ -46,7 +48,9 @@ function visibility(n: FactNode): string | null {
   return m ? `pub(in ${str(m[1])})` : n.visibility
 }
 
-function facts(n: FactNode, profile: LanguageProfile): string[] {
+const params = (ps: readonly Field[]): string => `(${ps.map(param).join(', ')})`
+
+function facts(n: FactNode, parentFile: string, profile: LanguageProfile): string[] {
   const d = n.data
   const out: string[] = []
   if (n.kind === profile.rootKind) {
@@ -57,12 +61,14 @@ function facts(n: FactNode, profile: LanguageProfile): string[] {
   if (vis) out.push(vis)
   if (d.isAsync) out.push('async')
   if (d.isUnsafe) out.push('unsafe')
-  if (n.file !== '') out.push('file', str(n.file))
+  // A node reads its parent's file when it writes none, so an empty file under a parent with one must be written.
+  if (n.file !== '' || parentFile !== '') out.push('file', str(n.file))
+  if (n.kind === 'impl' && d.trait) out.push('for', str(d.trait))
   if (n.kind !== profile.externalKind) out.push(`lines ${n.lines[0]}-${n.lines[1]}`)
   if (n.isTest) out.push('test')
   if (d.mayPanic) out.push('panics')
   if (d.selfForm !== undefined && d.selfForm !== 'none') out.push('self', str(d.selfForm))
-  if (n.kind === 'function' || n.kind === 'method') out.push(`(${(d.params ?? []).map(param).join(', ')})`)
+  if (n.kind === 'function' || n.kind === 'method') out.push(params(d.params ?? []))
   if (d.returns != null) out.push('->', str(d.returns))
   for (const a of n.attrs) out.push('attr', str(a))
   if (n.doc !== null) out.push('doc', str(n.doc))
@@ -73,14 +79,15 @@ function members(n: FactNode): string[] {
   const d = n.data
   return [
     ...(d.fields ?? []).map((f) => `field ${name(f.name)} : ${str(f.type)}`),
-    ...(d.variants ?? []).map((v) => `variant ${name(v.name)}${v.fields.length ? ` : ${str(v.fields.map((f) => `${f.name} : ${f.type}`).join(', '))}` : ''}`),
-    ...(d.consts ?? []).map((c) => `const ${name(c.name)} : ${str(c.type)}`),
+    ...(d.variants ?? []).map((v) => `variant ${name(v.name)}${v.fields.length ? ` { ${v.fields.map((f) => `field ${name(f.name)} : ${str(f.type)}`).join(' ')} }` : ''}`),
+    ...(d.consts ?? []).map((c) => `${c.form} ${name(c.name)} : ${str(c.type)}${c.line ? ` line ${c.line}` : ''}`),
+    ...(d.signatures ?? []).map((s) => `signature ${name(s.name)}${s.params.length ? ` ${params(s.params)}` : ''}${s.returns != null ? ` -> ${str(s.returns)}` : ''}`),
   ]
 }
 
-function printNode(n: FactNode, kids: Map<string, FactNode[]>, profile: LanguageProfile, depth: number, out: string[]): void {
+function printNode(n: FactNode, parentFile: string, kids: Map<string, FactNode[]>, profile: LanguageProfile, depth: number, out: string[]): void {
   const pad = '  '.repeat(depth)
-  const head = [profile.kinds[n.kind].label, n.kind === 'impl' ? str(n.name) : name(n.name), ...facts(n, profile)].join(' ')
+  const head = [profile.kinds[n.kind].label, n.kind === 'impl' ? str(n.name) : name(n.name), ...facts(n, parentFile, profile)].join(' ')
   const own = members(n)
   const children = kids.get(n.id) ?? []
   if (!profile.kinds[n.kind].hasInside && own.length === 0 && children.length === 0) {
@@ -93,7 +100,7 @@ function printNode(n: FactNode, kids: Map<string, FactNode[]>, profile: Language
   }
   out.push(`${pad}${head} {`)
   for (const m of own) out.push(`${pad}  ${m}`)
-  for (const c of children) printNode(c, kids, profile, depth + 1, out)
+  for (const c of children) printNode(c, n.file, kids, profile, depth + 1, out)
   out.push(`${pad}}`)
 }
 
@@ -103,7 +110,12 @@ function bySource(a: FactNode, b: FactNode): number {
 
 function printLink(l: FactLink): string {
   const kind = LINK_WORDS[l.kind] ?? l.kind
-  return `link ${str(l.from)} -> ${str(l.to)} ${kind} ${l.certainty} at ${str(l.file)}:${l.line}`
+  return `link ${str(l.from)} -> ${str(l.to)} ${kind} ${l.certainty} at ${str(l.file)}:${l.line}${l.count === undefined ? '' : ` count ${l.count}`}`
+}
+
+function printProblem(p: Problem): string {
+  const at = p.file === '' && p.line === null ? '' : ` at ${str(p.file)}${p.line === null ? '' : ` : ${p.line}`}`
+  return `problem ${str(p.message)}${at}`
 }
 
 function byLink(a: FactLink, b: FactLink): number {
@@ -119,9 +131,10 @@ export function printFactList(list: FactList, profile: LanguageProfile = rustPro
   for (const n of sorted) if (n.parent !== null) kids.set(n.parent, [...(kids.get(n.parent) ?? []), n])
   const lines: string[] = []
   const root = sorted.find((n) => n.id === list.root)
-  if (root) printNode(root, kids, profile, 0, lines)
+  if (root) printNode(root, '', kids, profile, 0, lines)
   const externals = sorted.filter((n) => n.kind === profile.externalKind).sort((a, b) => cmp(a.name, b.name) || cmp(a.id, b.id))
   for (const e of externals) lines.push(`external ${name(e.name)}`)
   for (const l of [...list.links].sort(byLink)) lines.push(printLink(l))
+  for (const p of list.problems) lines.push(printProblem(p))
   return lines.join('\n') + '\n'
 }
