@@ -32,6 +32,10 @@ export interface CodeChartProps {
   /** Controlled settings; leave out and the chart keeps its own. */
   settings?: HideSettings
   onSettingsChange?: (s: HideSettings) => void
+  /** Start values for reload: the chart keeps its own state after that and reports changes. */
+  initialSettings?: HideSettings
+  initialLevelId?: string
+  onLevelChange?: (id: string) => void
   /** Called when a node is clicked (the info panel opens on its own). */
   onSelect?: (id: string | null) => void
   /** Replaceable for tests. */
@@ -54,8 +58,8 @@ export function CodeChart(props: CodeChartProps) {
   )
 }
 
-function Chart({ factList, profile = rustProfile, settings: controlled, onSettingsChange, onSelect, layout = layoutLevel }: CodeChartProps) {
-  const [own, setOwn] = useState(DEFAULT_HIDE_SETTINGS)
+function Chart({ factList, profile = rustProfile, settings: controlled, onSettingsChange, initialSettings, initialLevelId, onLevelChange, onSelect, layout = layoutLevel }: CodeChartProps) {
+  const [own, setOwn] = useState<HideSettings>(() => ({ ...(initialSettings ?? DEFAULT_HIDE_SETTINGS), ...(initialLevelId ? { opened: initialLevelId } : {}) }))
   const settings = controlled ?? own
   const change = (s: HideSettings) => { setOwn(s); onSettingsChange?.(s) }
   const [selected, setSelected] = useState<string | null>(null)
@@ -73,6 +77,8 @@ function Chart({ factList, profile = rustProfile, settings: controlled, onSettin
 
   const hidden = useMemo(() => applyHiding(factList, settings, profile), [factList, settings, profile])
   const owner = levelOwner(factList, settings)
+  const levelId = owner?.id ?? factList.root
+  useEffect(() => { onLevelChange?.(levelId) }, [levelId]) // eslint-disable-line react-hooks/exhaustive-deps
   const level = useMemo(() => levelOf(hidden, owner?.id ?? factList.root), [hidden, owner, factList.root])
   // What is laid out: noisy link kinds stay out until the user asks, so the layout does not route around them.
   const drawn = useMemo(() => ({ nodes: level.nodes, links: visibleLinks(level.links, shownKinds) }), [level, shownKinds])
