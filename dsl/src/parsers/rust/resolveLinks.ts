@@ -1,5 +1,6 @@
 import type { Certainty, FactLink, FactNode, Problem } from '../../facts/types'
 import { NameResolver, type ImplDecl, type UseDecl } from './resolve'
+import type { Recv } from './resolveReceiver'
 
 /** A type path written in a signature, field or `let`. */
 export interface TypeRef {
@@ -23,6 +24,8 @@ export interface CallRef {
   readonly path: readonly string[] | null // `a::f(..)`
   readonly method: string | null // `x.m(..)`
   readonly inClosure: boolean
+  /** Receiver of a method call, when the function body says what it is (see resolveReceiver.ts). */
+  readonly recv?: Recv | null
   readonly file: string
   readonly line: number
 }

@@ -2,6 +2,7 @@ import type { Node, Tree } from 'web-tree-sitter'
 import { buildId, dedupeIds, implName } from '../../facts/factIds'
 import type { ConstFact, Field, FactNode, NodeData, Problem, SelfForm, Signature, Variant, Visibility } from '../../facts/types'
 import type { ImplDecl, UseDecl } from './resolve'
+import { Bindings, receiverOf } from './resolveReceiver'
 import type { CallRef, TypeRef } from './resolveLinks'
 
 /** What `parseCrate` needs from tree-sitter: the object `createRustParser` returns fits. */
@@ -180,6 +181,8 @@ function flattenUse(n: Node, prefix: readonly string[], out: { path: string[]; a
     }
   }
 }
+
+interface CallState { from: string; ctx: RefCtx; panic: boolean; bindings: Bindings | null }
 
 export class Collector {
   readonly nodes: FactNode[] = []
@@ -459,12 +462,12 @@ export class Collector {
     if (ret) this.returnRefs(ret, from, ctx)
     const mods = fn.namedChildren.find((c) => c.type === 'function_modifiers')?.text ?? ''
     const body = fn.childForFieldName('body')
-    const st = { from, ctx, panic: false }
+    const st: CallState = { from, ctx, panic: false, bindings: body ? new Bindings(fn) : null }
     if (body) this.walk(body, st, false)
     return { params, returns: ret ? squash(ret) : null, isAsync: /\basync\b/.test(mods), isUnsafe: /\bunsafe\b/.test(mods), selfForm, mayPanic: st.panic }
   }
 
-  private walk(n: Node, st: { from: string; ctx: RefCtx; panic: boolean }, inClosure: boolean): void {
+  private walk(n: Node, st: CallState, inClosure: boolean): void {
     switch (n.type) {
       case 'mod_item': // a module inside a body is not a node
         return
@@ -491,26 +494,26 @@ export class Collector {
     for (const c of n.namedChildren) this.walk(c, st, inClosure)
   }
 
-  private call(n: Node, st: { from: string; ctx: RefCtx; panic: boolean }, inClosure: boolean): void {
+  private call(n: Node, st: CallState, inClosure: boolean): void {
     let f = n.childForFieldName('function')
     if (f?.type === 'generic_function') f = f.childForFieldName('function')
     if (!f) return
     if (f.type === 'field_expression') {
       const name = f.childForFieldName('field')?.text
-      if (name && /^[A-Za-z_]\w*$/.test(name)) this.pushCall(st, line(n), inClosure, null, name)
+      if (name && /^[A-Za-z_]\w*$/.test(name)) this.pushCall(st, line(f.childForFieldName('field') ?? n), inClosure, null, name, st.bindings ? receiverOf(f.childForFieldName('value'), st.bindings) : null)
     } else if ((f.type === 'identifier' || f.type === 'scoped_identifier') && !f.text.startsWith('<')) {
       this.pushCall(st, line(n), inClosure, exprPath(f.text), null)
     }
   }
 
-  private pushCall(st: { from: string; ctx: RefCtx; panic: boolean }, at: number, inClosure: boolean, path: string[] | null, method: string | null): void {
+  private pushCall(st: CallState, at: number, inClosure: boolean, path: string[] | null, method: string | null, recv: CallRef['recv'] = null): void {
     if (method === 'unwrap' || method === 'expect') st.panic = true
     const c = st.ctx
-    this.calls.push({ from: st.from, module: c.module, impl: c.impl, generics: c.generics, path, method, inClosure, file: c.file, line: at })
+    this.calls.push({ from: st.from, module: c.module, impl: c.impl, generics: c.generics, path, method, inClosure, ...(recv ? { recv } : {}), file: c.file, line: at })
   }
 
   /** A macro body is not parsed as code: read `name(`, `a::name(` and `.name(` out of its tokens. */
-  private tokens(tt: Node, st: { from: string; ctx: RefCtx; panic: boolean }, inClosure: boolean): void {
+  private tokens(tt: Node, st: CallState, inClosure: boolean): void {
     const ch = tt.children
     ch.forEach((c, i) => {
       if (c.type === 'token_tree') return this.tokens(c, st, inClosure)
