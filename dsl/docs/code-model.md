@@ -8,22 +8,21 @@ Each row says: what the node holds, what it may contain, and the `syn` node it c
 
 | Kind | Holds | Contains | From (`syn`) |
 | --- | --- | --- | --- |
-| crate | name, edition | modules, items | one `Cargo.toml` package; root is `lib.rs` or `main.rs` |
-| module | name | modules, items | `ItemMod`, and a file `foo.rs` or `foo/mod.rs` named by `mod foo;` |
+| crate (root; neutral kind `package`, see 8) | name, edition, language | modules, items | one `Cargo.toml` package; root is `lib.rs` or `main.rs` |
+| module | name, consts (see below) | modules, items | `ItemMod`, and a file `foo.rs` or `foo/mod.rs` named by `mod foo;` |
 | struct | name, fields (name, type text) | none (methods live in its impls) | `ItemStruct` |
 | enum | name, variants (name, fields) | none | `ItemEnum` |
 | trait | name, method signatures | none (signatures are listed, not nodes) | `ItemTrait` |
 | impl | target type text, trait text or none | methods | `ItemImpl` |
 | function | name, params (name, type text), return type text, `async`/`unsafe` | none | `ItemFn` in a module |
 | method | same as function, plus `self` form (none, `self`, `&self`, `&mut self`) | none | `ImplItemFn` in an `ItemImpl` |
-| const | name, type text | none | `ItemConst`, `ItemStatic` |
-| type alias | name, target type text | none | `ItemType` |
 
 Rules a reviewer can check:
 
 - An impl node sits inside the module that contains the `impl` block, not inside the struct.
 - A trait's methods are not nodes. Methods of `impl Trait for T` are nodes of that impl.
 - A nested function inside a function body is not a node. A `mod` inside a function body is not a node.
+- `const`, `static` and type aliases are not nodes in version one. They are facts on their module: `consts` lists `{ name, form (const, static, type), type text, line }`. Promote them to nodes later if wanted (section 9).
 - Items made by macros (`macro_rules!` output, derives) are not nodes.
 
 ## 2. Facts on every node
@@ -43,7 +42,7 @@ Rules a reviewer can check:
 | Node | Id | Example |
 | --- | --- | --- |
 | crate | crate name | `flow_core` |
-| module, struct, enum, trait, function, const, type alias | parent id + `::` + name | `flow_core::graph::Graph` |
+| module, struct, enum, trait, function | parent id + `::` + name | `flow_core::graph::Graph` |
 | impl | parent module id + `::` + `<Type>` or `<Type as Trait>` | `flow_core::graph::<Graph as Display>` |
 | method | impl id + `::` + name | `flow_core::graph::<Graph>::add_node` |
 
@@ -103,7 +102,7 @@ Links that fold onto the same pair of nodes merge into one link with a count.
 | `Link` (with source and target port) | Link with kind and certainty | Kept, renamed fields. Ports removed. |
 | `Port` (input, output, environment, local, configuration, exception, log) | function and method params; return type | **Dropped** as nodes. Params stay as facts on the node. |
 | `ExceptionType` | the error type `E` in a returns-error link | **Dropped** as its own list; it is an ordinary struct or enum. |
-| `DataType`, `TypeExpression`, `Catalog` (Types panel) | struct, enum, type alias; type text on facts | Kept as the Types panel, fed from struct and enum nodes. |
+| `DataType`, `TypeExpression`, `Catalog` (Types panel) | struct, enum; type text on facts | Kept as the Types panel, fed from struct and enum nodes. |
 | `TestBlock`, `UnitTest`, `E2eInfo` | nodes with `isTest` | Dropped. Tests are ordinary function nodes, hidden by "hide tests". |
 | `Annotation`, `Shape`, `SideChannel`, `LogChannel`, `EnvironmentVariable`, `LocalVariable`, `ConfigEntry` | none | **Dropped.** |
 | `History`, `EditLock`, `Notifier`, `Viewport`, `ViewState`, `Navigator` | same | Kept. `Navigator` steps through container nodes. History covers only chart settings (read-only model). |
@@ -111,10 +110,48 @@ Links that fold onto the same pair of nodes merge into one link with a count.
 | Saved `flow-dsl.project`, `compatibility.test.ts` | none | **Dropped.** No old text must load. |
 | `layout/` (ELK), `view/` chart | same | Kept. Node kinds need new looks. |
 
-## 7. Open questions
+## 7. Decisions
 
-1. Should methods show as nodes inside an impl, or as rows inside the struct node? (Plan above: nodes. Rows are shorter but cannot hold calls.)
-2. For `x.method()` with an unknown receiver, link to all same-named methods (noisy) or drop the link (misses calls)? Plan above: link all, dashed.
-3. Is `main.flow`-style text still edited by hand, or is the DSL output only? This decides whether the Monaco editor stays.
-4. One crate at a time, or a Cargo workspace with many crates?
-5. Are `const`, `static` and type aliases worth nodes in the first version, or facts on their module?
+| # | Question | Decision |
+| --- | --- | --- |
+| 1 | Methods: nodes or rows? | Nodes, inside their impl. |
+| 2 | Method call, receiver unknown? | Link to all same-named methods, dashed (approximate). |
+| 3 | Is DSL text hand-edited? | Yes, for now. The Monaco editor stays. |
+| 4 | One crate or a workspace? | One crate at a time. Workspaces are a future goal (section 9). |
+| 5 | const, static, type alias: nodes? | No. Facts on their module in version one (less clutter). Promote later if wanted. |
+
+## 8. Languages
+
+More parsers (Python, C) must fit later. One parser per language, each in its own folder (`parsers/rust/`, `parsers/python/`, `parsers/c/`). All emit the same language-neutral fact list.
+
+| Language | Root | Kinds (from its profile table) |
+| --- | --- | --- |
+| Rust (now) | package (Rust label: crate) | module, struct, enum, trait, impl, function, method |
+| Python (sketch) | package | module, class, function, method |
+| C (sketch) | package (a folder or build target) | file, struct, enum, function |
+
+- The root node's kind is `package` in every language. Rust shows it as "crate" through its profile label. Section 1's `crate` row is the Rust name for it.
+- The root node carries a `language` fact (`rust`, `python`, `c`).
+- Each profile table lists the kinds of its language: label, what it may contain, and the source syntax. Kind names are data, not code.
+- The chart, ids, links, hiding rules and printer read the profile. They contain no language names.
+- Ids keep the `::` join in every language; the profile may set another separator for display.
+- Each parser declares which link kinds it can prove (section 3 is the Rust answer). A kind it cannot prove is not emitted.
+- A link kind a language lacks is simply absent; hiding rules ignore kinds with no nodes.
+- A package holds one language. Mixed-language projects are a future goal.
+
+## 9. Limitations and future goals
+
+| Item | Why it is limited | Future goal |
+| --- | --- | --- |
+| Approximate method calls | `x.method()` has no known receiver type | Type inference, or an optional `rust-analyzer` pass |
+| No macro expansion | `syn` reads text, not expanded code | Optional expansion step |
+| No type inference | Needs a compiler front end | Same as above |
+| No trait dispatch | Target depends on types | Link to all impls of the trait, dashed |
+| No cross-crate or `std` reading | One crate at a time; external nodes only | Read dependency sources on demand |
+| No `cfg` evaluation, build scripts or `include!` | Needs a build | Evaluate chosen `cfg` flags |
+| Parse-failure files give no children | `syn` fails on the whole file | Partial parse, or a tolerant parser |
+| Cargo workspaces | One crate at a time for now | Many crates in one chart |
+| const, static, type alias are facts only | Less clutter in version one | Promote to nodes |
+| Other languages (Python, C) | Not built; design allows them (section 8) | One parser each |
+| DSL still hand-editable | Kept for now | Decide later: output only, or editable |
+| Old saves dropped | The model change replaces them. `AGENTS.md` still says "Old saves must still load" | When the model change lands, update that rule in `AGENTS.md` and `structure.md` |
