@@ -8,7 +8,7 @@ import type { FactList } from '../../facts/types'
 import { parseCrate } from './parseCrate'
 import { FIXTURES, nodeParser, readCrate } from './testing/nodeParser'
 
-const CRATES = ['basic', 'links', 'tests', 'edge', 'macros', 'recover', 'targets']
+const CRATES = ['basic', 'links', 'tests', 'edge', 'macros', 'recover', 'targets', 'paths']
 const goldenPath = (crate: string) => fileURLToPath(new URL(`${crate}/expected.facts.json`, FIXTURES))
 
 async function facts(crate: string): Promise<FactList> {
@@ -196,4 +196,30 @@ describe('parseCrate reader defects', () => {
     expect(list.nodes.filter((n) => n.isTest).map((n) => n.id)).toEqual(ids(list).filter((i) => i !== 'targets' && i !== 'targets::add'))
     expect(validateFactList(list, rustProfile)).toEqual([])
   })
-})
+
+  it('paths: #[path] on mod follows the Reference rules, ids stay by module path', async () => {
+    const list = await facts('paths')
+    expect(list.problems).toEqual([])
+    expect(ids(list)).toEqual([
+      'paths', 'paths::renamed', 'paths::renamed::kid', 'paths::renamed::kid::kid', 'paths::renamed::real', 'paths::plain', 'paths::plain::sib', 'paths::plain::sib::sib', 'paths::plain::i', 'paths::plain::i::x', 'paths::plain::i::x::x',
+      'paths::outer', 'paths::outer::inner', 'paths::outer::inner::deep', 'paths::common', 'paths::common::shared',
+      'paths::tests', 'paths::tests::lexical', 'paths::tests::lexical::again', 'paths::tests::lexical::again::kid', 'paths::tests::lexical::again::kid::kid', 'paths::tests::lexical::again::real',
+    ].sort((a, b) => ids(list).indexOf(a) - ids(list).indexOf(b)))
+    expect(node(list, 'paths::renamed')?.file).toBe('src/other/real.rs')
+    expect(node(list, 'paths::common')?.file).toBe('shared/common.rs')
+  })
+
+  it('paths: a missing #[path] file and a path loop are problems, not crashes', async () => {
+    const files = new Map(readCrate('paths'))
+    files.set('src/lib.rs', `#[path = "nope.rs"]\nmod gone;\n#[path = "lib.rs"]\nmod again;\n`)
+    const list = parseCrate(files, await nodeParser)
+    expect(list.problems.map((p) => p.message)).toEqual(['file not found for module gone (path "nope.rs")', 'module file loop: src/lib.rs'])
+  })
+
+  it('caps problems at 50 and adds one summary', async () => {
+    const files = new Map(readCrate('paths'))
+    files.set('src/lib.rs', Array.from({ length: 60 }, (_, i) => `mod m${i};`).join('\n'))
+    const list = parseCrate(files, await nodeParser)
+    expect(list.problems).toHaveLength(51)
+    expect(list.problems[50].message).toBe('10 more problems')
+  })})

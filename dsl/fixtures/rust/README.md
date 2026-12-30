@@ -8,6 +8,7 @@ Four tiny crates. Never built; only parsed. Ids follow `dsl/docs/code-model.md` 
 | `links` | every link kind |
 | `tests` | `isTest`, attrs |
 | `edge` | `#2` ids, hidden nodes, problems |
+| `paths` | `#[path]` on `mod`: file, inline, `..`, tests/ target |
 
 ## basic
 

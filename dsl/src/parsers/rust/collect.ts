@@ -12,6 +12,7 @@ export interface RustParserLike {
 interface Scope {
   readonly file: string
   readonly dir: string // folder that holds this module's child files, '' for the package root
+  readonly inline: boolean // inside an inline `mod x { }`: #[path] is relative to dir, not to the file's folder
   readonly module: string // id of the enclosing module
   readonly inTest: boolean
   readonly consts: ConstFact[]
@@ -189,6 +190,7 @@ export class Collector {
   readonly problems: Problem[] = []
 
   private readonly files: ReadonlyMap<string, string>
+  private readonly active: string[] = [] // module files being read, to stop #[path] loops
   private readonly parser: RustParserLike
 
   constructor(files: ReadonlyMap<string, string>, parser: RustParserLike) {
@@ -207,10 +209,12 @@ export class Collector {
       this.problems.push({ file: '', line: null, message: 'no src/lib.rs or src/main.rs' })
       return
     }
+    this.active.push(rootFile)
     const doc = this.withTree(rootFile, text, (root, errors) => {
-      this.container(root, name, { file: rootFile, dir: dirname(rootFile), module: name, inTest: false, consts, errors })
+      this.container(root, name, { file: rootFile, dir: dirname(rootFile), inline: false, module: name, inTest: false, consts, errors })
       return innerDoc(root)
     })
+    this.active.pop()
     if (doc) this.nodes[0] = { ...node, doc }
     this.readTargets(name)
   }
@@ -232,7 +236,9 @@ export class Collector {
         this.nodes.push(node)
         const doc = this.withTree(path, text, (root, errors) => {
           // Each target is its own crate root, so its `mod x;` files sit beside it.
-          this.container(root, ids[i], { file: path, dir: dirname(path), module: ids[i], inTest: true, consts, errors })
+          this.active.push(path)
+          this.container(root, ids[i], { file: path, dir: dirname(path), inline: false, module: ids[i], inTest: true, consts, errors })
+          this.active.pop()
           return innerDoc(root)
         })
         if (doc) this.nodes[at] = { ...node, doc }
@@ -341,26 +347,35 @@ export class Collector {
     const body = item.childForFieldName('body')
     const consts: ConstFact[] = []
     const data: NodeData = { consts }
+    const attr = pathAttr(m.attrs)
     if (body) {
       const node = this.make(id, 'module', item, parent, scope, { ...m, doc: m.doc ?? innerDoc(body) }, data)
-      this.container(body, id, { ...scope, dir: join(scope.dir, name), module: id, inTest: node.isTest, consts })
+      this.container(body, id, { ...scope, dir: join(scope.dir, attr ?? name), inline: true, module: id, inTest: node.isTest, consts })
       return
     }
-    const path = [join(scope.dir, `${name}.rs`), join(scope.dir, name, 'mod.rs')].find((p) => this.files.has(p))
-    if (!path) {
+    // A #[path] is relative to the file's folder, or to the inline module's folder inside `mod x { }` (Rust Reference, "The path attribute").
+    const path = attr === null ? [join(scope.dir, `${name}.rs`), join(scope.dir, name, 'mod.rs')].find((p) => this.files.has(p)) : normalize(join(scope.inline ? scope.dir : dirname(scope.file), attr))
+    if (!path || !this.files.has(path)) {
       this.make(id, 'module', item, parent, scope, m, data)
-      this.problems.push({ file: scope.file, line: line(item), message: `file not found for module ${name}` })
+      this.problems.push({ file: scope.file, line: line(item), message: `file not found for module ${name}${attr === null ? '' : ` (path "${attr}")`}` })
+      return
+    }
+    if (this.active.includes(path)) {
+      this.make(id, 'module', item, parent, scope, m, data)
+      this.problems.push({ file: scope.file, line: line(item), message: `module file loop: ${path}` })
       return
     }
     const text = this.files.get(path) ?? ''
-    // foo/mod.rs and foo.rs both keep their child files in foo/.
-    const dir = path.endsWith('/mod.rs') ? dirname(path) : path.slice(0, -3)
+    // foo/mod.rs and foo.rs both keep their child files in foo/; a #[path] file keeps them beside itself.
+    const dir = attr !== null || path.endsWith('/mod.rs') ? dirname(path) : path.slice(0, -3)
     const at = this.nodes.length
     const node = this.make(id, 'module', item, parent, scope, m, data, visibilityOf(item), path)
+    this.active.push(path)
     const doc = this.withTree(path, text, (root, errors) => {
-      this.container(root, id, { file: path, dir, module: id, inTest: node.isTest, consts, errors })
+      this.container(root, id, { file: path, dir, inline: false, module: id, inTest: node.isTest, consts, errors })
       return innerDoc(root)
     })
+    this.active.pop()
     // The module spans its whole file, and the file's //! doc counts when the mod foo; line has none.
     this.nodes[at] = { ...node, lines: [1, lineCount(text)], doc: m.doc ?? doc ?? null }
   }
@@ -543,6 +558,26 @@ function implSegment(item: Node): string {
 export function lineCount(text: string): number {
   const n = text.split('\n').length
   return text.endsWith('\n') && n > 1 ? n - 1 : n
+}
+
+/** The string of `#[path = "x"]`, or null. Raw strings are not read. */
+function pathAttr(attrs: readonly string[]): string | null {
+  for (const a of attrs) {
+    const m = /^path="(.*)"$/.exec(a)
+    if (m) return m[1].replace(/\\/g, '/')
+  }
+  return null
+}
+
+/** Folds `.` and `..`; returns '' for a path that leaves the package root (never a key of the file map). */
+function normalize(p: string): string {
+  const out: string[] = []
+  for (const s of p.split('/')) {
+    if (s === '..') {
+      if (out.pop() === undefined) return ''
+    } else if (s && s !== '.') out.push(s)
+  }
+  return out.join('/')
 }
 
 function dirname(p: string): string {

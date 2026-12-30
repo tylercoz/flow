@@ -1,5 +1,5 @@
 import { sortPaths } from '../../facts/factIds'
-import type { FactList } from '../../facts/types'
+import type { FactList, Problem } from '../../facts/types'
 import { Collector, type RustParserLike } from './collect'
 import { resolveLinks } from './resolveLinks'
 
@@ -9,6 +9,12 @@ function cargoPackage(toml: string): { name?: string; edition?: string } {
   const rest = toml.slice(start + '[package]'.length)
   const section = rest.slice(0, Math.max(0, rest.search(/^\[/m)) || undefined)
   return { name: /^\s*name\s*=\s*"([^"]+)"/m.exec(section)?.[1], edition: /^\s*edition\s*=\s*"([^"]+)"/m.exec(section)?.[1] }
+}
+
+const MAX_PROBLEMS = 50 // a broken crate would otherwise bury the panel
+function capProblems(all: Problem[]): Problem[] {
+  if (all.length <= MAX_PROBLEMS) return all
+  return [...all.slice(0, MAX_PROBLEMS), { file: '', line: null, message: `${all.length - MAX_PROBLEMS} more problems` }]
 }
 
 /**
@@ -34,6 +40,6 @@ export function parseCrate(files: ReadonlyMap<string, string>, parser: RustParse
     root: name,
     nodes: [...collector.nodes, ...linked.externals],
     links: linked.links,
-    problems: [...collector.problems, ...linked.problems],
+    problems: capProblems([...collector.problems, ...linked.problems]),
   }
 }

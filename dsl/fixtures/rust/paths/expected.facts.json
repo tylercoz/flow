@@ -1,0 +1,450 @@
+{
+  "language": "rust",
+  "root": "paths",
+  "nodes": [
+    {
+      "id": "paths",
+      "kind": "package",
+      "name": "paths",
+      "parent": null,
+      "file": "src/lib.rs",
+      "lines": [
+        1,
+        12
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "language": "rust",
+        "edition": "2021",
+        "consts": []
+      }
+    },
+    {
+      "id": "paths::renamed",
+      "kind": "module",
+      "name": "renamed",
+      "parent": "paths",
+      "file": "src/other/real.rs",
+      "lines": [
+        1,
+        3
+      ],
+      "visibility": "pub",
+      "attrs": [
+        "path=\"other/real.rs\""
+      ],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "paths::renamed::kid",
+      "kind": "module",
+      "name": "kid",
+      "parent": "paths::renamed",
+      "file": "src/other/kid.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "paths::renamed::kid::kid",
+      "kind": "function",
+      "name": "kid",
+      "parent": "paths::renamed::kid",
+      "file": "src/other/kid.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "paths::renamed::real",
+      "kind": "function",
+      "name": "real",
+      "parent": "paths::renamed",
+      "file": "src/other/real.rs",
+      "lines": [
+        3,
+        3
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "paths::plain",
+      "kind": "module",
+      "name": "plain",
+      "parent": "paths",
+      "file": "src/plain.rs",
+      "lines": [
+        1,
+        7
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "paths::plain::sib",
+      "kind": "module",
+      "name": "sib",
+      "parent": "paths::plain",
+      "file": "src/sibling.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "private",
+      "attrs": [
+        "path=\"sibling.rs\""
+      ],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "paths::plain::sib::sib",
+      "kind": "function",
+      "name": "sib",
+      "parent": "paths::plain::sib",
+      "file": "src/sibling.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "paths::plain::i",
+      "kind": "module",
+      "name": "i",
+      "parent": "paths::plain",
+      "file": "src/plain.rs",
+      "lines": [
+        4,
+        7
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "paths::plain::i::x",
+      "kind": "module",
+      "name": "x",
+      "parent": "paths::plain::i",
+      "file": "src/plain/i/x.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "private",
+      "attrs": [
+        "path=\"x.rs\""
+      ],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "paths::plain::i::x::x",
+      "kind": "function",
+      "name": "x",
+      "parent": "paths::plain::i::x",
+      "file": "src/plain/i/x.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "paths::outer",
+      "kind": "module",
+      "name": "outer",
+      "parent": "paths",
+      "file": "src/lib.rs",
+      "lines": [
+        6,
+        9
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "paths::outer::inner",
+      "kind": "module",
+      "name": "inner",
+      "parent": "paths::outer",
+      "file": "src/outer/inner_file.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "pub",
+      "attrs": [
+        "path=\"inner_file.rs\""
+      ],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "paths::outer::inner::deep",
+      "kind": "function",
+      "name": "deep",
+      "parent": "paths::outer::inner",
+      "file": "src/outer/inner_file.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "paths::common",
+      "kind": "module",
+      "name": "common",
+      "parent": "paths",
+      "file": "shared/common.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "private",
+      "attrs": [
+        "path=\"../shared/common.rs\""
+      ],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "paths::common::shared",
+      "kind": "function",
+      "name": "shared",
+      "parent": "paths::common",
+      "file": "shared/common.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "paths::tests",
+      "kind": "module",
+      "name": "tests",
+      "parent": "paths",
+      "file": "tests/lexical.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": true,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "paths::tests::lexical",
+      "kind": "module",
+      "name": "lexical",
+      "parent": "paths::tests",
+      "file": "tests/lexical.rs",
+      "lines": [
+        1,
+        2
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": true,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "paths::tests::lexical::again",
+      "kind": "module",
+      "name": "again",
+      "parent": "paths::tests::lexical",
+      "file": "src/other/real.rs",
+      "lines": [
+        1,
+        3
+      ],
+      "visibility": "private",
+      "attrs": [
+        "path=\"../src/other/real.rs\""
+      ],
+      "isTest": true,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "paths::tests::lexical::again::kid",
+      "kind": "module",
+      "name": "kid",
+      "parent": "paths::tests::lexical::again",
+      "file": "src/other/kid.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": true,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "paths::tests::lexical::again::kid::kid",
+      "kind": "function",
+      "name": "kid",
+      "parent": "paths::tests::lexical::again::kid",
+      "file": "src/other/kid.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": true,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "paths::tests::lexical::again::real",
+      "kind": "function",
+      "name": "real",
+      "parent": "paths::tests::lexical::again",
+      "file": "src/other/real.rs",
+      "lines": [
+        3,
+        3
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": true,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    }
+  ],
+  "links": [],
+  "problems": []
+}

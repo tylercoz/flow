@@ -1,0 +1,3 @@
+[package]
+name = "paths"
+edition = "2021"
