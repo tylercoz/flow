@@ -1,5 +1,7 @@
 {
   "src/app/app.test.ts": "DslApp",
+  "src/codelayout/layoutLevel.test.ts": "UnownedTests",
+  "src/codeapp/crateFiles.test.ts": "UnownedTests",
   "src/codechart/chartLevel.test.ts": "UnownedTests",
   "src/codechart/infoRows.test.ts": "UnownedTests",
   "src/codelayout/layoutLevel.test.ts": "UnownedTests",
@@ -65,6 +67,10 @@
   "src/language/compileSource.test.ts": "Compiler",
   "src/language/guide.test.ts": "UnownedTests",
   "src/language/testBlocks.test.ts": "Binder",
+  "src/parsers/rust/ids.property.test.ts": "UnownedTests",
+  "src/parsers/rust/parseCrate.test.ts": "UnownedTests",
+  "src/parsers/rust/resolve.test.ts": "UnownedTests",
+  "src/parsers/rust/rustParser.test.ts": "UnownedTests",
   "src/layout/cycleBreaking.test.ts": "LayoutGraphBuilder",
   "src/layout/layout.property.test.ts": "ElkLayoutEngine",
   "src/layout/layout.test.ts": "ElkLayoutEngine",

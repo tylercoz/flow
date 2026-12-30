@@ -1,0 +1,107 @@
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { CodeChart } from '../codechart/CodeChart'
+import type { FactList } from '../facts/types'
+import { DEFAULT_HIDE_SETTINGS, type HideSettings } from '../hiding/applyHiding'
+import { printFactList } from '../printer/printFactList'
+import { fromDirectory, fromInput, readCrateFiles, type PickedFile } from './crateFiles'
+import { parseInWorker } from './parseInWorker'
+import { IndexedDbSourceStore, type SourceStore } from './sourceStore'
+import './codeapp.css'
+
+declare global {
+  interface Window { showDirectoryPicker?: () => Promise<FileSystemDirectoryHandle> }
+}
+
+export interface CodeAppProps {
+  store?: SourceStore
+  parse?: (files: Record<string, string>) => Promise<FactList>
+}
+
+export default function CodeApp({ store: given, parse = parseInWorker }: CodeAppProps) {
+  const store = useMemo(() => given ?? new IndexedDbSourceStore(), [given])
+  const [facts, setFacts] = useState<FactList | null>(null)
+  const [settings, setSettings] = useState<HideSettings>(DEFAULT_HIDE_SETTINGS)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+
+  const show = useCallback(async (files: Record<string, string>) => {
+    setBusy(true)
+    try {
+      setFacts(await parse(files))
+      setError(null)
+      setSettings(DEFAULT_HIDE_SETTINGS)
+    } catch (e) {
+      setError(String(e instanceof Error ? e.message : e))
+    } finally {
+      setBusy(false)
+    }
+  }, [parse])
+
+  // Restore the last crate from the stored sources, not from stored facts: the parser is the single source of truth.
+  useEffect(() => {
+    void store.load().then((files) => (files ? show(files) : undefined)).catch((e) => setError(String(e)))
+  }, [store, show])
+
+  const open = async (picked: PickedFile[], rootIsIncluded: boolean) => {
+    try {
+      const files = await readCrateFiles(picked, rootIsIncluded)
+      if (!files['Cargo.toml'] && !Object.keys(files).length) { setError('No Cargo.toml or .rs files in that folder'); return }
+      await store.save(files)
+      await show(files)
+    } catch (e) {
+      setError(String(e instanceof Error ? e.message : e))
+    }
+  }
+
+  const pick = async () => {
+    if (!window.showDirectoryPicker) { input.current?.click(); return }
+    try {
+      await open(await fromDirectory(await window.showDirectoryPicker()), false)
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') setError(String(e))
+    }
+  }
+
+  const clear = async () => {
+    await store.clear()
+    setFacts(null)
+    setError(null)
+  }
+
+  const text = useMemo(() => (facts ? printFactList(facts) : ''), [facts])
+
+  return (
+    <div className="ca-root">
+      <header className="ca-bar">
+        <button type="button" onClick={() => void pick()}>Open Rust folder</button>
+        <button type="button" onClick={() => void clear()}>New project</button>
+        {/* Also the entry the browser tests use: a picker dialog cannot be driven. */}
+        <input ref={input} type="file" aria-label="Rust folder" className="ca-input" multiple {...{ webkitdirectory: '' }}
+          onChange={(e) => { if (e.target.files?.length) void open(fromInput(e.target.files), true); e.target.value = '' }} />
+        {busy && <span>Reading…</span>}
+        {facts && <strong>{facts.root}</strong>}
+      </header>
+      {error && <div role="alert" className="ca-error">{error}</div>}
+      <div className="ca-body">
+        <section className="ca-chart" aria-label="Chart">
+          {facts ? <CodeChart factList={facts} settings={settings} onSettingsChange={setSettings} /> : <p className="ca-empty">Open a Rust folder (the one with Cargo.toml).</p>}
+        </section>
+        {facts && (
+          <aside className="ca-side">
+            <section aria-label="Problems">
+              <strong>Problems ({facts.problems.length})</strong>
+              <ul className="ca-problems">
+                {facts.problems.map((p, i) => <li key={i}>{p.file}{p.line ? `:${p.line}` : ''} {p.message}</li>)}
+              </ul>
+            </section>
+            <section className="ca-text-wrap" aria-label="DSL text">
+              <strong>DSL text (read-only)</strong>
+              <textarea className="ca-text" readOnly value={text} aria-label="Generated DSL text" />
+            </section>
+          </aside>
+        )}
+      </div>
+    </div>
+  )
+}

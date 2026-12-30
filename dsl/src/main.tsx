@@ -6,6 +6,7 @@ import '@fontsource-variable/roboto-mono'
 import '@xyflow/react/dist/style.css'
 import './index.css'
 import App from './App'
+import { ModeSwitch } from './codeapp/ModeSwitch'
 import { LiveProject } from './app/LiveProject'
 import { ProjectStorage } from './app/ProjectStorage'
 import { STARTER_FILES } from './app/starter'
@@ -40,7 +41,7 @@ document.addEventListener('visibilitychange', () => {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AppProvider services={{ project, navigator, layout, sizes, viewports: new ViewportMemory(), notifier, files: new BrowserTextFiles(), storage, editor: new EditorBridge() }}>
-      <App />
+      <ModeSwitch legacy={<App />} />
     </AppProvider>
   </StrictMode>,
 )

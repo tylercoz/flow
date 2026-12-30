@@ -1341,6 +1341,17 @@ diagram "Back goes up one level only, also in full screen" e2e file "e2e/navigat
   use Asserts30
 }
 
+// ---------------------------------------------------------------- e2e/codeapp.spec.ts
+
+text AssertsCodeApp "Asserts: a Rust folder opens, the chart and the DSL text show it, and a reload restores it"
+diagram "opens a crate folder, shows chart and text, and restores after reload" e2e file "e2e/codeapp.spec.ts" {
+  Developer -> CodeFolder "picks a Rust folder"
+  box CodeFolder "Code mode"
+  box CodeText "Chart and DSL text"
+  CodeFolder -> CodeText "the parsed crate"
+  use AssertsCodeApp
+}
+
 // ---------------------------------------------------------------- e2e/overlap.spec.ts
 
 text Asserts31 "Asserts: on every level no label lies on a node or on another label, and no link passes through another node"
