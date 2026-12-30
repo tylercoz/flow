@@ -1,0 +1,3 @@
+[package]
+name = "targets"
+edition = "2021"

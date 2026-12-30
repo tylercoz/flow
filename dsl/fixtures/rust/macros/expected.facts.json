@@ -1,0 +1,50 @@
+{
+  "language": "rust",
+  "root": "macros",
+  "nodes": [
+    {
+      "id": "macros",
+      "kind": "package",
+      "name": "macros",
+      "parent": null,
+      "file": "src/lib.rs",
+      "lines": [
+        1,
+        10
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "language": "rust",
+        "edition": "2021",
+        "consts": []
+      }
+    },
+    {
+      "id": "macros::after_macro",
+      "kind": "function",
+      "name": "after_macro",
+      "parent": "macros",
+      "file": "src/lib.rs",
+      "lines": [
+        8,
+        10
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": "u32",
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    }
+  ],
+  "links": [],
+  "problems": []
+}

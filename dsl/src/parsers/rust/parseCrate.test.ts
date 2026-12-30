@@ -8,7 +8,7 @@ import type { FactList } from '../../facts/types'
 import { parseCrate } from './parseCrate'
 import { FIXTURES, nodeParser, readCrate } from './testing/nodeParser'
 
-const CRATES = ['basic', 'links', 'tests', 'edge']
+const CRATES = ['basic', 'links', 'tests', 'edge', 'macros', 'recover', 'targets']
 const goldenPath = (crate: string) => fileURLToPath(new URL(`${crate}/expected.facts.json`, FIXTURES))
 
 async function facts(crate: string): Promise<FactList> {
@@ -95,7 +95,7 @@ describe('parseCrate against the README answer key', () => {
 
   it('edge: #2 ids, hidden items, problems', async () => {
     const list = await facts('edge')
-    expect(ids(list)).toEqual(['edge', 'edge::broken', 'edge::missing', 'edge::Foo', 'edge::<Foo>', 'edge::<Foo>::a', 'edge::<Foo>#2', 'edge::<Foo>#2::b', 'edge::outer'])
+    expect(ids(list)).toEqual(['edge', 'edge::broken', 'edge::broken::ok', 'edge::missing', 'edge::Foo', 'edge::<Foo>', 'edge::<Foo>::a', 'edge::<Foo>#2', 'edge::<Foo>#2::b', 'edge::outer'])
     expect(list.problems.map((p) => [p.file, p.message.split(':')[0]])).toEqual([
       ['src/broken.rs', 'syntax error'],
       ['src/broken.rs', 'syntax error'],
@@ -157,5 +157,43 @@ describe('parseCrate on odd input', () => {
     expect(node(list, 's::T')?.data.signatures).toEqual([{ name: 'm', params: [{ name: 'a', type: 'u8' }], returns: 'u8' }])
     expect(node(list, 's::<P>::f')?.data).toEqual({ params: [{ name: '(a, b)', type: '(u8, u8)' }], returns: 'Result<u8, E>', isAsync: true, isUnsafe: true, selfForm: '&mut self', mayPanic: true })
     expect(link(list, 's::<P>::f', 's::E', 'returns error')?.certainty).toBe('proven')
+  })
+})
+
+describe('parseCrate reader defects', () => {
+  it('macros: `~` inside a macro body is not a syntax error', async () => {
+    const list = await facts('macros')
+    expect(list.problems).toEqual([])
+    expect(ids(list)).toEqual(['macros', 'macros::after_macro'])
+  })
+
+  it('a real syntax error outside a macro is still reported', async () => {
+    const files = new Map([['Cargo.toml', '[package]\nname = "m"\n'], ['src/lib.rs', 'macro_rules! a { (~) => {} }\nfn f( {}\n']])
+    const list = parseCrate(files, await nodeParser)
+    expect(list.problems.length).toBeGreaterThan(0)
+    expect(list.problems.every((p) => p.file === 'src/lib.rs' && p.line === 2)).toBe(true)
+  })
+
+  it('recover: a broken item is dropped, every other item and file stays', async () => {
+    const list = await facts('recover')
+    expect(ids(list)).toEqual(['recover', 'recover::good', 'recover::good::fine', 'recover::before', 'recover::after'])
+    expect(list.problems.length).toBeGreaterThan(0)
+    expect(list.problems.every((p) => p.file === 'src/lib.rs' && (p.line === 5 || p.line === 6))).toBe(true)
+  })
+
+  it('a broken function inside an inline module drops only that function', async () => {
+    const files = new Map([['Cargo.toml', '[package]\nname = "i"\n'], ['src/lib.rs', 'mod m {\n    pub fn ok() {}\n    pub fn bad( {\n}\n    pub fn ok2() {}\n}\n']])
+    const list = parseCrate(files, await nodeParser)
+    expect(ids(list)).toEqual(['i', 'i::m', 'i::m::ok', 'i::m::ok2'])
+  })
+
+  it('targets: tests/, benches/ and examples/ files are read and are tests', async () => {
+    const list = await facts('targets')
+    expect(ids(list)).toEqual([
+      'targets', 'targets::add', 'targets::tests', 'targets::tests::it', 'targets::tests::it::common', 'targets::tests::it::common::one', 'targets::tests::it::adds',
+      'targets::benches', 'targets::benches::speed', 'targets::benches::speed::bench_add', 'targets::examples', 'targets::examples::demo', 'targets::examples::demo::main',
+    ])
+    expect(list.nodes.filter((n) => n.isTest).map((n) => n.id)).toEqual(ids(list).filter((i) => i !== 'targets' && i !== 'targets::add'))
+    expect(validateFactList(list, rustProfile)).toEqual([])
   })
 })

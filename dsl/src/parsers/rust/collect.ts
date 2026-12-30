@@ -15,6 +15,12 @@ interface Scope {
   readonly module: string // id of the enclosing module
   readonly inTest: boolean
   readonly consts: ConstFact[]
+  readonly errors: readonly ErrorSpan[] // syntax errors of this file, outside macro bodies
+}
+
+/** Byte range of a syntax error. */
+interface ErrorSpan {
+  readonly from: number
 }
 
 interface RefCtx {
@@ -31,6 +37,10 @@ interface Meta {
 }
 
 const MAX_SYNTAX_PROBLEMS = 20
+// tree-sitter-rust does not know every token Rust lexes (`~` in anyhow's macros), so errors inside these are not reported.
+const MACRO_BODIES = new Set(['macro_definition', 'token_tree', 'token_tree_pattern'])
+// Cargo builds these folders as separate crates; their files are tests or examples, never part of src/.
+const EXTRA_TARGETS = ['tests', 'benches', 'examples']
 const ITEM_KINDS: Readonly<Record<string, string>> = {
   mod_item: 'module',
   struct_item: 'struct',
@@ -197,50 +207,72 @@ export class Collector {
       this.problems.push({ file: '', line: null, message: 'no src/lib.rs or src/main.rs' })
       return
     }
-    const doc = this.withTree(rootFile, text, (root) => {
-      this.container(root, name, { file: rootFile, dir: dirname(rootFile), module: name, inTest: false, consts })
+    const doc = this.withTree(rootFile, text, (root, errors) => {
+      this.container(root, name, { file: rootFile, dir: dirname(rootFile), module: name, inTest: false, consts, errors })
       return innerDoc(root)
     })
     if (doc) this.nodes[0] = { ...node, doc }
+    this.readTargets(name)
   }
 
-  /** Parses `text`, runs `fn` on the root, then frees the tree. Returns undefined (and records problems) on a parse error. */
-  private withTree<T>(path: string, text: string, fn: (root: Node) => T): T | undefined {
+  /** `tests/x.rs`, `benches/x.rs` and `examples/x.rs` become test modules: `crate::tests::x`. */
+  private readTargets(crate: string): void {
+    const taken = new Set(this.nodes.map((n) => n.id))
+    for (const folder of EXTRA_TARGETS) {
+      const paths = [...this.files.keys()].filter((p) => p.startsWith(`${folder}/`) && p.endsWith('.rs') && !p.slice(folder.length + 1).includes('/'))
+      if (paths.length === 0) continue
+      const folderId = dedupeAgainst(taken, buildId(crate, folder))
+      this.nodes.push({ id: folderId, kind: 'module', name: folder, parent: crate, file: paths[0], lines: [1, 1], visibility: 'private', attrs: [], isTest: true, doc: null, data: { consts: [] } })
+      const ids = dedupeIds(paths.map((p) => buildId(folderId, p.slice(folder.length + 1, -3))))
+      paths.forEach((path, i) => {
+        const text = this.files.get(path) ?? ''
+        const consts: ConstFact[] = []
+        const at = this.nodes.length
+        const node: FactNode = { id: ids[i], kind: 'module', name: path.slice(folder.length + 1, -3), parent: folderId, file: path, lines: [1, lineCount(text)], visibility: 'private', attrs: [], isTest: true, doc: null, data: { consts } }
+        this.nodes.push(node)
+        const doc = this.withTree(path, text, (root, errors) => {
+          // Each target is its own crate root, so its `mod x;` files sit beside it.
+          this.container(root, ids[i], { file: path, dir: dirname(path), module: ids[i], inTest: true, consts, errors })
+          return innerDoc(root)
+        })
+        if (doc) this.nodes[at] = { ...node, doc }
+      })
+    }
+  }
+
+  /** Parses `text`, runs `fn` on the root with its syntax errors, then frees the tree. Records the errors as problems; returns undefined when there is no tree. */
+  private withTree<T>(path: string, text: string, fn: (root: Node, errors: readonly ErrorSpan[]) => T): T | undefined {
     const tree = this.parser.parse(text)
     if (!tree) {
       this.problems.push({ file: path, line: null, message: 'could not parse file' })
       return undefined
     }
     try {
-      if (tree.rootNode.hasError) {
-        this.reportSyntax(path, tree.rootNode)
-        return undefined
-      }
-      return fn(tree.rootNode)
+      return fn(tree.rootNode, this.reportSyntax(path, tree.rootNode))
     } finally {
       tree.delete() // wasm memory is not garbage collected
     }
   }
 
-  private reportSyntax(path: string, root: Node): void {
-    let count = 0
+  /** Records each syntax error outside macro bodies (the first 20) and returns their spans. */
+  private reportSyntax(path: string, root: Node): ErrorSpan[] {
+    const found: Node[] = []
     const walk = (n: Node) => {
-      if (!n.hasError && !n.isMissing) return
-      if (n.type === 'ERROR' || n.isMissing) {
-        count += 1
-        if (count <= MAX_SYNTAX_PROBLEMS) this.problems.push({ file: path, line: line(n), message: n.isMissing ? `syntax error: missing "${n.type}"` : 'syntax error' })
-      }
-      for (const c of n.children) walk(c)
+      if ((!n.hasError && !n.isMissing) || MACRO_BODIES.has(n.type)) return
+      if (n.type === 'ERROR' || n.isMissing) found.push(n) // its children are the same error
+      else for (const c of n.children) walk(c)
     }
     walk(root)
-    if (count > MAX_SYNTAX_PROBLEMS) this.problems.push({ file: path, line: null, message: `${count - MAX_SYNTAX_PROBLEMS} more syntax errors` })
+    found.slice(0, MAX_SYNTAX_PROBLEMS).forEach((n) => this.problems.push({ file: path, line: line(n), message: n.isMissing ? `syntax error: missing "${n.type}"` : 'syntax error' }))
+    if (found.length > MAX_SYNTAX_PROBLEMS) this.problems.push({ file: path, line: null, message: `${found.length - MAX_SYNTAX_PROBLEMS} more syntax errors` })
+    return found.map((n) => ({ from: n.startIndex }))
   }
 
   private container(node: Node, parentId: string, scope: Scope): void {
     const kids = node.namedChildren
     const items: { idx: number; seg: string }[] = []
     kids.forEach((child, idx) => {
-      if (child.type in ITEM_KINDS) items.push({ idx, seg: child.type === 'impl_item' ? implSegment(child) : (child.childForFieldName('name')?.text ?? '') })
+      if (child.type in ITEM_KINDS && !isBroken(child, scope.errors)) items.push({ idx, seg: child.type === 'impl_item' ? implSegment(child) : (child.childForFieldName('name')?.text ?? '') })
       else if (child.type in CONST_FORMS) scope.consts.push({ name: child.childForFieldName('name')?.text ?? '', form: CONST_FORMS[child.type], type: squash(child.childForFieldName('type') ?? child), line: line(child) })
       else if (child.type === 'use_declaration') this.readUse(child, scope)
     })
@@ -325,8 +357,8 @@ export class Collector {
     const dir = path.endsWith('/mod.rs') ? dirname(path) : path.slice(0, -3)
     const at = this.nodes.length
     const node = this.make(id, 'module', item, parent, scope, m, data, visibilityOf(item), path)
-    const doc = this.withTree(path, text, (root) => {
-      this.container(root, id, { file: path, dir, module: id, inTest: node.isTest, consts })
+    const doc = this.withTree(path, text, (root, errors) => {
+      this.container(root, id, { file: path, dir, module: id, inTest: node.isTest, consts, errors })
       return innerDoc(root)
     })
     // The module spans its whole file, and the file's //! doc counts when the mod foo; line has none.
@@ -480,6 +512,19 @@ export class Collector {
       else this.pushCall(st, line(c), inClosure, segs, null)
     })
   }
+}
+
+/** An item with a syntax error inside is dropped. An inline module is not: its own items are checked one by one. */
+function isBroken(item: Node, errors: readonly ErrorSpan[]): boolean {
+  if (item.type === 'mod_item' && item.childForFieldName('body')) return false
+  return errors.some((e) => e.from >= item.startIndex && e.from <= item.endIndex)
+}
+
+function dedupeAgainst(taken: Set<string>, id: string): string {
+  let out = id
+  for (let n = 2; taken.has(out); n++) out = `${id}#${n}`
+  taken.add(out)
+  return out
 }
 
 /** `&Foo<T>` is an impl for Foo. */

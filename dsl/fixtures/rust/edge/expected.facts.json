@@ -41,6 +41,28 @@
       }
     },
     {
+      "id": "edge::broken::ok",
+      "kind": "function",
+      "name": "ok",
+      "parent": "edge::broken",
+      "file": "src/broken.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
       "id": "edge::missing",
       "kind": "module",
       "name": "missing",

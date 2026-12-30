@@ -1,0 +1,123 @@
+{
+  "language": "rust",
+  "root": "recover",
+  "nodes": [
+    {
+      "id": "recover",
+      "kind": "package",
+      "name": "recover",
+      "parent": null,
+      "file": "src/lib.rs",
+      "lines": [
+        1,
+        9
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "language": "rust",
+        "edition": "2021",
+        "consts": []
+      }
+    },
+    {
+      "id": "recover::good",
+      "kind": "module",
+      "name": "good",
+      "parent": "recover",
+      "file": "src/good.rs",
+      "lines": [
+        1,
+        3
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "recover::good::fine",
+      "kind": "function",
+      "name": "fine",
+      "parent": "recover::good",
+      "file": "src/good.rs",
+      "lines": [
+        1,
+        3
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": "u32",
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "recover::before",
+      "kind": "function",
+      "name": "before",
+      "parent": "recover",
+      "file": "src/lib.rs",
+      "lines": [
+        3,
+        3
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "recover::after",
+      "kind": "function",
+      "name": "after",
+      "parent": "recover",
+      "file": "src/lib.rs",
+      "lines": [
+        9,
+        9
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    }
+  ],
+  "links": [],
+  "problems": [
+    {
+      "file": "src/lib.rs",
+      "line": 5,
+      "message": "syntax error: missing \")\""
+    },
+    {
+      "file": "src/lib.rs",
+      "line": 6,
+      "message": "syntax error"
+    }
+  ]
+}

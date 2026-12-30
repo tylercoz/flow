@@ -51,8 +51,20 @@ Links: `adds` calls `<Fixture>::new`, `helper`, `tests::add`; `tests::tests` imp
 
 ## edge
 
-Nodes: `edge`, `edge::broken` (no children, problem), `edge::missing` (no children, problem), `edge::Foo`, `edge::<Foo>`, `edge::<Foo>::a`, `edge::<Foo>#2`, `edge::<Foo>#2::b`, `edge::outer`.
+Nodes: `edge`, `edge::broken` (child `ok` only, problem: the broken fn is dropped), `edge::missing` (no children, problem), `edge::Foo`, `edge::<Foo>`, `edge::<Foo>::a`, `edge::<Foo>#2`, `edge::<Foo>#2::b`, `edge::outer`.
 
 Not nodes: `inner`, `hidden`, `hidden::x`, `say` (macro). `say!()` makes no link and no items.
 
 Problems: `mod missing;` file not found; `broken.rs` fails to parse.
+
+## macros
+
+Nodes: `macros`, `macros::after_macro`. No problems.
+
+## recover
+
+Nodes: `recover`, `recover::good`, `recover::good::fine`, `recover::before`, `recover::after`. Problem: `broken` in `src/lib.rs`, dropped.
+
+## targets
+
+Nodes: `targets`, `targets::add`, then `targets::tests` (`it`, with `common` and `adds`), `targets::benches` (`speed`), `targets::examples` (`demo`). Everything except `targets` and `add` has isTest.

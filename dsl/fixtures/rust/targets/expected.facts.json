@@ -1,0 +1,284 @@
+{
+  "language": "rust",
+  "root": "targets",
+  "nodes": [
+    {
+      "id": "targets",
+      "kind": "package",
+      "name": "targets",
+      "parent": null,
+      "file": "src/lib.rs",
+      "lines": [
+        1,
+        3
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "language": "rust",
+        "edition": "2021",
+        "consts": []
+      }
+    },
+    {
+      "id": "targets::add",
+      "kind": "function",
+      "name": "add",
+      "parent": "targets",
+      "file": "src/lib.rs",
+      "lines": [
+        1,
+        3
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [
+          {
+            "name": "a",
+            "type": "u32"
+          },
+          {
+            "name": "b",
+            "type": "u32"
+          }
+        ],
+        "returns": "u32",
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "targets::tests",
+      "kind": "module",
+      "name": "tests",
+      "parent": "targets",
+      "file": "tests/it.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": true,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "targets::tests::it",
+      "kind": "module",
+      "name": "it",
+      "parent": "targets::tests",
+      "file": "tests/it.rs",
+      "lines": [
+        1,
+        6
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": true,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "targets::tests::it::common",
+      "kind": "module",
+      "name": "common",
+      "parent": "targets::tests::it",
+      "file": "tests/common/mod.rs",
+      "lines": [
+        1,
+        3
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": true,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "targets::tests::it::common::one",
+      "kind": "function",
+      "name": "one",
+      "parent": "targets::tests::it::common",
+      "file": "tests/common/mod.rs",
+      "lines": [
+        1,
+        3
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": true,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": "u32",
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "targets::tests::it::adds",
+      "kind": "function",
+      "name": "adds",
+      "parent": "targets::tests::it",
+      "file": "tests/it.rs",
+      "lines": [
+        3,
+        6
+      ],
+      "visibility": "private",
+      "attrs": [
+        "test"
+      ],
+      "isTest": true,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "targets::benches",
+      "kind": "module",
+      "name": "benches",
+      "parent": "targets",
+      "file": "benches/speed.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": true,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "targets::benches::speed",
+      "kind": "module",
+      "name": "speed",
+      "parent": "targets::benches",
+      "file": "benches/speed.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": true,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "targets::benches::speed::bench_add",
+      "kind": "function",
+      "name": "bench_add",
+      "parent": "targets::benches::speed",
+      "file": "benches/speed.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": true,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "targets::examples",
+      "kind": "module",
+      "name": "examples",
+      "parent": "targets",
+      "file": "examples/demo.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": true,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "targets::examples::demo",
+      "kind": "module",
+      "name": "demo",
+      "parent": "targets::examples",
+      "file": "examples/demo.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": true,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "targets::examples::demo::main",
+      "kind": "function",
+      "name": "main",
+      "parent": "targets::examples::demo",
+      "file": "examples/demo.rs",
+      "lines": [
+        1,
+        1
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": true,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    }
+  ],
+  "links": [
+    {
+      "from": "targets::tests::it::adds",
+      "to": "targets::tests::it::common::one",
+      "kind": "calls",
+      "certainty": "proven",
+      "file": "tests/it.rs",
+      "line": 5
+    }
+  ],
+  "problems": []
+}
