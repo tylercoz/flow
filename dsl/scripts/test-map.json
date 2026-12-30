@@ -1,5 +1,8 @@
 {
   "src/app/app.test.ts": "DslApp",
+  "src/codelang/compileCode.test.ts": "UnownedTests",
+  "src/codelang/compileCode.property.test.ts": "UnownedTests",
+  "src/codelang/roundTrip.test.ts": "UnownedTests",
   "src/facts/factIds.test.ts": "UnownedTests",
   "src/facts/factTree.test.ts": "UnownedTests",
   "src/hiding/applyHiding.test.ts": "UnownedTests",

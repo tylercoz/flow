@@ -1,4 +1,4 @@
-# Code DSL design
+﻿# Code DSL design
 
 Design for the model change in `code-model.md`. Old saves and old DSL text are dropped. The DSL stays hand-editable. A parser fills a fact list; a printer prints it as DSL; the compiler reads the DSL back into the same fact list; the chart draws it.
 
@@ -32,20 +32,24 @@ link "flow_core::graph" -> "serde" imports proven at "src/graph.rs":1
 
 A node's id is built from the nesting (code-model 2); it is never written, except in `link`.
 
-EBNF:
+EBNF (every FactList field has a slot, so print then compile gives the same list):
 
 ```
-file     = { node | external | link } ;
+file     = { node | external | link | problem } ;
 node     = kind NAME|STRING { fact } [ "{" { member } "}" ] ;
-member   = node | "field" NAME ":" STRING | "variant" NAME [ ":" STRING ] | "const" NAME ":" STRING ;
+member   = node | "field" NAME ":" STRING
+         | "variant" NAME [ "{" { "field" NAME ":" STRING } "}" ]
+         | ( "const" | "static" | "type" ) NAME ":" STRING [ "line" NUM ]
+         | "signature" NAME [ "(" [ param { "," param } ] ")" ] [ "->" STRING ] ;
 kind     = "crate" | "module" | "struct" | "enum" | "trait" | "impl" | "function" | "method" ;
 fact     = vis | "async" | "unsafe" | "test" | "panics" | "edition" STRING | "lang" NAME
          | "file" STRING | "lines" NUM "-" NUM | "doc" STRING | "attr" STRING
-         | "self" STRING | "(" [ param { "," param } ] ")" | "->" STRING ;
+         | "self" STRING | "for" STRING | "(" [ param { "," param } ] ")" | "->" STRING ;
 vis      = "pub" | "pub(crate)" | "pub(super)" | "pub(in" STRING ")" ;   (* none = private *)
 param    = NAME ":" STRING ;
 external = "external" NAME ;
-link     = "link" STRING "->" STRING LKIND CERT [ "at" STRING ":" NUM ] ;
+link     = "link" STRING "->" STRING LKIND CERT [ "at" STRING ":" NUM ] [ "count" NUM ] ;
+problem  = "problem" STRING [ "at" STRING [ ":" NUM ] ] ;
 LKIND    = "imports" | "uses" | "implements" | "calls" | "returns-error" ;
 CERT     = "proven" | "approximate" ;
 ```
@@ -55,7 +59,13 @@ Rules:
 - Facts may come in any order. Strings hold type text, so the DSL never parses Rust types.
 - Legal children per kind come from the language profile (code-model 8), not from the grammar. The compiler reports an illegal child as a problem.
 - Whitespace, comments and `"..."` strings are as today (`Lexer.ts` stays).
-
+- `impl "Graph" for "Display"`: the string after `impl` is the target type; `for` (the trait) is optional. The id is `<Graph as Display>`.
+- A `variant` with fields holds `field` lines in braces (a tuple field is named `0`, `1`, ...).
+- `const`, `static` and `type` set the form of a module's const entry; `line` is its source line (default 0).
+- `signature` lines inside a trait list its method signatures; they are not nodes.
+- `at` without a file means file `""` and line 0; `count` is absent (meaning 1) unless written. A `problem` without `at` has file `""` and line null; `at "f"` without a number has line null.
+- `pub(in "path")` reads, but a FactList holds no path, so the path is dropped (known limit).
+- `lines` default to `0-0`. A node without `file` takes its parent's file. A child of a `test` node is a test.
 ## 2. Domain model
 
 | Today in `dsl/src/domain` | After | Note |
