@@ -1,0 +1,12 @@
+flowchart LR
+  SRC[Rust crate folder: .rs files and Cargo.toml] --> CF[codeapp: crateFiles, sourceStore in IndexedDB]
+  CF --> W[parsers/rust in a worker: tree-sitter, parseCrate, resolve, links]
+  W --> FL[(FactList: nodes, links, externals, problems)]
+  FL --> H[hiding: applyHiding with HideSettings]
+  FL --> P[printer: printFactList]
+  P --> TXT[code DSL text]
+  TXT -->|compileCode: lexer, parser, binder| FL2[(FactList)]
+  FL2 -.->|same list, tested by round trip| FL
+  H --> L[codelayout: ELK per level, link crossings]
+  L --> C[codechart: CodeChart, ChartNode, InfoPanel, HidingPanel]
+  C -->|settings| H

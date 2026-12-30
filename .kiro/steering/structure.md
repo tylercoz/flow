@@ -12,7 +12,7 @@
 - `docs/diagrams/` - Mermaid diagrams (`.mmd`), indexed in `docs/diagrams/README.md`. Keep them current when code, specs, or structure change.
 - `editor/` - Paused canvas editor app (`src/`, `e2e/`, `public/`, its own `package.json` and configs). Run its commands from `editor/`.
 - `editor/e2e/` - Playwright browser tests (`*.spec.ts`) and their shared `fixtures.ts`. Output goes to the git-ignored `e2e-results/` and `e2e-report/`.
-- `dsl/` - Self-contained app where a text DSL is the only source of the diagram (spec: `.kiro/specs/flow-dsl/`). It has its own `package.json`, copies `editor/src/domain`, and never imports from `editor/src/`. Run its commands from `dsl/`. Its `src/` has `language/` (lexer, parser, binder, compiler), `domain/`, `layout/` (ELK), `app/` (text, storage, files) and `view/` (editor and read-only chart); `dsl/e2e/` holds its Playwright tests and `dsl/docs/flow-dsl-guide.md` is the language guide for LLMs, whose examples a test compiles.
+- `dsl/` - Self-contained app where a text DSL is the only source of the diagram (spec: `.kiro/specs/flow-dsl/`). It has its own `package.json`, copies `editor/src/domain`, and never imports from `editor/src/`. Run its commands from `dsl/`. Its `src/` has `language/` (lexer, parser, binder, compiler), `domain/`, `layout/` (ELK), `app/` (text, storage, files) and `view/` (editor and read-only chart); `dsl/e2e/` holds its Playwright tests and `dsl/docs/flow-dsl-guide.md` is the language guide for LLMs, whose examples a test compiles. Code mode (Rust crate to chart) adds these folders in `dsl/src/`, none of which import `language/` or the old `domain/`: `facts/` (`FactList` types, ids, language profile `rustProfile`), `parsers/rust/` (tree-sitter reader: `parseCrate`, name resolution, links; runs in a worker), `printer/` (`printFactList`, FactList to code DSL), `hiding/` (`applyHiding`, pure chart settings), `codelang/` (lexer, parser, binder, `compileCode`: code DSL back to FactList), `codelayout/` (ELK level layout and link crossings), `codechart/` (React Flow chart, info and hiding panels), `codeapp/` (Code mode shell: open a folder, IndexedDB source store, worker call, mode switch). `dsl/fixtures/rust/` holds small crates with `expected.facts.json` golden files. `dsl/docs/code-dsl-guide.md` is the code DSL guide; `codelang/codeGuide.test.ts` compiles its examples and prints them back.
 - `docs/clear-saved-data.md` - Console commands to back up or clear the saved workspace and the clipboard after a `schemaVersion` bump.
 
 ## Where Things Are
@@ -28,6 +28,9 @@
 | Delete confirmation | `editor/src/view/DeletePolicy.ts`, `DeleteFlow.ts` |
 | DSL text to Workspace | `dsl/src/language/compileSource.ts` |
 | DSL auto-layout | `dsl/src/layout/` |
+| Rust source to FactList | `dsl/src/parsers/rust/parseCrate.ts` |
+| FactList to code DSL text, and back | `dsl/src/printer/printFactList.ts`, `dsl/src/codelang/compileCode.ts` |
+| Chart settings (hide, collapse, depth) | `dsl/src/hiding/applyHiding.ts` |
 
 ## Naming Conventions
 

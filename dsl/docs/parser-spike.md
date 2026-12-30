@@ -2,7 +2,7 @@
 
 **Verdict: use it.** `web-tree-sitter` 0.27.3 and `tree-sitter-rust` 0.24.0 work offline in node (vitest), in a Vite dev worker and in a production build. No backend, no config change to the main app.
 
-Code: `dsl/src/parsers/spike/` (`rustParser.ts` loader, `spike.worker.ts`, `rustParser.spike.ts` (node test, not named `.test.ts` because `starterTests.test.ts` requires every test file to be in `scripts/test-map.json`; rename it when the real parser lands), `check.mjs` browser check, own `vite.spike.config.ts`).
+Code: the spike folder `dsl/src/parsers/spike/` was removed when the real reader landed in `dsl/src/parsers/rust/` (`loadRustParser.ts`, `rust.worker.ts`). The spike was in `dsl/src/parsers/spike/` (`rustParser.ts` loader, `spike.worker.ts`, `rustParser.spike.ts` (node test, not named `.test.ts` because `starterTests.test.ts` requires every test file to be in `scripts/test-map.json`; rename it when the real parser lands), `check.mjs` browser check, own `vite.spike.config.ts`).
 
 ## Load recipe
 

@@ -1,0 +1,42 @@
+flowchart TD
+  subgraph shell[codeapp]
+    MS[ModeSwitch: old DSL app or Code mode]
+    CA[CodeApp: open folder, busy and error state]
+    SS[sourceStore: IndexedDB]
+    PW[parseInWorker]
+  end
+  subgraph facts[facts, no language names outside the profile]
+    FT[types: FactList, FactNode, FactLink, LanguageProfile]
+    FI[factIds: ids from the path]
+    RP[rustProfile: kinds table]
+    VF[validateFactList, factTree]
+  end
+  subgraph parsers[parsers/rust]
+    LR[loadRustParser: web-tree-sitter and tree-sitter-rust wasm]
+    PC[parseCrate, collect, resolve, resolveLinks]
+    RW[rust.worker]
+  end
+  subgraph text[printer and codelang]
+    PR[printFactList]
+    CC[compileCode: CodeLexer, CodeParser, CodeBinder]
+  end
+  HD[hiding: applyHiding]
+  subgraph view[codelayout and codechart]
+    LL[layoutLevel: ELK, levelOf, nodeSize, visibleLinks, linkCrossings]
+    CH[CodeChart, chartLevel, ChartNode, ChartEdgeView]
+    PN[InfoPanel, HidingPanel]
+  end
+  FX[(fixtures/rust: crates and expected.facts.json)]
+  MS --> CA
+  CA --> SS
+  CA --> PW --> RW --> PC
+  LR --> PC
+  PC --> FT
+  FX -.->|golden tests| PC
+  RP --> FI
+  FT --> HD
+  FT --> PR --> CC --> FT
+  HD --> LL --> CH
+  PN --> CH
+  CA --> CH
+  CA --> PR

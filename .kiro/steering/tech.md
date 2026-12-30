@@ -23,7 +23,7 @@
 
 ## DSL app (`dsl/`)
 
-Same stack as above, plus `monaco-editor` (bundled locally, lazy-loaded) for the text editor and `elkjs` (in a worker) for auto-layout. Its browser tests use port 5299. Run `npm run build`, `npm test`, `npm run lint` and `npm run test:e2e` from `dsl/`.
+Same stack as above, plus `monaco-editor` (bundled locally, lazy-loaded) for the text editor and `elkjs` (in a worker) for auto-layout. Its browser tests use port 5299. Code mode adds `web-tree-sitter` (0.27) and `tree-sitter-rust` (0.24): both wasm files load in a worker through Vite `?url` imports, offline (recipe and sizes: `dsl/docs/parser-spike.md`). CI is `.github/workflows/dsl.yml`: on push to main and on pull requests it runs, in `dsl/`, `npm ci`, lint, build, `npm test`, then Playwright (Chromium), and uploads the report on failure. Run `npm run build`, `npm test`, `npm run lint` and `npm run test:e2e` from `dsl/`.
 
 ## Common Commands
 

@@ -6,6 +6,8 @@ Flow is a browser-only, local-first diagramming app. Every component holds its o
 
 Develop only the DSL app (`dsl/`). The editor app (`editor/`) is frozen until the user says otherwise: change it only to fix a build break. Run commands from `dsl/`. Do not copy changes between `editor/src/domain/` and `dsl/src/domain/`.
 
+`dsl/` has two modes. **Code mode** (new, the direction) reads a Rust crate with a parser, fills a typed fact list and prints it as code DSL. The **old DSL app** (hand or LLM-written text, `Workspace` model) stays for now: the Flow starter (its own unit tests, e2e views, Types panel) has no replacement until a TypeScript parser exists. The commands below cover both. Model, kinds and limits: `dsl/docs/code-model.md`.
+
 ## Never break
 
 - Old saves must still load in `editor/` (frozen). Not required in `dsl/` while the Rust code-model change lands.
@@ -41,4 +43,7 @@ Run from `dsl/`, or from `editor/` for the editor app. Each has its own `package
 | `docs/clear-saved-data.md` | You reset saved data while testing |
 | `docs/diagrams/README.md` | You need the structure as diagrams, or you change structure |
 | `dsl/README.md` | You touch `dsl/`, or its domain copy |
-| `dsl/docs/flow-dsl-guide.md` | You write or change Flow DSL text or grammar |
+| `dsl/docs/code-model.md` | You touch Code mode: kinds, facts, links, hiding, limits |
+| `dsl/docs/code-dsl-design.md` | You change the code DSL grammar, printer or compile path |
+| `dsl/docs/code-dsl-guide.md` | You write or change code DSL text (its test compiles the examples) |
+| `dsl/docs/flow-dsl-guide.md` | You write or change old Flow DSL text or grammar |

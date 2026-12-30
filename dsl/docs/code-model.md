@@ -1,12 +1,12 @@
 # Code model (Rust)
 
-A parser reads Rust and fills a typed fact list. A small printer turns the list into Flow DSL. The chart draws the DSL. Parser: `syn` (syntax only, no compiler). Old saves and hand-drawn diagrams are not kept.
+A parser reads Rust and fills a typed fact list. A small printer turns the list into Flow DSL. The chart draws the DSL. Parser: tree-sitter (syntax only, no compiler; `syn` was the first plan, but the browser has no `syn`). Old saves and hand-drawn diagrams are not kept.
 
 ## 1. Kinds
 
-Each row says: what the node holds, what it may contain, and the `syn` node it comes from. A node with "none" in Contains has no inside (no open button).
+Each row says: what the node holds, what it may contain, and the Rust syntax it comes from. A node with "none" in Contains has no inside (no open button).
 
-| Kind | Holds | Contains | From (`syn`) |
+| Kind | Holds | Contains | From (syntax) |
 | --- | --- | --- | --- |
 | crate (root; neutral kind `package`, see 8) | name, edition, language | modules, items | one `Cargo.toml` package; root is `lib.rs` or `main.rs` |
 | module | name, consts (see below) | modules, items | `ItemMod`, and a file `foo.rs` or `foo/mod.rs` named by `mod foo;` |
@@ -144,14 +144,36 @@ More parsers (Python, C) must fit later. One parser per language, each in its ow
 | Item | Why it is limited | Future goal |
 | --- | --- | --- |
 | Approximate method calls | `x.method()` has no known receiver type | Type inference, or an optional `rust-analyzer` pass |
-| No macro expansion | `syn` reads text, not expanded code | Optional expansion step |
+| No macro expansion | The parser reads text, not expanded code | Optional expansion step |
 | No type inference | Needs a compiler front end | Same as above |
 | No trait dispatch | Target depends on types | Link to all impls of the trait, dashed |
 | No cross-crate or `std` reading | One crate at a time; external nodes only | Read dependency sources on demand |
 | No `cfg` evaluation, build scripts or `include!` | Needs a build | Evaluate chosen `cfg` flags |
-| Parse-failure files give no children | `syn` fails on the whole file | Partial parse, or a tolerant parser |
+| Broken items are dropped | tree-sitter recovers; the reader drops only the broken item and notes a problem (macro bodies are skipped) | Keep partial items |
 | Cargo workspaces | One crate at a time for now | Many crates in one chart |
 | const, static, type alias are facts only | Less clutter in version one | Promote to nodes |
 | Other languages (Python, C) | Not built; design allows them (section 8) | One parser each |
 | DSL still hand-editable | Kept for now | Decide later: output only, or editable |
 | Old saves dropped | The model change replaces them. The rule is already dropped for `dsl/` | Done: `AGENTS.md` and `structure.md` updated. `compatibility.test.ts` samples may be removed with the model change |
+
+## 10. Status
+
+Built on main: facts (`src/facts/`), Rust reader with golden fixtures (`src/parsers/rust/`, `fixtures/rust/`), printer, hiding, code DSL compiler, level layout, chart with info and hiding panels, and the Code mode shell with a folder picker. Not built: removal of the old `domain/` and `language/`, Cargo workspaces, hand-editing of code DSL in Monaco.
+
+**Decision (2026-12-30).** The old DSL app is kept for now. The Flow starter (its own unit tests, e2e views, Types panel) has no replacement until a TypeScript parser exists. Section 6 lists what is dropped when the old app goes, not today.
+
+Differences from the plan above:
+
+- Hiding hides approximate links by default (section 4 says show).
+- A crate folder is read in the browser. Only the source files are saved (IndexedDB), not the facts.
+
+Limits found while building (more in section 9):
+
+| Limit | Detail | Future goal |
+| --- | --- | --- |
+| Link labels touch lines | A label can sit on a link line in dense levels | Route labels around lines |
+| Wide charts need pan | A level with many nodes is wider than the screen; zoom stays readable | Fit modes, collapse by default |
+| Workspaces | A Cargo workspace is not one chart | Many crates in one chart |
+| Link crossings | Layout lowers them (`linkCrossings.ts`), not to zero | Better ordering |
+| Macro bodies skipped | Items made by macros do not exist | Optional expansion |
+| TypeScript reader missing | The Flow starter needs one before the old app can go | One parser per language (section 8) |
