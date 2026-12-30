@@ -26,4 +26,9 @@ export default defineConfig([
       ],
     },
   },
+  {
+    // Node scripts run outside the browser.
+    files: ['scripts/**'],
+    languageOptions: { globals: { process: 'readonly', console: 'readonly' } },
+  },
 ])

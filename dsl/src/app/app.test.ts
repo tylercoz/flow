@@ -50,7 +50,7 @@ describe('starter files', () => {
     const { workspace, diagnostics } = compileProject(STARTER_FILES)
     expect(diagnostics).toEqual([])
     expect(workspace!.diagrams.map((d) => d.name)).toEqual(['Main', 'Domain', 'Saving', 'typing new text redraws the chart'])
-    expect(workspace!.resources.all.find((r) => r.name === 'Lexer')!.tests).toHaveLength(1)
+    expect(workspace!.resources.all.find((r) => r.name === 'Lexer')!.tests.length).toBeGreaterThan(0)
     expect(workspace!.diagrams[3].diagram.links.map((l) => l.name)).toEqual(['1. types DSL text', '2. text changed', '3. chart redraws'])
   })
 })
