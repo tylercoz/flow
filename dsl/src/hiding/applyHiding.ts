@@ -1,4 +1,4 @@
-import type { FactLink, FactList, FactNode, LanguageProfile } from '../facts/types'
+import type { FactLink, FactList, FactNode, LanguageProfile, Visibility } from '../facts/types'
 
 // Chart settings from dsl/docs/code-model.md section 4. Applying them never changes the facts.
 export interface HideSettings {
@@ -55,9 +55,37 @@ export function applyHidingWithInfo(list: FactList, settings: HideSettings, prof
     return null
   }
 
+  // An impl has no visibility of its own: it takes its trait's (a trait impl is API when the trait is),
+  // else its target type's. A public method of an impl takes the impl's. Without a resolvable target
+  // in the crate it stays private.
+  const implTargets = new Map<string, FactNode[]>()
+  for (const l of list.links) {
+    const to = l.kind === 'implements' ? byId.get(l.to) : undefined
+    if (to && byId.get(l.from)?.kind === 'impl') implTargets.set(l.from, [...(implTargets.get(l.from) ?? []), to])
+  }
+  const effective = new Map<string, Visibility>()
+  const visibilityOfNode = (n: FactNode): Visibility => {
+    const cached = effective.get(n.id)
+    if (cached) return cached
+    effective.set(n.id, n.visibility) // guards a cycle
+    let v = n.visibility
+    if (n.kind === 'impl') {
+      const targets = implTargets.get(n.id) ?? []
+      const trait = targets.find((t) => t.kind === 'trait' || t.kind === profile.externalKind)
+      const owner = trait ?? targets[0]
+      if (owner) v = visibilityOfNode(owner)
+    } else if (n.kind === 'method' && n.visibility === 'pub') {
+      const impl = parentOf(n)
+      if (impl?.kind === 'impl') v = visibilityOfNode(impl)
+    }
+    effective.set(n.id, v)
+    return v
+  }
   // pub(in path) is non-private on purpose: its reach is chosen by the author.
-  const isPrivate = (n: FactNode): boolean =>
-    n.visibility === 'private' || (!settings.showCrateVisible && (n.visibility === 'pub(crate)' || n.visibility === 'pub(super)'))
+  const isPrivate = (n: FactNode): boolean => {
+    const v = visibilityOfNode(n)
+    return v === 'private' || (!settings.showCrateVisible && (v === 'pub(crate)' || v === 'pub(super)'))
+  }
   const parentOf = (n: FactNode): FactNode | undefined => (n.parent === null ? undefined : byId.get(n.parent))
   const keptPrivate = new Set<string>()
   // Keeps the private nodes from start up to the root. A node on the way that its own facts hide
@@ -76,6 +104,9 @@ export function applyHidingWithInfo(list: FactList, settings: HideSettings, prof
   const passesOwn = (n: FactNode): boolean =>
     (!kinds || kinds.has(n.kind)) && !(settings.hideTests && n.isTest) && (n.parent !== null || n.kind === profile.externalKind) &&
     (!openedNode || openedPath.has(n.id) || levelsBelowOpened(n) !== null)
+  // The module the user opened stays, with its ancestors, even when private: hiding it would empty it.
+  // Only when the whole path survives the other own-fact rules, else the opened node is gone anyway.
+  const openedExempt = openedNode !== undefined && [...openedPath].every((id) => id === list.root || passesOwn(byId.get(id)!))
   let memo = new Map<string, boolean>()
   const passes = (n: FactNode): boolean => { // every rule except the private one, parent included
     if (n.id === list.root) return true
@@ -94,7 +125,7 @@ export function applyHidingWithInfo(list: FactList, settings: HideSettings, prof
     if (!n) return false
     const cached = memo.get(n.id)
     if (cached !== undefined) return cached
-    const hiddenAsPrivate = settings.hidePrivate && isPrivate(n) && n.id !== list.root && !keptPrivate.has(n.id)
+    const hiddenAsPrivate = settings.hidePrivate && isPrivate(n) && n.id !== list.root && !(openedExempt && openedPath.has(n.id)) && !keptPrivate.has(n.id)
     const result = !hiddenAsPrivate && passes(n)
     memo.set(n.id, result)
     return result
@@ -110,7 +141,7 @@ export function applyHidingWithInfo(list: FactList, settings: HideSettings, prof
     if (settings.showCrateVisible) {
       for (const n of list.nodes) {
         const p = parentOf(n)
-        if (p?.kind === 'module' && (n.visibility === 'pub(crate)' || n.visibility === 'pub(super)') && passesOwn(n)) grew = keepChain(p, true) || grew
+        if (p?.kind === 'module' && (visibilityOfNode(n) === 'pub(crate)' || visibilityOfNode(n) === 'pub(super)') && passesOwn(n)) grew = keepChain(p, true) || grew
       }
     }
     for (const l of links) {

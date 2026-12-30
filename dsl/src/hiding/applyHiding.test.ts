@@ -273,7 +273,7 @@ describe('applyHiding properties', () => {
       const out = applyHiding(list, { ...s, hidePrivate: true, focus: null, depth: null, collapsed: [] }, rustProfile)
       const targets = new Set(list.links.map((l) => l.to))
       for (const n of out.nodes) {
-        if (n.id === list.root || n.visibility !== 'private') continue
+        if (n.id === list.root || n.visibility !== 'private' || (s.opened ?? '').startsWith(n.id)) continue // the opened module and its ancestors stay
         expect(out.nodes.some((c) => c.parent === n.id) || targets.has(n.id)).toBe(true)
       }
     }))
@@ -319,5 +319,59 @@ describe('hiddenCounts', () => {
     expect(r.hiddenCounts).toEqual({ 'c::a': 1 })
     expect(r.list).toEqual(applyHiding(list, settings({ hidePrivate: true }), rustProfile))
     expect(applyHidingWithInfo(list, settings({}), rustProfile).hiddenCounts).toEqual({})
+  })
+})
+
+describe('impls take the visibility of what they implement', () => {
+  const m = 'c::m'
+  const list: FactList = {
+    language: 'rust',
+    root: 'c',
+    nodes: [
+      node('c', 'package', null),
+      node(m, 'module', 'c'),
+      node('c::m::Pub', 'struct', m),
+      node('c::m::Priv', 'struct', m, { visibility: 'private' }),
+      node('c::m::T', 'trait', m),
+      node('c::m::PT', 'trait', m, { visibility: 'private' }),
+      node('c::m::<Pub>', 'impl', m, { visibility: 'private' }),
+      node('c::m::<Pub>::a', 'method', 'c::m::<Pub>'),
+      node('c::m::<Pub>::b', 'method', 'c::m::<Pub>', { visibility: 'private' }),
+      node('c::m::<Priv>', 'impl', m, { visibility: 'private' }),
+      node('c::m::<Priv>::a', 'method', 'c::m::<Priv>'),
+      node('c::m::<Priv as T>', 'impl', m, { visibility: 'private' }),
+      node('c::m::<Priv as T>::a', 'method', 'c::m::<Priv as T>'),
+      node('c::m::<Pub as PT>', 'impl', m, { visibility: 'private' }),
+      node('c::m::<Pub as PT>::a', 'method', 'c::m::<Pub as PT>'),
+    ],
+    links: [
+      link('c::m::<Pub>', 'c::m::Pub', 'implements'),
+      link('c::m::<Priv>', 'c::m::Priv', 'implements'),
+      link('c::m::<Priv as T>', 'c::m::T', 'implements'),
+      link('c::m::<Priv as T>', 'c::m::Priv', 'implements'),
+      link('c::m::<Pub as PT>', 'c::m::PT', 'implements'),
+      link('c::m::<Pub as PT>', 'c::m::Pub', 'implements'),
+    ],
+    problems: [],
+  }
+  it('keeps public impls and methods, hides private ones', () => {
+    const r = applyHidingWithInfo(list, settings({ hidePrivate: true }), rustProfile)
+    expect(ids(r.list).filter((i) => i.includes('<')).sort()).toEqual(['c::m::<Pub>', 'c::m::<Pub>::a', 'c::m::<Priv as T>', 'c::m::<Priv as T>::a'].sort())
+    expect(r.hiddenCounts[m]).toBe(3) // PT, <Priv>, <Pub as PT>; Priv stays: a public impl links to it
+  })
+})
+
+describe('an opened module', () => {
+  it('stays open under Hide private even when it is private itself', () => {
+    const list: FactList = {
+      language: 'rust',
+      root: 'c',
+      nodes: [node('c', 'package', null), node('c::m', 'module', 'c', { visibility: 'private' }), node('c::m::f', 'function', 'c::m'), node('c::m::g', 'function', 'c::m', { visibility: 'private' })],
+      links: [],
+      problems: [],
+    }
+    const r = applyHidingWithInfo(list, settings({ hidePrivate: true, opened: 'c::m' }), rustProfile)
+    expect(ids(r.list)).toEqual(['c', 'c::m', 'c::m::f'])
+    expect(r.hiddenCounts['c::m']).toBe(1)
   })
 })

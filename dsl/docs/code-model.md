@@ -76,7 +76,7 @@ These are chart settings, applied to the fact list before printing. None changes
 | --- | --- |
 | kinds | Show only the checked kinds. A hidden node's links go to its nearest shown parent. |
 | depth N | Show nodes up to N levels below the opened node. Deeper nodes fold into their parent. |
-| hide private | Drop nodes whose visibility is `private`, unless a shown link points at them. |
+| hide private | Drop nodes whose visibility is `private`, unless a shown link points at them. An impl takes its trait's visibility, else its target type's; a public method takes its impl's. The opened module and its ancestors stay. Per container, the count of children this rule hid is `hiddenCounts` (`applyHidingWithInfo`). |
 | hide tests | Drop nodes with `isTest` true. Default: on. |
 | collapse | Fold one node's children into it. Links to children move to the node. Saved per id. |
 | neighbours N | Show one node and everything within N links of it (N = 1, 2, 3). Both directions. |
