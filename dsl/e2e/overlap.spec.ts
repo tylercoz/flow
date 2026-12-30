@@ -110,11 +110,9 @@ for (const scheme of ['dark', 'light'] as const) {
     const found: Level[] = []
     await visit(page, found)
     const lines = found.map((l) => `${l.name}: label on node ${l.labelOnNode.length}, label on label ${l.labelOnLabel.length}, link through node ${l.pathThroughNode.length}, label on own link ${l.labelOnOwnLink.length}`)
-    // shortcut: an ELK-placed label can still cross its own line here (its drawn ends snap to the port rows), so the own-link
-    // count is logged but not asserted on the starter; assert it once ELK labels rest above the drawn line.
     console.log(`${scheme}: ${found.length} levels\n${lines.join('\n')}`)
     expect(found.length).toBeGreaterThan(3)
-    const details = found.flatMap((l) => [...l.labelOnNode, ...l.labelOnLabel, ...l.pathThroughNode].map((d) => `${l.name}: ${d}`))
+    const details = found.flatMap((l) => [...l.labelOnNode, ...l.labelOnLabel, ...l.pathThroughNode, ...l.labelOnOwnLink].map((d) => `${l.name}: ${d}`))
     expect(details).toEqual([])
   })
 }

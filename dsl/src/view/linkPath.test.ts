@@ -1,6 +1,6 @@
 import { Position } from '@xyflow/react'
 import { describe, expect, it } from 'vitest'
-import { backLinkPath, loopsUnder, roundedPath, routePath, topOfLine } from './linkPath'
+import { backLinkPath, loopsUnder, roundedPath, routePath, routePathUnderLabel, topOfLine } from './linkPath'
 describe('loopsUnder', () => {
   it('is true only when both ends are bottom handles', () => {
     expect(loopsUnder(Position.Bottom, Position.Bottom)).toBe(true)
@@ -64,5 +64,14 @@ describe('topOfLine', () => {
   })
   it('is null when the line does not reach the range', () => {
     expect(topOfLine(step, 200, 300)).toBeNull()
+  })
+})
+
+describe('routePathUnderLabel', () => {
+  it('runs at ELK height under the label span, joined by vertical jogs', () => {
+    const elk = [{ x: 0, y: 40 }, { x: 200, y: 40 }]
+    const d = routePathUnderLabel(elk, { x: 0, y: 10 }, { x: 200, y: 10 }, { from: 80, to: 120 })
+    expect(d).toContain('Q 80 40')
+    expect(d).toContain('Q 120 40')
   })
 })

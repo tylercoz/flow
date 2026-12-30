@@ -46,6 +46,23 @@ export function routePoints(route: Position[], source: Position, target: Positio
   const inner = bends.length >= 2 ? [{ x: bends[0].x, y: source.y }, ...bends.slice(1, -1), { x: bends[bends.length - 1].x, y: target.y }] : [{ x: mid, y: source.y }, { x: mid, y: target.y }]
   return [source, ...inner, target].filter((p, i, all) => i === 0 || Math.hypot(p.x - all[i - 1].x, p.y - all[i - 1].y) > 0.5)
 }
+// The y of a left-to-right polyline at x (the first segment that spans it).
+export function yAtX(points: Position[], x: number): number {
+  for (let i = 1; i < points.length; i++) {
+    const [a, b] = [points[i - 1], points[i]]
+    if (x >= Math.min(a.x, b.x) && x <= Math.max(a.x, b.x)) return a.x === b.x ? a.y : a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x)
+  }
+  return points[points.length - 1].y
+}
+// ELK made room for a label at its own height, but the drawn ends snap to port rows, so the drawn line can run higher than ELK's.
+// Under the label's span the line takes ELK's height, joined to the rest by two vertical jogs, so the label can rest on it.
+export function routePathUnderLabel(route: Position[], source: Position, target: Position, span: { from: number; to: number }): string {
+  const drawn = routePoints(route, source, target)
+  const y = yAtX(route, (span.from + span.to) / 2)
+  const [yFrom, yTo] = [yAtX(drawn, span.from), yAtX(drawn, span.to)]
+  const points = [...drawn.filter((p) => p.x < span.from), { x: span.from, y: yFrom }, { x: span.from, y }, { x: span.to, y }, { x: span.to, y: yTo }, ...drawn.filter((p) => p.x > span.to)]
+  return roundedPath(points.filter((p, i, all) => i === 0 || Math.hypot(p.x - all[i - 1].x, p.y - all[i - 1].y) > 0.5), RADIUS)
+}
 export function routePath(route: Position[], source: Position, target: Position): string {
   return roundedPath(routePoints(route, source, target), RADIUS)
 }
