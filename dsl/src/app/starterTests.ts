@@ -425,7 +425,7 @@ export const TESTS_LOCK = {
     "src/parsers/rust/resolveCalls.test.ts": {
       "owner": "UnownedTests",
       "tests": 9,
-      "sha1": "d88084f80bbe33fe6374b6165c215515741b8795"
+      "sha1": "f4eff40b042b8cab8125e8399e3a1bd2c56f8f3f"
     },
     "src/parsers/rust/rustParser.test.ts": {
       "owner": "UnownedTests",

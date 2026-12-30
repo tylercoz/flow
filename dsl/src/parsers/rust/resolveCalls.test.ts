@@ -60,7 +60,7 @@ describe('receiver helpers', () => {
   })
 
   it('lists std method names that need a known receiver', () => {
-    for (const n of ['fmt', 'len', 'clone', 'next', 'iter', 'unwrap']) expect(COMMON_METHODS.has(n)).toBe(true)
+    for (const n of ['fmt', 'len', 'clone', 'next', 'iter', 'unwrap', 'fetch_add', 'into_inner', 'local_addr', 'remaining', 'as_raw_fd']) expect(COMMON_METHODS.has(n)).toBe(true)
     expect(COMMON_METHODS.has('lonely')).toBe(false)
   })
 })

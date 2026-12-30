@@ -29,7 +29,10 @@ export const COMMON_METHODS: ReadonlySet<string> = new Set(
   trim starts_with ends_with find replace lines chars bytes parse to_lowercase to_uppercase
   add sub mul div neg not rem index index_mut
   set update with run call visit serialize deserialize write_str write_char write_fmt read_exact read_to_end
-  unwrap_err expect_err take_while load store swap_remove wrapping_add checked_add saturating_sub`.split(/\s+/).filter(Boolean),
+  unwrap_err expect_err take_while load store swap_remove wrapping_add checked_add saturating_sub
+  fetch_add fetch_sub fetch_or fetch_and compare_exchange as_raw_fd as_fd as_raw_handle as_raw_socket into_inner into_raw get_ref local_addr peer_addr
+  shutdown connect accept bind kill wait park unpark park_timeout wake wake_by_ref downgrade upgrade try_send try_lock is_closed
+  remaining chunk advance chunks_vectored put put_slice is_write_vectored poll_fill_buf consume`.split(/\s+/).filter(Boolean),
 )
 
 const WRAPPERS = new Set(['Box', 'Rc', 'Arc']) // auto-deref: `b.m()` finds `m` on the inside type
