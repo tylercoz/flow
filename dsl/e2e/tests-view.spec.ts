@@ -14,7 +14,7 @@ const TEXT = [
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
   await setText(page, TEXT)
-  await expect(page.getByText('No problems')).toBeVisible()
+  await expect(page.getByText('No problems', { exact: true })).toBeVisible()
 })
 
 const panel = (page: import('@playwright/test').Page) => page.getByRole('complementary', { name: 'Resource information' })
@@ -57,7 +57,7 @@ test('the Tests group opens an e2e diagram that shows only its resources, with n
 test('New project brings the sample tests and the sample e2e view of the starter', async ({ page }) => {
   await page.getByRole('button', { name: 'New project' }).click()
   await expect(page.getByRole('tablist', { name: 'Files' }).getByRole('tab')).toHaveText(['main.flow', 'tests.flow', 'e2e.flow'])
-  await expect(page.getByText('No problems')).toBeVisible()
+  await expect(page.getByText('No problems', { exact: true })).toBeVisible()
   await page.locator('.e2e-group summary').click()
   await page.getByRole('button', { name: 'typing new text redraws the chart' }).click()
   await expect(page.locator('.link-label')).toHaveText(['1. types DSL text', '2. text changed', '3. chart redraws'])

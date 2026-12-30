@@ -49,9 +49,9 @@ describe('starter files', () => {
     expect(STARTER_FILES.map((f) => f.name)).toEqual(['main.flow', 'tests.flow', 'e2e.flow'])
     const { workspace, diagnostics } = compileProject(STARTER_FILES)
     expect(diagnostics).toEqual([])
-    expect(workspace!.diagrams.map((d) => d.name)).toEqual(['Main', 'Domain', 'Saving', 'typing new text redraws the chart'])
+    expect(workspace!.diagrams.filter((d) => !d.e2e).map((d) => d.name)).toEqual(['Main', 'Domain', 'Saving'])
     expect(workspace!.resources.all.find((r) => r.name === 'Lexer')!.tests.length).toBeGreaterThan(0)
-    expect(workspace!.diagrams[3].diagram.links.map((l) => l.name)).toEqual(['1. types DSL text', '2. text changed', '3. chart redraws'])
+    expect(workspace!.diagrams.find((d) => d.name === 'typing new text redraws the chart')!.diagram.links.map((l) => l.name)).toEqual(['1. types DSL text', '2. text changed', '3. chart redraws'])
   })
 })
 describe('ProjectStorage', () => {
