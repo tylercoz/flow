@@ -1,0 +1,299 @@
+{
+  "language": "rust",
+  "root": "tests",
+  "nodes": [
+    {
+      "id": "tests",
+      "kind": "package",
+      "name": "tests",
+      "parent": null,
+      "file": "src/lib.rs",
+      "lines": [
+        1,
+        37
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "language": "rust",
+        "edition": "2021",
+        "consts": []
+      }
+    },
+    {
+      "id": "tests::Counter",
+      "kind": "struct",
+      "name": "Counter",
+      "parent": "tests",
+      "file": "src/lib.rs",
+      "lines": [
+        1,
+        4
+      ],
+      "visibility": "pub",
+      "attrs": [
+        "derive(Debug,Clone)"
+      ],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "fields": [
+          {
+            "name": "n",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tests::old",
+      "kind": "function",
+      "name": "old",
+      "parent": "tests",
+      "file": "src/lib.rs",
+      "lines": [
+        6,
+        7
+      ],
+      "visibility": "pub",
+      "attrs": [
+        "deprecated"
+      ],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "tests::add",
+      "kind": "function",
+      "name": "add",
+      "parent": "tests",
+      "file": "src/lib.rs",
+      "lines": [
+        9,
+        11
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [
+          {
+            "name": "a",
+            "type": "u32"
+          },
+          {
+            "name": "b",
+            "type": "u32"
+          }
+        ],
+        "returns": "u32",
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "tests::stray_test",
+      "kind": "function",
+      "name": "stray_test",
+      "parent": "tests",
+      "file": "src/lib.rs",
+      "lines": [
+        13,
+        14
+      ],
+      "visibility": "private",
+      "attrs": [
+        "test"
+      ],
+      "isTest": true,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "tests::tests",
+      "kind": "module",
+      "name": "tests",
+      "parent": "tests",
+      "file": "src/lib.rs",
+      "lines": [
+        16,
+        37
+      ],
+      "visibility": "private",
+      "attrs": [
+        "cfg(test)"
+      ],
+      "isTest": true,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "tests::tests::Fixture",
+      "kind": "struct",
+      "name": "Fixture",
+      "parent": "tests::tests",
+      "file": "src/lib.rs",
+      "lines": [
+        20,
+        20
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": true,
+      "doc": null,
+      "data": {
+        "fields": []
+      }
+    },
+    {
+      "id": "tests::tests::<Fixture>",
+      "kind": "impl",
+      "name": "<Fixture>",
+      "parent": "tests::tests",
+      "file": "src/lib.rs",
+      "lines": [
+        22,
+        26
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": true,
+      "doc": null,
+      "data": {
+        "target": "Fixture",
+        "trait": null
+      }
+    },
+    {
+      "id": "tests::tests::<Fixture>::new",
+      "kind": "method",
+      "name": "new",
+      "parent": "tests::tests::<Fixture>",
+      "file": "src/lib.rs",
+      "lines": [
+        23,
+        25
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": true,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": "Self",
+        "isAsync": false,
+        "isUnsafe": false,
+        "selfForm": "none",
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "tests::tests::helper",
+      "kind": "function",
+      "name": "helper",
+      "parent": "tests::tests",
+      "file": "src/lib.rs",
+      "lines": [
+        28,
+        30
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": true,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": "u32",
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "tests::tests::adds",
+      "kind": "function",
+      "name": "adds",
+      "parent": "tests::tests",
+      "file": "src/lib.rs",
+      "lines": [
+        32,
+        36
+      ],
+      "visibility": "private",
+      "attrs": [
+        "test"
+      ],
+      "isTest": true,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    }
+  ],
+  "links": [
+    {
+      "from": "tests::tests",
+      "to": "tests",
+      "kind": "imports",
+      "certainty": "approximate",
+      "file": "src/lib.rs",
+      "line": 18
+    },
+    {
+      "from": "tests::tests::<Fixture>::new",
+      "to": "tests::tests::Fixture",
+      "kind": "uses type",
+      "certainty": "approximate",
+      "file": "src/lib.rs",
+      "line": 23
+    },
+    {
+      "from": "tests::tests::adds",
+      "to": "tests::tests::<Fixture>::new",
+      "kind": "calls",
+      "certainty": "proven",
+      "file": "src/lib.rs",
+      "line": 34
+    },
+    {
+      "from": "tests::tests::adds",
+      "to": "tests::add",
+      "kind": "calls",
+      "certainty": "proven",
+      "file": "src/lib.rs",
+      "line": 35
+    },
+    {
+      "from": "tests::tests::adds",
+      "to": "tests::tests::helper",
+      "kind": "calls",
+      "certainty": "proven",
+      "file": "src/lib.rs",
+      "line": 35
+    }
+  ],
+  "problems": []
+}

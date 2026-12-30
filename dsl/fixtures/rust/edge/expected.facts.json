@@ -1,0 +1,204 @@
+{
+  "language": "rust",
+  "root": "edge",
+  "nodes": [
+    {
+      "id": "edge",
+      "kind": "package",
+      "name": "edge",
+      "parent": null,
+      "file": "src/lib.rs",
+      "lines": [
+        1,
+        27
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "language": "rust",
+        "edition": "2021",
+        "consts": []
+      }
+    },
+    {
+      "id": "edge::broken",
+      "kind": "module",
+      "name": "broken",
+      "parent": "edge",
+      "file": "src/broken.rs",
+      "lines": [
+        1,
+        5
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "edge::missing",
+      "kind": "module",
+      "name": "missing",
+      "parent": "edge",
+      "file": "src/lib.rs",
+      "lines": [
+        2,
+        2
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "edge::Foo",
+      "kind": "struct",
+      "name": "Foo",
+      "parent": "edge",
+      "file": "src/lib.rs",
+      "lines": [
+        4,
+        4
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "fields": []
+      }
+    },
+    {
+      "id": "edge::<Foo>",
+      "kind": "impl",
+      "name": "<Foo>",
+      "parent": "edge",
+      "file": "src/lib.rs",
+      "lines": [
+        6,
+        8
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "target": "Foo",
+        "trait": null
+      }
+    },
+    {
+      "id": "edge::<Foo>::a",
+      "kind": "method",
+      "name": "a",
+      "parent": "edge::<Foo>",
+      "file": "src/lib.rs",
+      "lines": [
+        7,
+        7
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "selfForm": "&self",
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "edge::<Foo>#2",
+      "kind": "impl",
+      "name": "<Foo>",
+      "parent": "edge",
+      "file": "src/lib.rs",
+      "lines": [
+        10,
+        12
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "target": "Foo",
+        "trait": null
+      }
+    },
+    {
+      "id": "edge::<Foo>#2::b",
+      "kind": "method",
+      "name": "b",
+      "parent": "edge::<Foo>#2",
+      "file": "src/lib.rs",
+      "lines": [
+        11,
+        11
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "selfForm": "&self",
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "edge::outer",
+      "kind": "function",
+      "name": "outer",
+      "parent": "edge",
+      "file": "src/lib.rs",
+      "lines": [
+        20,
+        27
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    }
+  ],
+  "links": [],
+  "problems": [
+    {
+      "file": "src/broken.rs",
+      "line": 3,
+      "message": "syntax error: missing \")\""
+    },
+    {
+      "file": "src/broken.rs",
+      "line": 4,
+      "message": "syntax error"
+    },
+    {
+      "file": "src/lib.rs",
+      "line": 2,
+      "message": "file not found for module missing"
+    }
+  ]
+}

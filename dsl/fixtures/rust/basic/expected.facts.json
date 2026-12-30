@@ -1,0 +1,420 @@
+{
+  "language": "rust",
+  "root": "basic",
+  "nodes": [
+    {
+      "id": "basic",
+      "kind": "package",
+      "name": "basic",
+      "parent": null,
+      "file": "src/lib.rs",
+      "lines": [
+        1,
+        53
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": "Basic crate: one item of each kind.",
+      "data": {
+        "language": "rust",
+        "edition": "2021",
+        "consts": [
+          {
+            "name": "MAX",
+            "form": "const",
+            "type": "u32",
+            "line": 51
+          },
+          {
+            "name": "NAME",
+            "form": "static",
+            "type": "&str",
+            "line": 52
+          },
+          {
+            "name": "Id",
+            "form": "type",
+            "type": "u32",
+            "line": 53
+          }
+        ]
+      }
+    },
+    {
+      "id": "basic::foo",
+      "kind": "module",
+      "name": "foo",
+      "parent": "basic",
+      "file": "src/foo.rs",
+      "lines": [
+        1,
+        5
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": "Module in its own file.",
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "basic::foo::Foo",
+      "kind": "struct",
+      "name": "Foo",
+      "parent": "basic::foo",
+      "file": "src/foo.rs",
+      "lines": [
+        2,
+        3
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": "A foo.",
+      "data": {
+        "fields": []
+      }
+    },
+    {
+      "id": "basic::foo::foo_fn",
+      "kind": "function",
+      "name": "foo_fn",
+      "parent": "basic::foo",
+      "file": "src/foo.rs",
+      "lines": [
+        5,
+        5
+      ],
+      "visibility": "pub(crate)",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "basic::inline",
+      "kind": "module",
+      "name": "inline",
+      "parent": "basic",
+      "file": "src/lib.rs",
+      "lines": [
+        4,
+        9
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "basic::inline::helper",
+      "kind": "function",
+      "name": "helper",
+      "parent": "basic::inline",
+      "file": "src/lib.rs",
+      "lines": [
+        5,
+        8
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": "Helper inside an inline module.",
+      "data": {
+        "params": [],
+        "returns": "u32",
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "basic::Point",
+      "kind": "struct",
+      "name": "Point",
+      "parent": "basic",
+      "file": "src/lib.rs",
+      "lines": [
+        11,
+        15
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": "A point on a plane.",
+      "data": {
+        "fields": [
+          {
+            "name": "x",
+            "type": "i32"
+          },
+          {
+            "name": "y",
+            "type": "i32"
+          }
+        ]
+      }
+    },
+    {
+      "id": "basic::Shape",
+      "kind": "enum",
+      "name": "Shape",
+      "parent": "basic",
+      "file": "src/lib.rs",
+      "lines": [
+        17,
+        21
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": "Shapes we can draw.",
+      "data": {
+        "variants": [
+          {
+            "name": "Dot",
+            "fields": []
+          },
+          {
+            "name": "Line",
+            "fields": [
+              {
+                "name": "0",
+                "type": "i32"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "basic::Draw",
+      "kind": "trait",
+      "name": "Draw",
+      "parent": "basic",
+      "file": "src/lib.rs",
+      "lines": [
+        23,
+        26
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": "Something that can be drawn.",
+      "data": {
+        "signatures": [
+          {
+            "name": "draw",
+            "params": [],
+            "returns": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "basic::<Point>",
+      "kind": "impl",
+      "name": "<Point>",
+      "parent": "basic",
+      "file": "src/lib.rs",
+      "lines": [
+        28,
+        37
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "target": "Point",
+        "trait": null
+      }
+    },
+    {
+      "id": "basic::<Point>::new",
+      "kind": "method",
+      "name": "new",
+      "parent": "basic::<Point>",
+      "file": "src/lib.rs",
+      "lines": [
+        29,
+        32
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": "Makes a point.",
+      "data": {
+        "params": [],
+        "returns": "Self",
+        "isAsync": false,
+        "isUnsafe": false,
+        "selfForm": "none",
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "basic::<Point>::secret",
+      "kind": "method",
+      "name": "secret",
+      "parent": "basic::<Point>",
+      "file": "src/lib.rs",
+      "lines": [
+        34,
+        36
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": "i32",
+        "isAsync": false,
+        "isUnsafe": false,
+        "selfForm": "&self",
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "basic::<Point as Draw>",
+      "kind": "impl",
+      "name": "<Point as Draw>",
+      "parent": "basic",
+      "file": "src/lib.rs",
+      "lines": [
+        39,
+        41
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "target": "Point",
+        "trait": "Draw"
+      }
+    },
+    {
+      "id": "basic::<Point as Draw>::draw",
+      "kind": "method",
+      "name": "draw",
+      "parent": "basic::<Point as Draw>",
+      "file": "src/lib.rs",
+      "lines": [
+        40,
+        40
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "selfForm": "&self",
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "basic::make",
+      "kind": "function",
+      "name": "make",
+      "parent": "basic",
+      "file": "src/lib.rs",
+      "lines": [
+        43,
+        46
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": "Public function.",
+      "data": {
+        "params": [],
+        "returns": "Point",
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "basic::private_fn",
+      "kind": "function",
+      "name": "private_fn",
+      "parent": "basic",
+      "file": "src/lib.rs",
+      "lines": [
+        48,
+        48
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    }
+  ],
+  "links": [
+    {
+      "from": "basic::<Point as Draw>",
+      "to": "basic::Draw",
+      "kind": "implements",
+      "certainty": "proven",
+      "file": "src/lib.rs",
+      "line": 39
+    },
+    {
+      "from": "basic::<Point as Draw>",
+      "to": "basic::Point",
+      "kind": "implements",
+      "certainty": "proven",
+      "file": "src/lib.rs",
+      "line": 39
+    },
+    {
+      "from": "basic::<Point>::new",
+      "to": "basic::Point",
+      "kind": "uses type",
+      "certainty": "approximate",
+      "file": "src/lib.rs",
+      "line": 30
+    },
+    {
+      "from": "basic::make",
+      "to": "basic::Point",
+      "kind": "uses type",
+      "certainty": "proven",
+      "file": "src/lib.rs",
+      "line": 44
+    },
+    {
+      "from": "basic::make",
+      "to": "basic::<Point>::new",
+      "kind": "calls",
+      "certainty": "proven",
+      "file": "src/lib.rs",
+      "line": 45
+    }
+  ],
+  "problems": []
+}

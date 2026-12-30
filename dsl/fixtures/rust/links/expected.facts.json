@@ -1,0 +1,588 @@
+{
+  "language": "rust",
+  "root": "links",
+  "nodes": [
+    {
+      "id": "links",
+      "kind": "package",
+      "name": "links",
+      "parent": null,
+      "file": "src/lib.rs",
+      "lines": [
+        1,
+        34
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "language": "rust",
+        "edition": "2021",
+        "consts": []
+      }
+    },
+    {
+      "id": "links::model",
+      "kind": "module",
+      "name": "model",
+      "parent": "links",
+      "file": "src/model.rs",
+      "lines": [
+        1,
+        15
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "links::model::Item",
+      "kind": "struct",
+      "name": "Item",
+      "parent": "links::model",
+      "file": "src/model.rs",
+      "lines": [
+        4,
+        7
+      ],
+      "visibility": "pub",
+      "attrs": [
+        "derive(Clone,Serialize)"
+      ],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "fields": [
+          {
+            "name": "id",
+            "type": "i32"
+          }
+        ]
+      }
+    },
+    {
+      "id": "links::model::AppError",
+      "kind": "struct",
+      "name": "AppError",
+      "parent": "links::model",
+      "file": "src/model.rs",
+      "lines": [
+        9,
+        9
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "fields": []
+      }
+    },
+    {
+      "id": "links::model::<Item>",
+      "kind": "impl",
+      "name": "<Item>",
+      "parent": "links::model",
+      "file": "src/model.rs",
+      "lines": [
+        11,
+        15
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "target": "Item",
+        "trait": null
+      }
+    },
+    {
+      "id": "links::model::<Item>::touch",
+      "kind": "method",
+      "name": "touch",
+      "parent": "links::model::<Item>",
+      "file": "src/model.rs",
+      "lines": [
+        12,
+        14
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": "i32",
+        "isAsync": false,
+        "isUnsafe": false,
+        "selfForm": "&self",
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "links::util",
+      "kind": "module",
+      "name": "util",
+      "parent": "links",
+      "file": "src/util.rs",
+      "lines": [
+        1,
+        13
+      ],
+      "visibility": "private",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "consts": []
+      }
+    },
+    {
+      "id": "links::util::double",
+      "kind": "function",
+      "name": "double",
+      "parent": "links::util",
+      "file": "src/util.rs",
+      "lines": [
+        3,
+        5
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [
+          {
+            "name": "x",
+            "type": "i32"
+          }
+        ],
+        "returns": "i32",
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "links::util::helper",
+      "kind": "function",
+      "name": "helper",
+      "parent": "links::util",
+      "file": "src/util.rs",
+      "lines": [
+        7,
+        9
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [
+          {
+            "name": "x",
+            "type": "i32"
+          }
+        ],
+        "returns": "i32",
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "links::util::parse",
+      "kind": "function",
+      "name": "parse",
+      "parent": "links::util",
+      "file": "src/util.rs",
+      "lines": [
+        11,
+        13
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [
+          {
+            "name": "id",
+            "type": "u32"
+          }
+        ],
+        "returns": "Result<i32, AppError>",
+        "isAsync": false,
+        "isUnsafe": false,
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "links::Store",
+      "kind": "struct",
+      "name": "Store",
+      "parent": "links",
+      "file": "src/lib.rs",
+      "lines": [
+        8,
+        10
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "fields": [
+          {
+            "name": "items",
+            "type": "HashMap<u32, Item>"
+          }
+        ]
+      }
+    },
+    {
+      "id": "links::<Store>",
+      "kind": "impl",
+      "name": "<Store>",
+      "parent": "links",
+      "file": "src/lib.rs",
+      "lines": [
+        12,
+        34
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "target": "Store",
+        "trait": null
+      }
+    },
+    {
+      "id": "links::<Store>::new",
+      "kind": "method",
+      "name": "new",
+      "parent": "links::<Store>",
+      "file": "src/lib.rs",
+      "lines": [
+        13,
+        15
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [],
+        "returns": "Self",
+        "isAsync": false,
+        "isUnsafe": false,
+        "selfForm": "none",
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "links::<Store>::get",
+      "kind": "method",
+      "name": "get",
+      "parent": "links::<Store>",
+      "file": "src/lib.rs",
+      "lines": [
+        17,
+        19
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [
+          {
+            "name": "id",
+            "type": "u32"
+          }
+        ],
+        "returns": "Option<&Item>",
+        "isAsync": false,
+        "isUnsafe": false,
+        "selfForm": "&self",
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "links::<Store>::load",
+      "kind": "method",
+      "name": "load",
+      "parent": "links::<Store>",
+      "file": "src/lib.rs",
+      "lines": [
+        21,
+        25
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [
+          {
+            "name": "id",
+            "type": "u32"
+          }
+        ],
+        "returns": "Result<Item, AppError>",
+        "isAsync": false,
+        "isUnsafe": false,
+        "selfForm": "&self",
+        "mayPanic": true
+      }
+    },
+    {
+      "id": "links::<Store>::run",
+      "kind": "method",
+      "name": "run",
+      "parent": "links::<Store>",
+      "file": "src/lib.rs",
+      "lines": [
+        27,
+        33
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {
+        "params": [
+          {
+            "name": "other",
+            "type": "&Item"
+          }
+        ],
+        "returns": null,
+        "isAsync": false,
+        "isUnsafe": false,
+        "selfForm": "&self",
+        "mayPanic": false
+      }
+    },
+    {
+      "id": "std",
+      "kind": "external",
+      "name": "std",
+      "parent": null,
+      "file": "",
+      "lines": [
+        0,
+        0
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {}
+    },
+    {
+      "id": "serde",
+      "kind": "external",
+      "name": "serde",
+      "parent": null,
+      "file": "",
+      "lines": [
+        0,
+        0
+      ],
+      "visibility": "pub",
+      "attrs": [],
+      "isTest": false,
+      "doc": null,
+      "data": {}
+    }
+  ],
+  "links": [
+    {
+      "from": "links",
+      "to": "std",
+      "kind": "imports",
+      "certainty": "proven",
+      "file": "src/lib.rs",
+      "line": 4
+    },
+    {
+      "from": "links",
+      "to": "links::model::AppError",
+      "kind": "imports",
+      "certainty": "proven",
+      "file": "src/lib.rs",
+      "line": 5
+    },
+    {
+      "from": "links",
+      "to": "links::model::Item",
+      "kind": "imports",
+      "certainty": "proven",
+      "file": "src/lib.rs",
+      "line": 5
+    },
+    {
+      "from": "links",
+      "to": "links::util",
+      "kind": "imports",
+      "certainty": "approximate",
+      "file": "src/lib.rs",
+      "line": 6
+    },
+    {
+      "from": "links::model",
+      "to": "links::util::double",
+      "kind": "imports",
+      "certainty": "proven",
+      "file": "src/model.rs",
+      "line": 1
+    },
+    {
+      "from": "links::model",
+      "to": "serde",
+      "kind": "imports",
+      "certainty": "proven",
+      "file": "src/model.rs",
+      "line": 2
+    },
+    {
+      "from": "links::util",
+      "to": "links::model::AppError",
+      "kind": "imports",
+      "certainty": "proven",
+      "file": "src/util.rs",
+      "line": 1
+    },
+    {
+      "from": "links::util::parse",
+      "to": "links::model::AppError",
+      "kind": "returns error",
+      "certainty": "proven",
+      "file": "src/util.rs",
+      "line": 11
+    },
+    {
+      "from": "links::Store",
+      "to": "links::model::Item",
+      "kind": "uses type",
+      "certainty": "proven",
+      "file": "src/lib.rs",
+      "line": 9
+    },
+    {
+      "from": "links::<Store>::new",
+      "to": "links::Store",
+      "kind": "uses type",
+      "certainty": "approximate",
+      "file": "src/lib.rs",
+      "line": 13
+    },
+    {
+      "from": "links::<Store>::get",
+      "to": "links::model::Item",
+      "kind": "uses type",
+      "certainty": "proven",
+      "file": "src/lib.rs",
+      "line": 17
+    },
+    {
+      "from": "links::<Store>::load",
+      "to": "links::model::AppError",
+      "kind": "returns error",
+      "certainty": "proven",
+      "file": "src/lib.rs",
+      "line": 21
+    },
+    {
+      "from": "links::<Store>::load",
+      "to": "links::model::Item",
+      "kind": "uses type",
+      "certainty": "proven",
+      "file": "src/lib.rs",
+      "line": 21
+    },
+    {
+      "from": "links::<Store>::run",
+      "to": "links::model::Item",
+      "kind": "uses type",
+      "certainty": "proven",
+      "file": "src/lib.rs",
+      "line": 27
+    },
+    {
+      "from": "links::model::<Item>::touch",
+      "to": "links::util::double",
+      "kind": "calls",
+      "certainty": "proven",
+      "file": "src/model.rs",
+      "line": 13
+    },
+    {
+      "from": "links::<Store>::get",
+      "to": "links::<Store>::get",
+      "kind": "calls",
+      "certainty": "approximate",
+      "file": "src/lib.rs",
+      "line": 18
+    },
+    {
+      "from": "links::<Store>::load",
+      "to": "links::util::parse",
+      "kind": "calls",
+      "certainty": "proven",
+      "file": "src/lib.rs",
+      "line": 22
+    },
+    {
+      "from": "links::<Store>::load",
+      "to": "links::<Store>::get",
+      "kind": "calls",
+      "certainty": "approximate",
+      "file": "src/lib.rs",
+      "line": 23
+    },
+    {
+      "from": "links::<Store>::run",
+      "to": "links::util::double",
+      "kind": "calls",
+      "certainty": "proven",
+      "file": "src/lib.rs",
+      "line": 28
+    },
+    {
+      "from": "links::<Store>::run",
+      "to": "links::<Store>::new",
+      "kind": "calls",
+      "certainty": "approximate",
+      "file": "src/lib.rs",
+      "line": 29
+    },
+    {
+      "from": "links::<Store>::run",
+      "to": "links::model::<Item>::touch",
+      "kind": "calls",
+      "certainty": "approximate",
+      "file": "src/lib.rs",
+      "line": 30
+    },
+    {
+      "from": "links::<Store>::run",
+      "to": "links::util::helper",
+      "kind": "calls",
+      "certainty": "approximate",
+      "file": "src/lib.rs",
+      "line": 31
+    }
+  ],
+  "problems": []
+}
