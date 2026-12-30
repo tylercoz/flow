@@ -27,6 +27,9 @@ export class Catalog<T extends CatalogEntry = CatalogEntry> {
   rename(id: string, name: string): void {
     this.entries = this.entries.map((e) => (e.id === id ? { ...e, name } : e))
   }
+  update(id: string, patch: Partial<T>): void {
+    this.entries = this.entries.map((e) => (e.id === id ? { ...e, ...patch } : e))
+  }
   remove(id: string): void {
     this.entries = this.entries.filter((e) => e.id !== id)
   }

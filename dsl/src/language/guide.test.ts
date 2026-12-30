@@ -18,6 +18,7 @@ const ALL_FORMS = [
   'type.enum',
   'type.struct',
   'exception',
+  'exception.note',
   'log',
   'env',
   ...RESOURCE_KINDS.map((k) => `resource.${k}`),
@@ -104,7 +105,10 @@ function formsOf(file: File, into: Set<string>): void {
       add('type')
       add(`type.${item.shape.kind}`, item.shape.kind !== 'primitive')
       if (item.shape.kind === 'struct') item.shape.fields.forEach((f) => typeExpr(f.type))
-    } else if (item.tag === 'catalog') add(item.kind)
+    } else if (item.tag === 'catalog') {
+      add(item.kind)
+      add('exception.note', !!item.note)
+    }
     else if (item.tag === 'diagram') {
       add('diagram')
       stmts(item.body)

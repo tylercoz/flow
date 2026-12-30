@@ -49,7 +49,8 @@ export type TypeShapeDecl =
   | { kind: 'struct'; fields: { name: Name; type: TypeExpr }[] }
 export type TypeDecl = { tag: 'type'; name: Name; shape: TypeShapeDecl; range: SourceRange }
 export type CatalogKind = 'exception' | 'log' | 'env'
-export type CatalogDecl = { tag: 'catalog'; kind: CatalogKind; name: Name; range: SourceRange }
+// Only an exception takes a note; log and env stay bare names.
+export type CatalogDecl = { tag: 'catalog'; kind: CatalogKind; name: Name; note: Str | null; range: SourceRange }
 export type UseStmt = { tag: 'use'; resource: Name; alias: Name | null; range: SourceRange }
 export type ShapeStmt = { tag: 'shape'; kind: 'box' | 'diamond'; id: Name; label: Str | null; range: SourceRange }
 export type FrameStmt = { tag: 'frame'; id: Name; label: Str | null; members: Ref[]; range: SourceRange }

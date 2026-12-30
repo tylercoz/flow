@@ -45,7 +45,11 @@ export class Compiler {
       this.ws.setProjectName(file.project.name.value)
       this.ws.setProjectDescription(file.project.description?.value ?? '')
     }
-    for (const item of file.items) if (item.tag === 'catalog') this.catalogId(item.kind, item.name.value)
+    for (const item of file.items) {
+      if (item.tag !== 'catalog') continue
+      const id = this.catalogId(item.kind, item.name.value)
+      if (item.note) this.ws.setExceptionNote(id, item.note.value)
+    }
     this.compileTypes(bound)
     for (const r of bound.resources) this.compileResource(r)
     for (const r of bound.resources) if (r.body?.kind === 'configuration') this.compileEntries(r, r.body.entries)

@@ -210,3 +210,16 @@ describe('compileSource: errors', () => {
     expect(messages('user U\ncomponent C { config U }')).toEqual(["'U' is a user, not a configuration"])
   })
 })
+
+describe('compileSource: exception notes', () => {
+  it('keeps the note, leaves it off an exception without one and survives a snapshot round trip', () => {
+    const { workspace, diagnostics } = compileSource('exception Bad note "Wrong password"\nexception Plain\ncomponent C { throws Bad, Plain, Implicit }')
+    expect(diagnostics).toEqual([])
+    const byName = Object.fromEntries(workspace!.exceptions.map((e) => [e.name, e]))
+    expect(byName.Bad.note).toBe('Wrong password')
+    expect('note' in byName.Plain).toBe(false)
+    expect('note' in byName.Implicit).toBe(false)
+    expect(workspace!.toSnapshot().exceptions.find((e) => e.name === 'Bad')?.note).toBe('Wrong password')
+    expect(workspace!.toSnapshot().exceptions.find((e) => e.name === 'Plain')).not.toHaveProperty('note')
+  })
+})

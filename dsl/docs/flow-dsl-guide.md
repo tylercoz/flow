@@ -110,7 +110,7 @@ A type expression is one or more names joined by `|` (a union), optionally follo
 ## Components
 
 ```flow valid
-exception InvalidLogin
+exception InvalidLogin note "Wrong user name or password"
 log audit
 env DATABASE_URL
 configuration AuthSettings format "ini" {
@@ -144,6 +144,7 @@ Statements in a component block:
 
 - `in name : Type` and `out name : Type`. The type is optional. After the type an input may have `optional` and `multiple`; an input or output may have `validate "rule"`.
 - `throws A, B` lists exceptions, `logs A, B` log channels, `env A, B` environment variables. Each name is created when first used.
+- `exception Name note "when it is thrown"` declares an exception with a note. Write the note on the `exception` statement at the top level, once; an exception created only by `throws` has no note. `log` and `env` take no note.
 - `config Name` lists a configuration resource. Every entry of it becomes a read-only value inside the component, named `Name.key`.
 - `var name : Type format "text"` is a local variable. It can be both read and written.
 - `note`, and annotations, as for any resource.

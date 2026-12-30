@@ -74,7 +74,7 @@ function item(i: Item): string {
       return `type ${i.name.value}`
     }
     case 'catalog':
-      return `${i.kind} ${i.name.value}`
+      return `${i.kind} ${i.name.value}${i.note ? ` note ${q(i.note)}` : ''}`
     case 'resource':
       return [`${i.kind} ${i.id.value}`, i.label ? q(i.label) : '', ...i.attrs.map(attr)].filter(Boolean).join(' ') + body(i.body)
     case 'diagram':

@@ -89,7 +89,8 @@ const resourceArb: fc.Arbitrary<ResourceDecl> = fc
   })
 const itemArb: fc.Arbitrary<Item> = fc.oneof(
   resourceArb,
-  fc.record({ tag: fc.constant('catalog' as const), kind: fc.constantFrom('exception' as const, 'log' as const, 'env' as const), name: nameArb, range: fc.constant(ZERO) }),
+  fc.record({ tag: fc.constant('catalog' as const), kind: fc.constantFrom('log' as const, 'env' as const), name: nameArb, note: fc.constant(null), range: fc.constant(ZERO) }),
+    fc.record({ tag: fc.constant('catalog' as const), kind: fc.constant('exception' as const), name: nameArb, note: fc.option(strArb, { nil: null }), range: fc.constant(ZERO) }),
   fc.record({ tag: fc.constant('diagram' as const), name: nameArb, body: list(stmtArb), range: fc.constant(ZERO) }),
   fc.record({
     tag: fc.constant('type' as const),

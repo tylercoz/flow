@@ -39,6 +39,14 @@ describe('Parser: declarations', () => {
     expect(diagnostics).toEqual([])
     expect(file.items.map((i) => (i.tag === 'catalog' ? `${i.kind}:${i.name.value}` : '?'))).toEqual(['exception:Bad', 'log:audit', 'env:DB_URL'])
   })
+  it('parses a note on an exception only', () => {
+    const { file, diagnostics } = parseSource('exception Bad note "Wrong password" exception Plain log audit')
+    expect(diagnostics).toEqual([])
+    expect(file.items.map((i) => (i.tag === 'catalog' ? i.note?.value ?? null : '?'))).toEqual(['Wrong password', null, null])
+  })
+  it('reports an exception note without a string', () => {
+    expect(messages('exception Bad note')[0]).toMatch(/the note in quotes/)
+  })
   it('parses a resource with a label and attributes in any order', () => {
     const r = first('artifact report "Quarterly" : Pdf format "PDF" example "q1.pdf" note "n" todo "fix" done') as ResourceDecl
     expect(r.id.value).toBe('report')

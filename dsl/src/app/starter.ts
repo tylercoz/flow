@@ -2,22 +2,51 @@
 // and touches most of the language, so it also serves as a smoke test. Open any component to see how it is built.
 export const STARTER = `project "Flow codebase" description "How the canvas editor and the DSL app are built, level by level"
 
+// Every type is declared with the shape of the TypeScript type it stands for. A struct field holds one plain type, so a
+// list shows as its length or first item; a comment says where that is so.
 type Severity enum { error, warning }
-type Diagnostic struct { file: string, line: number, severity: Severity }
+// language/diagnostics.ts. file is empty when a text is compiled on its own.
+type SourceRange struct { file: string, line: number, column: number, endLine: number, endColumn: number }
+type Diagnostic struct { severity: Severity, message: string, range: SourceRange }
 type SourceFile struct { name: string, text: string }
-type Tokens
-type Ast
-type BoundModel
-type WorkspaceModel
-type Layout
-type Size
-type LayoutGraph
-type Command
-type Dto
-type Snapshot
+type TokenKind enum { word, string, punct, eof }
+type Token struct { kind: TokenKind, text: string, range: SourceRange }
+// The lexer returns a list of Token; shown as its first item and its length.
+type Tokens struct { first: Token, count: number }
+type ProjectDecl struct { name: string, description: string, range: SourceRange }
+// language/Ast.ts File: the project line and a list of items (types, catalogs, resources, diagrams), shown as a count.
+type Ast struct { project: ProjectDecl, itemCount: number }
+type BoundDiagram struct { key: string, name: string, owner: string, nodeCount: number, linkCount: number }
+// language/Binder.ts Bound: lists of resources, types and diagrams; the first diagram and the lengths are shown.
+type BoundModel struct { firstDiagram: BoundDiagram, resourceCount: number, typeCount: number, diagramCount: number }
+// input_object is written input-object in the code.
+type ResourceKind enum { database, repository, artifact, user, input_object, component, text, configuration, directory, library }
+type ProjectDto struct { name: string, description: string, createdAt: string, updatedAt: string }
+// domain/Workspace.ts: it also holds types, resources and diagrams, shown as counts.
+type WorkspaceModel struct { project: ProjectDto, exceptionCount: number, resourceCount: number, diagramCount: number }
+// domain/WorkspaceSnapshot.ts: the plain data a Workspace saves and restores.
+type Snapshot struct { schemaVersion: number, project: ProjectDto, resourceCount: number, diagramCount: number }
+// domain/WorkspaceSnapshot.ts ResourceDto; a component also has a ComponentDto with its ports and diagram.
+type Dto struct { id: string, kind: ResourceKind, name: string, typeId: string, note: string }
+// Not a TypeScript type: one call to a Workspace method, such as addPort, with its argument.
+type Command struct { method: string, argument: string }
+type Size struct { width: number, height: number }
+type Box struct { x: number, y: number, width: number, height: number }
+type Point struct { x: number, y: number }
+// layout/LayoutGraph.ts LinkRoute: ELK's points from start to end, shown as the two ends.
+type LinkRoute struct { start: Point, end: Point, label: Box }
+// layout/LayoutGraph.ts LayoutResult: a Box per node id and a LinkRoute per link id, shown as one of each.
+type Layout struct { box: Box, route: LinkRoute }
+type LayoutNodeKind enum { placement, box, diamond, frame, port }
+type LayoutPin enum { first, last }
+// A frame's children and a node's ports are left out.
+type LayoutNode struct { id: string, kind: LayoutNodeKind, size: Size, layer: LayoutPin }
+type LayoutEdge struct { id: string, source: string, target: string, label: Size }
+// layout/LayoutGraph.ts: lists of nodes and edges, shown as one of each.
+type LayoutGraph struct { node: LayoutNode, edge: LayoutEdge }
 
-exception DomainError
-exception PersistenceError
+exception DomainError note "Thrown by a Workspace edit that breaks a rule, such as a link from a node to itself, a type still in use or a read-only view"
+exception PersistenceError note "Thrown when saved or imported data cannot be read: not valid JSON, an unsupported schemaVersion, or data that is corrupt, such as an unknown id or duplicate id"
 
 user Developer "Developer"
 user Llm "LLM" note "Writes the DSL text"

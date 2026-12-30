@@ -35,6 +35,11 @@ const SAMPLES: Record<string, string> = {
       frame f "Group" contains b, d
       on K1 issue "open"
       K1.b -> K2.a }`,
+  'v2: an exception with a note, and one named only by throws': `
+    exception InvalidLogin note "Wrong user name or password"
+    exception Plain
+    component A { out o : string throws InvalidLogin, Plain, Implicit }
+    diagram Main { use A }`,
   'v1: comments and a triple-quoted note': `
     // a comment
     /* and a

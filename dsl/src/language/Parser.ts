@@ -231,7 +231,14 @@ export class Parser {
   private catalogDecl(kind: CatalogKind): Item | null {
     const start = this.advance().range
     const name = this.name(`a ${kind} name`)
-    return name && { tag: 'catalog', kind, name, range: this.since(start) }
+    if (!name) return null
+    let note: Str | null = null
+    if (kind === 'exception' && this.isWord('note')) {
+      this.advance()
+      note = this.str('the note in quotes')
+      if (!note) return null
+    }
+    return { tag: 'catalog', kind, name, note, range: this.since(start) }
   }
   private typeExpr(): TypeExpr | null {
     const first = this.name('a type name')

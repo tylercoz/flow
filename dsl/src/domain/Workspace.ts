@@ -145,7 +145,7 @@ export class Workspace implements ObservableStore {
       schemaVersion: SCHEMA_VERSION,
       project: { ...this._project },
       types: this._types.all.map((t) => ({ ...t, ...(t.values && { values: [...t.values] }), ...(t.fields && { fields: t.fields.map((f) => ({ ...f })) }) })),
-      exceptions: entries(this._exceptions),
+      exceptions: this._exceptions.all.map((e) => ({ id: e.id, name: e.name, ...(e.note && { note: e.note }) })),
       logs: entries(this._logChannels),
       environmentVariables: entries(this._environmentVariables),
       resources: this._resources.all.map((r) => resourceToDto(r, includeViewports)),
@@ -432,6 +432,11 @@ export class Workspace implements ObservableStore {
   renameException(id: string, name: string): void {
     this.lock.assertEditable()
     this.commit(this._exceptions.rename(id, name))
+  }
+  // An empty note removes the field.
+  setExceptionNote(id: string, note: string): void {
+    this.lock.assertEditable()
+    this.commit(this._exceptions.update(id, note ? { note } : { note: undefined }))
   }
   // How many Components can return this exception, so the UI can warn before removal.
   exceptionUsage(id: string): number {
