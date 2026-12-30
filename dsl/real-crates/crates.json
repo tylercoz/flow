@@ -1,0 +1,11 @@
+[
+  { "folder": "anyhow-1.0.86", "url": "https://static.crates.io/crates/anyhow/anyhow-1.0.86.crate", "licence": "MIT OR Apache-2.0", "note": "small, cfg-heavy (std/backtrace features), error traits" },
+  { "folder": "semver-1.0.23", "url": "https://static.crates.io/crates/semver/semver-1.0.23.crate", "licence": "MIT OR Apache-2.0", "note": "small, plain structs, impls and parsing; good first check" },
+  { "folder": "serde_json-1.0.120", "url": "https://static.crates.io/crates/serde_json/serde_json-1.0.120.crate", "licence": "MIT OR Apache-2.0", "note": "trait-heavy, generic impls, macros, many modules" },
+  { "folder": "serde-1.0.203", "url": "https://static.crates.io/crates/serde/serde-1.0.203.crate", "licence": "MIT OR Apache-2.0", "note": "macro-heavy (macro_rules impls), core traits, cfg-heavy" },
+  { "folder": "rand-0.8.5", "url": "https://static.crates.io/crates/rand/rand-0.8.5.crate", "licence": "MIT OR Apache-2.0", "note": "trait-heavy with blanket impls and re-exports across modules" },
+  { "folder": "clap_builder-4.5.2", "url": "https://static.crates.io/crates/clap_builder/clap_builder-4.5.2.crate", "licence": "MIT OR Apache-2.0", "note": "large builder API, many types and impls, cfg features" },
+  { "folder": "hyper-1.3.1", "url": "https://static.crates.io/crates/hyper/hyper-1.3.1.crate", "licence": "MIT", "note": "trait-heavy async code, nested modules, cfg(feature) everywhere" },
+  { "folder": "tokio-1.38.0", "url": "https://static.crates.io/crates/tokio/tokio-1.38.0.crate", "licence": "MIT", "note": "very large, macro-heavy, cfg-heavy; the stress test" },
+  { "folder": "ripgrep-14.1.0", "url": "https://github.com/BurntSushi/ripgrep/archive/refs/tags/14.1.0.tar.gz", "licence": "MIT OR Unlicense", "note": "Cargo workspace: root package plus crates/*; open crates/ignore (or another member) for one crate" }
+]

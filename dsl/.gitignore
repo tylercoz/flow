@@ -4,3 +4,7 @@ dist
 e2e-results
 e2e-report
 *.local
+# Real Rust crates for Code mode: rebuilt by `npm run fetch:crates`
+real-crates/*
+!real-crates/README.md
+!real-crates/crates.json

@@ -44,6 +44,7 @@ Run from `dsl/`, or from `editor/` for the editor app. Each has its own `package
 | `docs/diagrams/README.md` | You need the structure as diagrams, or you change structure |
 | `dsl/README.md` | You touch `dsl/`, or its domain copy |
 | `dsl/docs/code-model.md` | You touch Code mode: kinds, facts, links, hiding, limits |
+| `dsl/real-crates/README.md` | You want real Rust crates to try in Code mode (git-ignored; `npm run fetch:crates`) |
 | `dsl/docs/code-dsl-design.md` | You change the code DSL grammar, printer or compile path |
 | `dsl/docs/code-dsl-guide.md` | You write or change code DSL text (its test compiles the examples) |
 | `dsl/docs/flow-dsl-guide.md` | You write or change old Flow DSL text or grammar |

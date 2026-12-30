@@ -14,7 +14,7 @@ Layout of `src/`:
 - `app/` holds the project text, storage and files.
 - `view/` is the editor, the read-only chart and the problems list.
 
-Code mode folders (they do not import `language/` or the old `domain/`): `facts/` (FactList types, ids, Rust profile), `parsers/rust/` (tree-sitter reader), `printer/` (FactList to code DSL), `hiding/` (chart settings), `codelang/` (code DSL to FactList), `codelayout/` (ELK per level), `codechart/` (chart and panels), `codeapp/` (shell, folder picker, worker). Test crates and golden files are in `fixtures/rust/`.
+Code mode folders (they do not import `language/` or the old `domain/`): `facts/` (FactList types, ids, Rust profile), `parsers/rust/` (tree-sitter reader), `printer/` (FactList to code DSL), `hiding/` (chart settings), `codelang/` (code DSL to FactList), `codelayout/` (ELK per level), `codechart/` (chart and panels), `codeapp/` (shell, folder picker, worker). Test crates and golden files are in `fixtures/rust/`. Real crates to open in Code mode (git-ignored, `npm run fetch:crates`): `real-crates/`.
 
 ## Domain copy
 

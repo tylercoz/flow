@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "gen:tests": "node scripts/gen-tests.mjs",
+    "fetch:crates": "node scripts/fetch-real-crates.mjs",
     "test": "vitest --run",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
