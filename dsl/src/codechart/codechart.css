@@ -51,4 +51,9 @@
 .cc-alert { position: absolute; z-index: 5; top: 8px; left: 8px; right: 8px; padding: 8px 10px; background: var(--surface); color: var(--text); border: 2px solid var(--accent); border-radius: 0; }
 .cc-notice { border-width: 1px; }
 .cc-empty { position: absolute; z-index: 4; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--cc-muted); pointer-events: none; }
+/* Hover or pick lights a link and its two nodes; the rest fades. */
+.react-flow__node.cc-dim, .react-flow__edge.cc-dim { opacity: 0.18; }
+.react-flow__edge.cc-hot .cc-edge { stroke: var(--accent); stroke-width: 2.5; }
+.cc-outside, .cc-progress { position: absolute; z-index: 5; right: 8px; bottom: 8px; padding: 4px 8px; background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+.cc-progress { top: 8px; bottom: auto; left: 8px; right: auto; }
 .cc-limits { margin: 4px 0 6px; font-size: 0.75rem; color: var(--cc-muted); }

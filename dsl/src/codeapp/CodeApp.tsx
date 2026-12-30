@@ -5,7 +5,7 @@ import { DEFAULT_HIDE_SETTINGS, type HideSettings } from '../hiding/applyHiding'
 import { printFactList } from '../printer/printFactList'
 import { fromDirectory, fromInput, readCrateFiles, type PickedFile } from './crateFiles'
 import { parseInWorker } from './parseInWorker'
-import { workspaceNotice } from './workspaceNotice'
+import { missingCargo, workspaceNotice } from './workspaceNotice'
 import { IndexedDbSourceStore, type SourceStore } from './sourceStore'
 import './codeapp.css'
 
@@ -18,18 +18,22 @@ export interface CodeAppProps {
   parse?: (files: Record<string, string>) => Promise<FactList>
 }
 
+// Lets the browser draw the status text before a long step starts.
+const nextPaint = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
+
 export default function CodeApp({ store: given, parse = parseInWorker }: CodeAppProps) {
   const store = useMemo(() => given ?? new IndexedDbSourceStore(), [given])
   const [facts, setFacts] = useState<FactList | null>(null)
   const [settings, setSettings] = useState<HideSettings>(DEFAULT_HIDE_SETTINGS)
   const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [stage, setStage] = useState<string | null>(null)
   const [cargoToml, setCargoToml] = useState<string | undefined>()
   const input = useRef<HTMLInputElement>(null)
 
   const show = useCallback(async (files: Record<string, string>) => {
-    setBusy(true)
+    setStage('Parsing files…')
     try {
+      await nextPaint()
       setFacts(await parse(files))
       setCargoToml(files['Cargo.toml'])
       setError(null)
@@ -37,7 +41,7 @@ export default function CodeApp({ store: given, parse = parseInWorker }: CodeApp
     } catch (e) {
       setError(String(e instanceof Error ? e.message : e))
     } finally {
-      setBusy(false)
+      setStage(null)
     }
   }, [parse])
 
@@ -48,6 +52,8 @@ export default function CodeApp({ store: given, parse = parseInWorker }: CodeApp
 
   const open = async (picked: PickedFile[], rootIsIncluded: boolean) => {
     try {
+      setStage('Reading files…')
+      await nextPaint()
       const files = await readCrateFiles(picked, rootIsIncluded)
       if (!files['Cargo.toml'] && !Object.keys(files).length) { setError('No Cargo.toml or .rs files in that folder'); return }
       await store.save(files)
@@ -72,8 +78,15 @@ export default function CodeApp({ store: given, parse = parseInWorker }: CodeApp
     setError(null)
   }
 
-  const text = useMemo(() => (facts ? printFactList(facts) : ''), [facts])
+  // Printing thousands of nodes blocks the page, so the chart gets its turn first.
+  const [text, setText] = useState('')
+  useEffect(() => {
+    if (!facts) return
+    const id = setTimeout(() => setText(printFactList(facts)), 50)
+    return () => clearTimeout(id)
+  }, [facts])
   const notice = useMemo(() => (facts ? workspaceNotice(facts, cargoToml) : null), [facts, cargoToml])
+  const noCargo = useMemo(() => (facts ? missingCargo(facts) : null), [facts])
 
   return (
     <div className="ca-root">
@@ -83,10 +96,11 @@ export default function CodeApp({ store: given, parse = parseInWorker }: CodeApp
         {/* Also the entry the browser tests use: a picker dialog cannot be driven. */}
         <input ref={input} type="file" aria-label="Rust folder" className="ca-input" multiple {...{ webkitdirectory: '' }}
           onChange={(e) => { if (e.target.files?.length) void open(fromInput(e.target.files), true); e.target.value = '' }} />
-        {busy && <span>Reading…</span>}
+        {stage && <span role="status">{stage}</span>}
         {facts && <strong>{facts.root}</strong>}
       </header>
       {error && <div role="alert" className="ca-error">{error}</div>}
+      {noCargo && <div role="alert" className="ca-error">{noCargo}</div>}
       <div className="ca-body">
         <section className="ca-chart" aria-label="Chart">
           {notice ? (
@@ -95,7 +109,7 @@ export default function CodeApp({ store: given, parse = parseInWorker }: CodeApp
               {notice.members.length > 0 && <><p>Member crate folders:</p><ul>{notice.members.map((m) => <li key={m}><code>{m}</code></li>)}</ul></>}
               <p>{notice.advice}</p>
             </div>
-          ) : facts ? <CodeChart factList={facts} settings={settings} onSettingsChange={setSettings} /> : <p className="ca-empty">Open a Rust folder (the one with Cargo.toml).</p>}
+          ) : facts ? <CodeChart factList={facts} settings={settings} onSettingsChange={setSettings} /> : <p className="ca-empty">{stage ?? 'Open a Rust folder (the one with Cargo.toml).'}</p>}
         </section>
         {facts && (
           <aside className="ca-side">

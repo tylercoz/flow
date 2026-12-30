@@ -23,3 +23,9 @@ export function workspaceNotice(list: FactList, cargoToml?: string): WorkspaceNo
     ? { title: 'This folder is a Cargo workspace', members, advice: 'Pick one member folder.' }
     : { title: 'No crate root found (no src/lib.rs or src/main.rs)', members: [], advice: 'Pick the folder that holds one crate (the one with its own Cargo.toml and src).' }
 }
+
+/** The reader's problem when the folder has no Cargo.toml (its wording is still being settled), shown as an alert. */
+export function missingCargo(list: FactList): string | null {
+  const p = list.problems.find((q) => /no Cargo\.toml found|Cargo\.toml not found/i.test(q.message))
+  return p ? `No Cargo.toml found in this folder. Pick the crate folder (the one with Cargo.toml).` : null
+}

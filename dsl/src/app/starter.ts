@@ -1524,10 +1524,37 @@ diagram "an empty module says so" e2e file "e2e/codeapp.spec.ts" {
 
 text Asserts49 "Asserts: a level over the limit shows a notice and still draws"
 diagram "a level over the limit shows a notice and still draws" e2e file "e2e/codeapp.spec.ts" {
-  Developer -> ReadOnlyCanvas "opens a crate with 200 linked functions"
+  Developer -> ReadOnlyCanvas "opens a crate with 450 linked functions"
   box CappedLevel "Notice: Level too big, most linked nodes drawn"
   ReadOnlyCanvas -> CappedLevel "the chart shows a capped level"
   use Asserts49
+}
+
+text Asserts50 "Asserts: a dense level hides link labels until a link is hovered, then lights it and fades the rest"
+diagram "a dense level hides link labels until a link is hovered, then lights it and fades the rest" e2e file "e2e/codeapp.spec.ts" {
+  Developer -> ReadOnlyCanvas "opens a crate with over 60 links in one level"
+  box HiddenLabels "No link labels on the canvas"
+  ReadOnlyCanvas -> HiddenLabels "the chart hides the labels"
+  box LitLink "Hovered link: label shown, link and its two nodes lit, the rest faded"
+  Developer -> LitLink "points at a link"
+  use Asserts50
+}
+
+text Asserts51 "Asserts: a missing Cargo.toml shows an alert"
+diagram "a missing Cargo.toml shows an alert" e2e file "e2e/codeapp.spec.ts" {
+  Developer -> ReadOnlyCanvas "opens a folder without Cargo.toml"
+  box NoCargoAlert "Alert: No Cargo.toml found"
+  ReadOnlyCanvas -> NoCargoAlert "the app shows an alert"
+  use Asserts51
+}
+
+text Asserts52 "Asserts: a 300-node level says how many nodes are outside the view, and Fit all clears the note"
+diagram "a 300-node level says how many nodes are outside the view, and Fit all clears the note" e2e file "e2e/codeapp.spec.ts" {
+  Developer -> ReadOnlyCanvas "opens a crate with 300 functions"
+  box OutsideNote "Note: N more nodes outside the view"
+  ReadOnlyCanvas -> OutsideNote "the chart counts the hidden nodes"
+  Developer -> OutsideNote "presses Fit all"
+  use Asserts52
 }
 `
 

@@ -66,3 +66,39 @@ test('a level over the limit shows a notice and still draws', async ({ page }) =
   await expect(page.getByText('Level too big (450 nodes)')).toBeVisible({ timeout: 60_000 })
   await expect(page.locator('.react-flow__node').first()).toBeVisible({ timeout: 60_000 })
 })
+test('a dense level hides link labels until a link is hovered, then lights it and fades the rest', async ({ page }) => {
+  await page.goto('/')
+  const fns = Array.from({ length: 50 }, (_, i) => `pub fn f${i}() { ${[1, 2, 3].map((d) => `f${(i + d) % 50}();`).join(' ')} }`).join('\n')
+  const dir = crate({ 'Cargo.toml': '[package]\nname = "dense"\n', 'src/lib.rs': fns })
+  await page.getByLabel('Rust folder', { exact: true }).setInputFiles(dir)
+  await expect(page.locator('.react-flow__node').first()).toBeVisible({ timeout: 60_000 })
+  await expect(page.locator('.react-flow__edge').first()).toBeAttached()
+  expect(await page.locator('.react-flow__edge').count()).toBeGreaterThan(60)
+  await expect(page.locator('.cc-link-label')).toHaveCount(0)
+  // Point at the middle of the first link's line.
+  const at = await page.locator('.react-flow__edge-interaction').first().evaluate((el) => {
+    const p = el as unknown as SVGGeometryElement
+    const pt = p.getPointAtLength(p.getTotalLength() / 2).matrixTransform(p.getScreenCTM()!)
+    return { x: pt.x, y: pt.y }
+  })
+  await page.mouse.move(at.x, at.y)
+  await expect(page.locator('.react-flow__edge.cc-hot')).toHaveCount(1)
+  await expect(page.locator('.cc-link-label')).toHaveCount(1)
+  expect(await page.locator('.react-flow__node.cc-dim').count()).toBeGreaterThan(40)
+})
+
+test('a missing Cargo.toml shows an alert', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('Rust folder', { exact: true }).setInputFiles(crate({ 'src/lib.rs': 'pub fn a() {}\n' }))
+  await expect(page.getByRole('alert').filter({ hasText: 'No Cargo.toml found' })).toBeVisible({ timeout: 30_000 })
+})
+
+test('a 300-node level says how many nodes are outside the view, and Fit all clears the note', async ({ page }) => {
+  await page.goto('/')
+  const fns = Array.from({ length: 300 }, (_, i) => `pub fn f${i}() { f${(i + 1) % 300}(); }`).join('\n')
+  await page.getByLabel('Rust folder', { exact: true }).setInputFiles(crate({ 'Cargo.toml': '[package]\nname = "big"\n', 'src/lib.rs': fns }))
+  const note = page.locator('.cc-outside')
+  await expect(note).toContainText('more nodes outside the view', { timeout: 60_000 })
+  await note.getByRole('button', { name: 'Fit all' }).click()
+  await expect(note).toHaveCount(0)
+})

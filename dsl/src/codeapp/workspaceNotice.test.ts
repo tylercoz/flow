@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FactList } from '../facts/types'
-import { workspaceNotice } from './workspaceNotice'
+import { missingCargo, workspaceNotice } from './workspaceNotice'
 
 const list = (messages: string[], nodes = 1): FactList => ({
   language: 'rust', root: 'c', nodes: Array.from({ length: nodes }, (_, i) => ({ id: `c${i}`, kind: 'crate', name: 'c', parent: null, file: '', lines: [1, 1], visibility: 'pub', attrs: [], isTest: false, doc: null, data: {} })), links: [],
@@ -25,5 +25,13 @@ describe('workspaceNotice', () => {
     const n = workspaceNotice(list(['no src/lib.rs or src/main.rs']), '[package]\nname = "x"')
     expect(n?.title).toContain('No crate root')
     expect(n?.members).toEqual([])
+  })
+})
+
+describe('missingCargo', () => {
+  it('reports either wording of the reader problem, and nothing for a crate that read fine', () => {
+    expect(missingCargo(list(['Cargo.toml not found']))).toMatch(/No Cargo\.toml/)
+    expect(missingCargo(list(['no Cargo.toml found in this folder']))).toMatch(/No Cargo\.toml/)
+    expect(missingCargo(list(['skipped a macro']))).toBeNull()
   })
 })
