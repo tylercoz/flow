@@ -84,11 +84,10 @@ describe('resolveLinks', () => {
     expect(out.links.map((l) => [l.from, l.certainty])).toEqual([['c::a::f', 'proven'], ['c::a::<A>::new', 'proven']])
   })
 
-  it('caps method-call targets and notes it', () => {
+  it('links an unknown receiver by name to at most 2 targets, and notes the rest', () => {
     const many = Array.from({ length: MAX_METHOD_TARGETS + 2 }, (_, i) => [n(`c::<S${i}>`, 'impl', 'c'), n(`c::<S${i}>::go`, 'method', `c::<S${i}>`)]).flat()
     const out = resolveLinks([...nodes, ...many].map(fact), { uses: [], impls: [], types: [], calls: [call('go')] })
-    expect(out.links).toHaveLength(MAX_METHOD_TARGETS)
-    expect(out.links.every((l) => l.certainty === 'approximate')).toBe(true)
+    expect(out.links).toHaveLength(0)
     expect(out.problems).toHaveLength(0)
     expect(out.notes).toHaveLength(1) // informational, outside the problem list
     expect(out.notes[0].message).toContain(String(MAX_METHOD_TARGETS + 2))

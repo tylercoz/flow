@@ -46,8 +46,8 @@ describe('method calls with a known receiver', () => {
     expect(callsFrom('<Engine>::make')).toEqual(['<Core>::spin proven'])
   })
 
-  it('links a type parameter or dyn Trait receiver to trait methods only', () => {
-    expect(callsFrom('<Engine>::generic')).toEqual(['<Core as Turn>::turn approximate'])
+  it('links a type parameter or dyn Trait receiver to the trait, not to an impl', () => {
+    expect(callsFrom('<Engine>::generic')).toEqual(['Turn approximate'])
   })
 })
 

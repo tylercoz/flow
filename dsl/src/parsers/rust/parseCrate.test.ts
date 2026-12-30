@@ -135,14 +135,14 @@ describe('parseCrate on odd input', () => {
     expect(validateFactList(list, rustProfile)).toEqual([])
   })
 
-  it('links a method call to at most 8 same-named methods and notes the cap', async () => {
+  it('links an unknown receiver to nothing when ten types have the method name', async () => {
     const impls = Array.from({ length: 10 }, (_, i) => `struct S${i};\nimpl S${i} { fn go(&self) {} }\n`).join('')
     const files = new Map([
       ['Cargo.toml', '[package]\nname = "c"\n'],
       ['src/lib.rs', `${impls}fn run() { let f = |x| x.go(); }\n`],
     ])
     const list = parseCrate(files, await nodeParser)
-    expect(list.links.filter((l) => l.from === 'c::run' && l.kind === 'calls')).toHaveLength(8)
+    expect(list.links.filter((l) => l.from === 'c::run' && l.kind === 'calls')).toHaveLength(0)
     expect(list.problems).toEqual([]) // the candidate count is an informational note, not a problem
   })
 

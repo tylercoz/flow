@@ -39,10 +39,18 @@ export interface RawRefs {
 
 /** More same-named methods than this: the call links to the first few. */
 export const MAX_METHOD_TARGETS = 8
+/** An unknown receiver is linked by method name only when at most this many targets (types or traits) have it. */
+const MAX_GUESSED_TARGETS = 2
 
 const TYPE_KINDS = new Set(['struct', 'enum', 'trait'])
 /** Trait methods that by convention return Self: Foo::default(), Foo::from(x), Rng::seed_from_u64(1). */
 const TRAIT_CTORS = /^(?:default|from|from_seed|seed_from_u64|from_entropy|from_iter)$/
+
+/** io::Result<Foo, E> and Option<Foo> give Foo: what ? or .unwrap() leaves. Anything else is returned as it is (so it is not a Foo). */
+function okType(returns: string): string {
+  const m = /^(?:\w+::)*(?:Result|Option)\s*<\s*([^,<>]*(?:<[^<>]*>)?[^,<>]*)/.exec(returns.trim())
+  return m ? m[1] : '_'
+}
 
 function externalNode(name: string): FactNode {
   return { id: name, kind: 'external', name, parent: null, file: '', lines: [0, 0], visibility: 'pub', attrs: [], isTest: false, doc: null, data: {} }
@@ -125,9 +133,26 @@ export function resolveLinks(nodes: readonly FactNode[], refs: RawRefs, edition?
     return null
   }
   // A method name that two crate traits declare: a call by name alone cannot tell which trait (rand's Rng::sample and Distribution::sample).
-  const traitsDeclaring = new Map<string, number>()
-  for (const n of nodes) for (const s of n.kind === 'trait' ? (n.data.signatures ?? []) : []) traitsDeclaring.set(s.name, (traitsDeclaring.get(s.name) ?? 0) + 1)
-  const isTraitMethod = (m: string): boolean => { const impl = byId.get(m)?.parent; return impl != null && byId.get(impl)?.data.trait != null }
+  const traitsDeclaring = new Map<string, string[]>()
+  for (const n of nodes) for (const s of n.kind === 'trait' ? (n.data.signatures ?? []) : []) traitsDeclaring.set(s.name, [...(traitsDeclaring.get(s.name) ?? []), n.id])
+  /**
+   * What a call can reach when `ids` are all the methods it could name. One method: it, proven. Several: the call cannot tell them apart
+   * (From<u8> and From<u16>, one impl per type), so it is never proven, and impl methods of one trait become that trait (none when the trait is not in this crate).
+   * With `byName` the receiver is unknown, so even one impl method is only a guess and becomes its trait.
+   */
+  const settle = (ids: readonly string[], byName = false): { targets: string[]; proven: boolean } => {
+    if (ids.length <= 1 && !byName) return { targets: [...ids], proven: ids.length === 1 }
+    const out = new Set<string>()
+    for (const id of ids) {
+      const impl = byId.get(id)?.parent
+      if (impl == null || byId.get(impl)?.data.trait == null) out.add(id)
+      else {
+        const trait = resolver.traitOfImpl(impl)
+        if (trait) out.add(trait)
+      }
+    }
+    return { targets: [...out].slice(0, MAX_METHOD_TARGETS), proven: false }
+  }
   type Known = { id: string } | 'foreign' | 'dyn' | null // a crate type, a type from outside the crate, a type parameter or dyn/impl Trait, or unknown
 
   /** The type a receiver (or a value's type path) names. */
@@ -147,16 +172,18 @@ export function resolveLinks(nodes: readonly FactNode[], refs: RawRefs, edition?
       const path = field ? typePathOf(field.type) : null
       if (!owner || !path) return null
       const module = moduleOf(owner.id)
-      return module ? namedType(module, path, []) : null
+      const named = module ? namedType(module, path, []) : null
+      // shortcut: an unresolved one-letter field type (sink: S) is read as a type parameter of the struct, whose generics the facts do not keep; upgrade by storing them.
+      return named ?? (path.length === 1 && /^[A-Z]\d?$/.test(path[0]) ? 'dyn' : null)
     }
     if (r.k === 'call') {
       const base = typeOf(c, r.base, depth + 1)
-      return base && base !== 'foreign' && base !== 'dyn' ? returnTypeOf(resolver.methodsOf(base.id, r.name), depth) : null // a std receiver's result is unknown
+      return base && base !== 'foreign' && base !== 'dyn' ? returnTypeOf(resolver.methodsOf(base.id, r.name), depth, r.tried) : null // a std receiver's result is unknown
     }
-    if (r.k === 'fcall') return functionReturn(c, r.path, depth)
+    if (r.k === 'fcall') return functionReturn(c, r.path, depth, r.tried)
     if (r.path[0] === 'Self' && r.path.length !== 1) return null
     const t = r.path[0] === 'Self' ? typeOf(c, { k: 'self' }, depth + 1) : namedType(c.module, r.path, c.generics)
-    if (!t && r.ctor) return functionReturn(c, [...r.path, r.ctor], depth) // `module::f(..)`
+    if (!t && r.ctor) return functionReturn(c, [...r.path, r.ctor], depth, r.tried) // `module::f(..)`
     if (!t || t === 'foreign' || t === 'dyn' || !r.ctor) return t === 'dyn' && r.ctor ? null : t
     // `Type::ctor(..)` is a Type only when ctor returns it (or `Result<Type, _>` before a `?`).
     const returned = resolver.methodsOf(t.id, r.ctor).map((m) => byId.get(m)?.data.returns ?? '')
@@ -169,11 +196,11 @@ export function resolveLinks(nodes: readonly FactNode[], refs: RawRefs, edition?
   }
 
   /** The one crate type (or 'foreign') every method in `ids` returns; null when they differ or it is not a plain type. */
-  const returnTypeOf = (ids: readonly string[], depth: number): Known => {
+  const returnTypeOf = (ids: readonly string[], depth: number, tried = false): Known => {
     let out: Known = null
     for (const id of ids) {
       const m = byId.get(id)
-      const path = m?.data.returns ? typePathOf(m.data.returns) : null
+      const path = m?.data.returns ? typePathOf(tried ? okType(m.data.returns) : m.data.returns) : null
       if (!m || !path) return null
       let k: Known
       if (path[0] === 'Self') k = path.length === 1 && m.parent ? ((s) => (s ? { id: s } : null))(resolver.typeOfImpl(m.parent)) : null
@@ -187,9 +214,9 @@ export function resolveLinks(nodes: readonly FactNode[], refs: RawRefs, edition?
     }
     return out
   }
-  const functionReturn = (c: CallRef, path: readonly string[], depth: number): Known => {
+  const functionReturn = (c: CallRef, path: readonly string[], depth: number, tried = false): Known => {
     const r = resolver.resolvePath(c.module, path)
-    return r && !r.external && r.rest.length === 0 && resolver.kindOf(r.id) === 'function' ? returnTypeOf([r.id], depth) : null
+    return r && !r.external && r.rest.length === 0 && resolver.kindOf(r.id) === 'function' ? returnTypeOf([r.id], depth, tried) : null
   }
 
   const namedType = (module: string, path: readonly string[], generics: readonly string[]): Known => {
@@ -209,20 +236,21 @@ export function resolveLinks(nodes: readonly FactNode[], refs: RawRefs, edition?
       const known = c.recv ? typeOf(c, c.recv) : null
       if (known === 'foreign') continue // `v.len()` on a std type is no call into this crate
       if (known && known !== 'dyn') {
-        targets = resolver.methodsOf(known.id, c.method)
-        proven = true
-      } else if (!COMMON_METHODS.has(c.method) && (traitsDeclaring.get(c.method) ?? 0) < 2) {
+        ;({ targets, proven } = settle(resolver.methodsOf(known.id, c.method)))
+      } else if (known === 'dyn') {
+        // A type parameter or dyn/impl Trait receiver can be any implementor: link the trait that declares the method, never one impl.
+        if (!COMMON_METHODS.has(c.method)) targets = (traitsDeclaring.get(c.method) ?? []).slice(0, MAX_METHOD_TARGETS)
+      } else if (!COMMON_METHODS.has(c.method) && (traitsDeclaring.get(c.method)?.length ?? 0) < 2) {
         const home = targetOf(c.from)
-        // A type parameter or dyn/impl Trait receiver reaches trait methods only, never an inherent one.
-        const reachable = resolver.methodsNamed(c.method).filter((m) => { const t = targetOf(m); return (t === null || t === home) && (known !== 'dyn' || isTraitMethod(m)) })
-        targets = reachable.slice(0, MAX_METHOD_TARGETS)
+        const reachable = resolver.methodsNamed(c.method).filter((m) => { const t = targetOf(m); return t === null || t === home })
+        targets = settle(reachable, true).targets
+        if (targets.length > MAX_GUESSED_TARGETS) targets = [] // shortcut: a name on three or more types says nothing; upgrade with receiver inference.
         if (reachable.length > 1) notes.push({ file: c.file, line: c.line, message: `.${c.method}() could be any of ${reachable.length} methods; linked ${targets.length}` })
       }
     } else if (c.path && c.path[0] === 'Self') {
       const self = c.impl ? resolver.typeOfImpl(c.impl) : null
       if (c.path.length === 2) {
-        targets = self ? resolver.methodsOf(self, c.path[1]) : c.impl ? resolver.methodsIn(c.impl, c.path[1]) : []
-        proven = targets.length > 0
+        ;({ targets, proven } = settle(self ? resolver.methodsOf(self, c.path[1]) : c.impl ? resolver.methodsIn(c.impl, c.path[1]) : []))
       }
     } else if (c.path && !c.generics.includes(c.path[0])) {
       const r = resolver.resolvePath(c.module, c.path)
@@ -231,10 +259,9 @@ export function resolveLinks(nodes: readonly FactNode[], refs: RawRefs, edition?
         targets = [r.id]
         proven = true
       } else if (r && (kind === 'struct' || kind === 'enum') && r.rest.length === 1) {
-        targets = resolver.methodsOf(r.id, r.rest[0])
-        proven = true
-      } else if (r && kind === 'trait' && r.rest.length === 1) {
-        targets = resolver.methodsOf(r.id, r.rest[0]) // dispatch is unknown: approximate
+        ;({ targets, proven } = settle(resolver.methodsOf(r.id, r.rest[0])))
+      } else if (r && kind === 'trait' && r.rest.length === 1 && (traitsDeclaring.get(r.rest[0]) ?? []).includes(r.id)) {
+        targets = [r.id] // `Trait::m(x)`: dispatch is unknown, so the trait, approximate
       }
     }
     for (const to of targets) add(c.from, to, 'calls', certain(proven), c.file, c.line)

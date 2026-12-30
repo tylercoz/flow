@@ -9,9 +9,9 @@ export type Recv =
   | { readonly k: 'type'; readonly path: readonly string[]; readonly ctor?: string; readonly tried?: boolean }
   | { readonly k: 'field'; readonly base: Recv; readonly name: string }
   /** `base.name(..)`: the type is what that method returns. */
-  | { readonly k: 'call'; readonly base: Recv; readonly name: string }
+  | { readonly k: 'call'; readonly base: Recv; readonly name: string; readonly tried?: boolean }
   /** `f(..)`: the type is what that function returns. */
-  | { readonly k: 'fcall'; readonly path: readonly string[] }
+  | { readonly k: 'fcall'; readonly path: readonly string[]; readonly tried?: boolean }
   /** An impl Trait or dyn Trait value: the call is a trait method. */
   | { readonly k: 'dyn' }
 
@@ -35,6 +35,8 @@ export const COMMON_METHODS: ReadonlySet<string> = new Set(
   remaining chunk advance chunks_vectored put put_slice is_write_vectored poll_fill_buf consume`.split(/\s+/).filter(Boolean),
 )
 
+/** Std methods that return the T of a Result<T, _> or Option<T>. */
+const UNWRAPS = new Set(['unwrap', 'expect', 'unwrap_or_default'])
 const WRAPPERS = new Set(['Box', 'Rc', 'Arc']) // auto-deref: `b.m()` finds `m` on the inside type
 
 /** Std and prelude type names: a path that names one of these and no item of the crate is a type from outside. */
@@ -82,13 +84,21 @@ function initGuess(e: Node, b: Bindings, tried = false): Recv | null {
       if (f?.type === 'field_expression') {
         const base = receiverOf(f.childForFieldName('value'), b)
         const name = f.childForFieldName('field')?.text
-        return base && name ? { k: 'call', base, name } : null
+        // x.unwrap() and x.expect(..) read like x?: the value inside the Result or Option.
+        const inner = f.childForFieldName('value')
+        if (name && inner && UNWRAPS.has(name) && /^(?:call|await)_expression$/.test(inner.type)) return initGuess(inner, b, true)
+        return base && name ? { k: 'call', base, name, ...(tried ? { tried } : {}) } : null
       }
       if (f?.type !== 'scoped_identifier' && f?.type !== 'identifier') return null
       const segs = f.text.split('::').map((s) => s.trim())
-      if (segs.length < 2) return { k: 'fcall', path: segs }
+      // `Arc::new(x)` holds an x, and method calls on it reach x (auto-deref).
+      const arg = e.childForFieldName('arguments')?.namedChildren[0]
+      if (segs.length === 2 && WRAPPERS.has(segs[0]) && segs[1] === 'new') return arg ? initGuess(arg, b) : null
+      if (segs.length < 2) return { k: 'fcall', path: segs, ...(tried ? { tried } : {}) }
       return { k: 'type', path: segs.slice(0, -1), ctor: segs[segs.length - 1], ...(tried ? { tried } : {}) }
     }
+    case 'await_expression': // `f().await` has the type `f` is declared to return (an async fn signature holds the output type)
+      return e.namedChildren[0] ? initGuess(e.namedChildren[0], b, tried) : null
     case 'try_expression':
       return e.namedChildren[0] ? initGuess(e.namedChildren[0], b, true) : null
     case 'reference_expression':
@@ -112,6 +122,11 @@ function initGuess(e: Node, b: Bindings, tried = false): Recv | null {
   }
 }
 
+/** `mut x` is a `mut_pattern` around the identifier. */
+function unmut(pat: Node | null): Node | null {
+  return pat?.type === 'mut_pattern' ? (pat.namedChildren.find((c) => c.type === 'identifier') ?? pat) : pat
+}
+
 /** Every name bound in one function: its guess, or null when the binding is not a plain typed one. */
 export class Bindings {
   // A guess may depend on other names (`let y = x.m()`), so it is a thunk until looked up.
@@ -129,7 +144,7 @@ export class Bindings {
   }
 
   private param(p: Node): void {
-    const pat = p.childForFieldName('pattern')
+    const pat = unmut(p.childForFieldName('pattern'))
     const t = p.childForFieldName('type')
     if (pat?.type === 'identifier') {
       this.bind(pat.text, t ? typeGuess(t.text) : null)
@@ -147,7 +162,7 @@ export class Bindings {
   private walk(n: Node): void {
     switch (n.type) {
       case 'let_declaration': {
-        const pat = n.childForFieldName('pattern')
+        const pat = unmut(n.childForFieldName('pattern'))
         const t = n.childForFieldName('type')
         const v = n.childForFieldName('value')
         if (pat?.type === 'identifier') {
