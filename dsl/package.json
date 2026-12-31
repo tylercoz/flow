@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "gen:tests": "node scripts/gen-tests.mjs",
     "fetch:crates": "node scripts/fetch-real-crates.mjs",
+    "verify:rust": "node scripts/verify-rust/run.mjs",
     "test": "vitest --run",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",

@@ -1,5 +1,6 @@
 {
   "src/app/app.test.ts": "DslApp",
+  "src/parsers/rust/verifyRust.test.ts": "UnownedTests",
   "src/codelayout/layoutLevel.test.ts": "UnownedTests",
   "src/codelayout/fastLayout.test.ts": "UnownedTests",
   "src/codeapp/crateFiles.test.ts": "UnownedTests",
