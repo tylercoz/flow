@@ -10,11 +10,11 @@ import type { ChartLayout, LevelInput, NodeSizeFn } from '../codelayout/types'
 import type { FactList } from '../facts/types'
 import { rustProfile } from '../facts/rustProfile'
 import type { LanguageProfile } from '../facts/types'
-import { applyHiding, DEFAULT_HIDE_SETTINGS, type HideSettings } from '../hiding/applyHiding'
+import { applyHidingWithInfo, DEFAULT_HIDE_SETTINGS, type HideSettings } from '../hiding/applyHiding'
 import { canGoBack, canOpen, levelOwner, openLevel, parentLevel, setFocus, toggleCollapsed } from './chartLevel'
 import { ChartEdgeView, type ChartEdgeData } from './ChartEdgeView'
 import { ChartNode, type ChartNodeData } from './ChartNode'
-import { computeFit, FIT_PADDING } from './fitView'
+import { computeFit, FIT_ALL_BELOW, FIT_ALL_ZOOM, FIT_PADDING, MIN_FIT_ZOOM } from './fitView'
 import { HidingPanel } from './HidingPanel'
 import { InfoPanel } from './InfoPanel'
 import './codechart.css'
@@ -42,10 +42,11 @@ export interface CodeChartProps {
   layout?: (level: LevelInput, sizes: NodeSizeFn) => Promise<ChartLayout>
 }
 
-// The reader may count a module's macro_rules! definitions under a key of its own; the name is not fixed yet, so any
-// numeric data key that mentions "macro" counts, and a missing one means no claim. shortcut: replace by the real key.
-export function emptyMessage(data: object | undefined, skipped: number): string {
-  const macros = Object.entries(data ?? {}).filter(([k, v]) => /macro/i.test(k) && typeof v === 'number').reduce((s, [, v]) => s + (v as number), 0)
+// Says why a level is empty: a setting hid its items, else only macro_rules! (not drawn), else nothing in it.
+export function emptyMessage(data: { macroRules?: number } | undefined, skipped: number, hiddenPrivate: number, hiddenAny: number): string {
+  if (hiddenPrivate > 0) return `${hiddenPrivate} items hidden by Hide private`
+  if (hiddenAny > 0) return `${hiddenAny} items hidden by the chart settings`
+  const macros = data?.macroRules ?? 0
   if (macros > 0) return `Only macro_rules! here (${macros}): macros are not drawn`
   return `No items in this module${skipped > 0 ? ` (${skipped} skipped, see Problems)` : ''}`
 }
@@ -72,10 +73,11 @@ function Chart({ factList, profile = rustProfile, settings: controlled, onSettin
   const [pointed, setPointed] = useState<{ edge?: string; node?: string }>({})
   const [edgePicked, setEdgePicked] = useState<string | null>(null)
   const fitted = useRef<string>('')
+  const pointerMoved = useRef(true)
   const { fitView, setViewport } = useReactFlow()
   const canvas = useRef<HTMLDivElement>(null)
 
-  const hidden = useMemo(() => applyHiding(factList, settings, profile), [factList, settings, profile])
+  const { list: hidden, hiddenCounts } = useMemo(() => applyHidingWithInfo(factList, settings, profile), [factList, settings, profile])
   const owner = levelOwner(factList, settings)
   const levelId = owner?.id ?? factList.root
   useEffect(() => { onLevelChange?.(levelId) }, [levelId]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -111,7 +113,9 @@ function Chart({ factList, profile = rustProfile, settings: controlled, onSettin
     fitted.current = key
     const { clientWidth: width = 0, clientHeight: height = 0 } = canvas.current ?? {} // the canvas only; the side panels are outside it
     // Own viewport maths, not fitView: it needs no measured nodes, so nothing is clipped at the top edge on first draw.
-    const fit = computeFit(current, width, height)
+    const fit = computeFit(current, width, height, current.nodes.length < FIT_ALL_BELOW ? FIT_ALL_ZOOM : MIN_FIT_ZOOM)
+    pointerMoved.current = false // the pointer rests on whatever the new level drew under it; ignore that until it moves
+    setPointed({})
     setOutside(fit.outside)
     setZoomedOut(fit.outside > 0 || fit.viewport.zoom < 0.7)
     void setViewport(fit.viewport, { duration: 0 })
@@ -157,18 +161,18 @@ function Chart({ factList, profile = rustProfile, settings: controlled, onSettin
         <button type="button" className="cc-side-toggle" aria-pressed={sideOpen} onClick={() => setSideOpen(!sideOpen)}>{sideOpen ? 'Hide panels' : 'Show panels'}</button>
       </div>
       <div className="cc-main">
-      <div className="cc-canvas" ref={canvas}>
+      <div className="cc-canvas" ref={canvas} onPointerMoveCapture={() => { pointerMoved.current = true }}>
         {failureText && <div role="alert" className="cc-alert">{failureText}</div>}
         {!failureText && capped.notice && <div role="status" className="cc-alert cc-notice">{capped.notice}</div>}
         {outside > 0 && <div role="status" className="cc-outside">{outside} more nodes outside the view: <button type="button" onClick={fitAll}>Fit all</button></div>}
         {!current && !failureText && level.nodes.length > 0 && <div role="status" className="cc-progress">Laying out {level.nodes.length} nodes…</div>}
         {!failureText && level.nodes.length === 0 && (
-          <div role="status" className="cc-empty">{emptyMessage(owner?.data, skipped)}</div>
+          <div role="status" className="cc-empty">{emptyMessage(owner?.data, skipped, hiddenCounts[owner?.id ?? ''] ?? 0, childCounts.get(owner?.id ?? '') ?? 0)}</div>
         )}
         <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} nodesDraggable={false} nodesConnectable={false} elementsSelectable minZoom={0.02} proOptions={{ hideAttribution: true }}
           onNodeClick={(_, n) => { setSelected(n.id); setEdgePicked(null); onSelect?.(n.id) }} onPaneClick={() => { setSelected(null); setEdgePicked(null); onSelect?.(null) }}
-          onEdgeClick={(_, e) => { setEdgePicked(e.id); setSelected(null); onSelect?.(null) }} onEdgeMouseEnter={(_, e) => setPointed({ edge: e.id })} onEdgeMouseLeave={() => setPointed({})}
-          onNodeMouseEnter={(_, n) => setPointed({ node: n.id })} onNodeMouseLeave={() => setPointed({})}>
+          onEdgeClick={(_, e) => { setEdgePicked(e.id); setSelected(null); onSelect?.(null) }} onEdgeMouseEnter={(_, e) => { if (pointerMoved.current) setPointed({ edge: e.id }) }} onEdgeMouseLeave={() => setPointed({})}
+          onNodeMouseEnter={(_, n) => { if (pointerMoved.current) setPointed({ node: n.id }) }} onNodeMouseLeave={() => setPointed({})}>
           <Background />
           {zoomedOut && <MiniMap position="bottom-left" style={{ width: 140, height: 90 }} pannable zoomable className="cc-minimap" nodeColor="var(--cc-line)" nodeStrokeWidth={0} maskColor="var(--cc-mask)" />}
         </ReactFlow>

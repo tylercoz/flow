@@ -1506,6 +1506,14 @@ diagram "a narrow canvas starts with the side panels collapsed" e2e file "e2e/co
   use Asserts46
 }
 
+text AssertsCrateVisible "Asserts: the crate-visible toggle starts off and can be switched on"
+diagram "the crate-visible toggle starts off and can be switched on" e2e file "e2e/codechart.spec.ts" {
+  Developer -> ReadOnlyCanvas "ticks Show crate-visible items"
+  box CrateVisibleToggle "Unchecked at first, checked after the click"
+  ReadOnlyCanvas -> CrateVisibleToggle "the box follows the setting"
+  use AssertsCrateVisible
+}
+
 text Asserts47 "Asserts: a Cargo workspace folder gets an alert with its member folders"
 diagram "a Cargo workspace gets an alert naming the member folders" e2e file "e2e/codeapp.spec.ts" {
   Developer -> ReadOnlyCanvas "picks a folder whose Cargo.toml is a workspace"

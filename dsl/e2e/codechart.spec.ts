@@ -144,3 +144,11 @@ test('a narrow canvas starts with the side panels collapsed', async ({ page }) =
   await expect(page.locator('.cc-side')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Show panels' })).toBeVisible()
 }) 
+
+test('the crate-visible toggle starts off and can be switched on', async ({ page }) => {
+  await open(page)
+  const box = page.getByLabel('Show crate-visible items')
+  await expect(box).not.toBeChecked()
+  await box.check()
+  await expect(box).toBeChecked()
+})

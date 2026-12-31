@@ -5,6 +5,12 @@ import { sample } from './sample'
 const labels = infoRows(sample, sample.nodes[0]).map((r) => r.label)
 
 describe('infoRows', () => {
+  it('shows nested items and macro rules counts', () => {
+    const n = { ...sample.nodes.find((x) => x.id === 'c::a::f')!, data: { nestedItems: 3, macroRules: 2 } }
+    const get = (l: string) => infoRows(sample, n).find((r) => r.label === l)!.lines
+    expect(get('Nested items')).toEqual(['3 items inside the body are not shown'])
+    expect(get('Macro rules')).toEqual(['2 macro_rules! items'])
+  })
   it('lists the same rows for every kind, each with at least one line', () => {
     for (const n of sample.nodes) {
       const rows = infoRows(sample, n)

@@ -14,7 +14,7 @@ export function HidingPanel({ settings, profile, names, onChange, shownLinkKinds
   onShownLinkKinds: (kinds: string[]) => void
 }) {
   const all = Object.keys(profile.kinds)
-  const flag = (label: string, key: 'hidePrivate' | 'hideTests' | 'hideApproximate') => (
+  const flag = (label: string, key: 'hidePrivate' | 'showCrateVisible' | 'hideTests' | 'hideApproximate') => (
     <label className="cc-check">
       <input type="checkbox" checked={settings[key]} onChange={(e) => onChange({ ...settings, [key]: e.target.checked })} />
       {label}
@@ -47,6 +47,7 @@ export function HidingPanel({ settings, profile, names, onChange, shownLinkKinds
         <input type="number" min={0} aria-label="Depth" placeholder="all" value={settings.depth ?? ''} onChange={(e) => onChange(setDepth(settings, e.target.value))} />
       </label>
       {flag('Hide private', 'hidePrivate')}
+      {flag('Show crate-visible items', 'showCrateVisible')}
       {flag('Hide tests', 'hideTests')}
       {flag('Hide approximate links', 'hideApproximate')}
       <div>

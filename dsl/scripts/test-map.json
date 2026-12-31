@@ -7,6 +7,7 @@
   "src/codelayout/levelLimits.test.ts": "UnownedTests",
   "src/codeapp/parseInWorker.test.ts": "UnownedTests",
   "src/codechart/chartLevel.test.ts": "UnownedTests",
+  "src/codechart/emptyMessage.test.ts": "UnownedTests",
   "src/codechart/fitView.test.ts": "UnownedTests",
   "src/codechart/infoRows.test.ts": "UnownedTests",
   "src/codelayout/layoutLevel.test.ts": "UnownedTests",

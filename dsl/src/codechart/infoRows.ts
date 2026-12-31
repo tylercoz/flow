@@ -35,6 +35,8 @@ export function infoRows(list: FactList, node: FactNode): InfoRow[] {
     { label: 'Unsafe', lines: flag(d.isUnsafe) },
     { label: 'Self', lines: text(d.selfForm === 'none' ? null : d.selfForm) },
     { label: 'May panic', lines: flag(d.mayPanic) },
+    { label: 'Nested items', lines: d.nestedItems ? [`${d.nestedItems} items inside the body are not shown`] : NONE },
+    { label: 'Macro rules', lines: d.macroRules ? [`${d.macroRules} macro_rules! items`] : NONE },
     { label: 'Fields', lines: fields(d.fields) },
     { label: 'Variants', lines: d.variants && d.variants.length > 0 ? d.variants.map((v) => (v.fields.length > 0 ? `${v.name}(${v.fields.map((f) => `${f.name}: ${f.type}`).join(', ')})` : v.name)) : NONE },
     { label: 'Trait methods', lines: d.signatures && d.signatures.length > 0 ? d.signatures.map((s) => `${s.name}(${s.params.map((p) => `${p.name}: ${p.type}`).join(', ')})${s.returns ? ` -> ${s.returns}` : ''}`) : NONE },
