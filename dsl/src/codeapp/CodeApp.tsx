@@ -6,6 +6,8 @@ import { printFactList } from '../printer/printFactList'
 import { fromDirectory, fromInput, readCrateFiles, type PickedFile } from './crateFiles'
 import { parseInWorker } from './parseInWorker'
 import { missingCargo, workspaceNotice } from './workspaceNotice'
+import { restoreSettings } from './restoreSettings'
+import { TextLines } from './TextLines'
 import { IndexedDbSourceStore, type SourceStore } from './sourceStore'
 import './codeapp.css'
 
@@ -30,25 +32,32 @@ export default function CodeApp({ store: given, parse = parseInWorker }: CodeApp
   const [cargoToml, setCargoToml] = useState<string | undefined>()
   const input = useRef<HTMLInputElement>(null)
 
-  const show = useCallback(async (files: Record<string, string>) => {
+  // `restore`: a reload brings back the saved settings (opened level included); a newly picked folder starts fresh.
+  const show = useCallback(async (files: Record<string, string>, restore: boolean) => {
     setStage('Parsing files…')
     try {
       await nextPaint()
-      setFacts(await parse(files))
+      const list = await parse(files)
+      setSettings(restore ? restoreSettings(list, await store.loadSettings()) : DEFAULT_HIDE_SETTINGS)
+      setFacts(list)
       setCargoToml(files['Cargo.toml'])
       setError(null)
-      setSettings(DEFAULT_HIDE_SETTINGS)
     } catch (e) {
       setError(String(e instanceof Error ? e.message : e))
     } finally {
       setStage(null)
     }
-  }, [parse])
+  }, [parse, store])
 
   // Restore the last crate from the stored sources, not from stored facts: the parser is the single source of truth.
   useEffect(() => {
-    void store.load().then((files) => (files ? show(files) : undefined)).catch((e) => setError(String(e)))
+    void store.load().then((files) => (files ? show(files, true) : undefined)).catch((e) => setError(String(e)))
   }, [store, show])
+
+  const changeSettings = (s: HideSettings) => {
+    setSettings(s)
+    store.saveSettings(s).catch((e) => setError(`Settings not saved: ${String(e)}`))
+  }
 
   const open = async (picked: PickedFile[], rootIsIncluded: boolean) => {
     try {
@@ -57,7 +66,7 @@ export default function CodeApp({ store: given, parse = parseInWorker }: CodeApp
       const files = await readCrateFiles(picked, rootIsIncluded)
       if (!files['Cargo.toml'] && !Object.keys(files).length) { setError('No Cargo.toml or .rs files in that folder'); return }
       await store.save(files)
-      await show(files)
+      await show(files, false)
     } catch (e) {
       setError(String(e instanceof Error ? e.message : e))
     }
@@ -75,6 +84,7 @@ export default function CodeApp({ store: given, parse = parseInWorker }: CodeApp
   const clear = async () => {
     await store.clear()
     setFacts(null)
+    setSettings(DEFAULT_HIDE_SETTINGS)
     setError(null)
   }
 
@@ -109,7 +119,7 @@ export default function CodeApp({ store: given, parse = parseInWorker }: CodeApp
               {notice.members.length > 0 && <><p>Member crate folders:</p><ul>{notice.members.map((m) => <li key={m}><code>{m}</code></li>)}</ul></>}
               <p>{notice.advice}</p>
             </div>
-          ) : facts ? <CodeChart factList={facts} settings={settings} onSettingsChange={setSettings} /> : <p className="ca-empty">{stage ?? 'Open a Rust folder (the one with Cargo.toml).'}</p>}
+          ) : facts ? <CodeChart factList={facts} settings={settings} onSettingsChange={changeSettings} /> : <p className="ca-empty">{stage ?? 'Open a Rust folder (the one with Cargo.toml).'}</p>}
         </section>
         {facts && (
           <aside className="ca-side">
@@ -121,7 +131,7 @@ export default function CodeApp({ store: given, parse = parseInWorker }: CodeApp
             </section>
             <section className="ca-text-wrap" aria-label="DSL text">
               <strong>DSL text (read-only)</strong>
-              <textarea className="ca-text" readOnly value={text} aria-label="Generated DSL text" />
+              <TextLines text={text} label="Generated DSL text" />
             </section>
           </aside>
         )}

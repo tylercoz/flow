@@ -4,6 +4,7 @@
   "src/codelayout/fastLayout.test.ts": "UnownedTests",
   "src/codeapp/crateFiles.test.ts": "UnownedTests",
   "src/codeapp/workspaceNotice.test.ts": "UnownedTests",
+  "src/codeapp/restoreSettings.test.ts": "UnownedTests",
   "src/codelayout/levelLimits.test.ts": "UnownedTests",
   "src/codeapp/parseInWorker.test.ts": "UnownedTests",
   "src/codechart/chartLevel.test.ts": "UnownedTests",

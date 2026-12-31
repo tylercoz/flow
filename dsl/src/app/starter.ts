@@ -1522,6 +1522,14 @@ diagram "a Cargo workspace gets an alert naming the member folders" e2e file "e2
   use Asserts47
 }
 
+text AssertsCrateFolder "Asserts: a folder of crates without its own Cargo.toml gets an alert naming the crates"
+diagram "a folder of crates with no Cargo.toml of its own lists the crates to pick" e2e file "e2e/codeapp.spec.ts" {
+  Developer -> ReadOnlyCanvas "picks a folder that only holds crate folders"
+  box CrateFolderAlert "This folder holds 2 crates: pick one"
+  ReadOnlyCanvas -> CrateFolderAlert "the canvas lists the crates"
+  use AssertsCrateFolder
+}
+
 text Asserts48 "Asserts: an empty module shows No items in this module"
 diagram "an empty module says so" e2e file "e2e/codeapp.spec.ts" {
   Developer -> ReadOnlyCanvas "opens a module with no items"

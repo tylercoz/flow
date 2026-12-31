@@ -18,9 +18,17 @@ test('opens a crate folder, shows chart and text, and restores after reload', as
   await expect(text).toContainText('module foo')
   await expect(page.getByRole('region', { name: 'Problems' })).toBeVisible()
 
+  // Reload keeps the opened level and the settings.
+  await expect(page.locator('.cc-title')).toHaveText('foo')
+  // A narrow canvas starts with the side panels closed.
+  if (await page.getByRole('button', { name: 'Show panels' }).count()) await page.getByRole('button', { name: 'Show panels' }).click()
+  await page.getByLabel('Hide private').check()
   await page.reload()
   await expect(page.locator('.react-flow__node').first()).toBeVisible({ timeout: 30_000 })
   await expect(page.getByLabel('Generated DSL text')).toContainText('crate basic')
+  await expect(page.locator('.cc-title')).toHaveText('foo')
+  if (await page.getByRole('button', { name: 'Show panels' }).count()) await page.getByRole('button', { name: 'Show panels' }).click()
+  await expect(page.getByLabel('Hide private')).toBeChecked()
 
   await page.getByRole('button', { name: 'New project' }).click()
   await expect(page.getByText('Open a Rust folder')).toBeVisible()
@@ -46,6 +54,16 @@ test('a Cargo workspace gets an alert naming the member folders', async ({ page 
   await expect(alert).toContainText('crates/a')
   await expect(alert).toContainText('crates/b')
   await expect(alert).toContainText('Pick one member folder.')
+})
+
+test('a folder of crates with no Cargo.toml of its own lists the crates to pick', async ({ page }) => {
+  await page.goto('/')
+  const lib = (name: string) => ({ [`${name}/Cargo.toml`]: `[package]\nname = "${name}"\n`, [`${name}/src/lib.rs`]: 'pub fn a() {}\n' })
+  await page.getByLabel('Rust folder', { exact: true }).setInputFiles(crate({ ...lib('cli'), ...lib('core') }))
+  const alert = page.locator('.ca-workspace')
+  await expect(alert).toContainText('This folder holds 2 crates: pick one', { timeout: 30_000 })
+  await expect(alert).toContainText('cli')
+  await expect(alert).toContainText('core')
 })
 
 test('an empty module says so', async ({ page }) => {
@@ -75,12 +93,24 @@ test('a dense level hides link labels until a link is hovered, then lights it an
   await expect(page.locator('.react-flow__edge').first()).toBeAttached()
   expect(await page.locator('.react-flow__edge').count()).toBeGreaterThan(60)
   await expect(page.locator('.cc-link-label')).toHaveCount(0)
-  // Point at the middle of the first link's line.
-  const at = await page.locator('.react-flow__edge-interaction').first().evaluate((el) => {
-    const p = el as unknown as SVGGeometryElement
-    const pt = p.getPointAtLength(p.getTotalLength() / 2).matrixTransform(p.getScreenCTM()!)
-    return { x: pt.x, y: pt.y }
+  // The first fit can land after the first draw: wait until the view stops moving.
+  const view = () => page.locator('.react-flow__viewport').getAttribute('style')
+  await expect.poll(async () => { const a = await view(); await page.waitForTimeout(200); return a === (await view()) }).toBe(true)
+  // Point at the middle of a link's line, the first whose middle is not under a node or another link.
+  const at = await page.evaluate(() => {
+    // Longest first: a short link between two stacked nodes is hard to hit.
+    const all = [...document.querySelectorAll('.react-flow__edge-interaction')].sort((a, b) => (b as SVGGeometryElement).getTotalLength() - (a as SVGGeometryElement).getTotalLength())
+    for (const el of all) {
+      const p = el as unknown as SVGGeometryElement
+      const pt = p.getPointAtLength(p.getTotalLength() / 2).matrixTransform(p.getScreenCTM()!)
+      if (document.elementFromPoint(pt.x, pt.y) === el) return { x: pt.x, y: pt.y }
+    }
+    throw new Error('no link middle is free')
   })
+  // The chart ignores the pointer until it moves over the canvas (it may rest on a node the new level drew under it),
+  // so the pointer goes onto the link, off it and back.
+  await page.mouse.move(at.x, at.y, { steps: 5 })
+  await page.mouse.move(at.x + 30, at.y + 30)
   await page.mouse.move(at.x, at.y)
   await expect(page.locator('.react-flow__edge.cc-hot')).toHaveCount(1)
   await expect(page.locator('.cc-link-label')).toHaveCount(1)
@@ -95,7 +125,9 @@ test('a missing Cargo.toml shows an alert', async ({ page }) => {
 
 test('a 300-node level says how many nodes are outside the view, and Fit all clears the note', async ({ page }) => {
   await page.goto('/')
-  const fns = Array.from({ length: 300 }, (_, i) => `pub fn f${i}() { f${(i + 1) % 300}(); }`).join('\n')
+  // Long names: the packed layout fits 300 short-named nodes on screen; these still need more than the canvas.
+  const name = (i: number) => `a_function_with_a_rather_long_name_number_${i}`
+  const fns = Array.from({ length: 300 }, (_, i) => `pub fn ${name(i)}() { ${name((i + 1) % 300)}(); }`).join('\n')
   await page.getByLabel('Rust folder', { exact: true }).setInputFiles(crate({ 'Cargo.toml': '[package]\nname = "big"\n', 'src/lib.rs': fns }))
   const note = page.locator('.cc-outside')
   await expect(note).toContainText('more nodes outside the view', { timeout: 60_000 })

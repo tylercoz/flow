@@ -14,6 +14,9 @@ function membersOf(toml: string | undefined, text: string): string[] {
 
 /** An alert for a folder that is a Cargo workspace or has no crate root; null when the crate read fine. */
 export function workspaceNotice(list: FactList, cargoToml?: string): WorkspaceNotice | null {
+  // A folder of crates without its own Cargo.toml (ripgrep's crates/): the reader names the crate folders it found.
+  const folder = cargoToml === undefined ? list.problems.find((p) => (p.members?.length ?? 0) > 0) : undefined
+  if (folder) return { title: `This folder holds ${folder.members!.length} crates: pick one`, members: [...folder.members!], advice: 'Open one of these folders.' }
   const problem = list.problems.find((p) => /workspace/i.test(p.message))
   const isWorkspace = problem !== undefined || (cargoToml !== undefined && /^\s*\[workspace\]/m.test(cargoToml) && !/^\s*\[package\]/m.test(cargoToml))
   const noRoot = list.nodes.length <= 1 && list.problems.some((p) => /no src\/lib\.rs or src\/main\.rs/.test(p.message))

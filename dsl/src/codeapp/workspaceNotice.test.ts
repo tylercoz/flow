@@ -28,6 +28,13 @@ describe('workspaceNotice', () => {
   })
 })
 
+describe('workspaceNotice for a folder of crates', () => {
+  it('names the crates the reader found when the folder has no Cargo.toml', () => {
+    const l = { ...list([]), problems: [{ file: '', line: null, message: 'not a crate: contains 2 crates. Open one: cli, core', members: ['cli', 'core'] }] } as FactList
+    expect(workspaceNotice(l)).toEqual({ title: 'This folder holds 2 crates: pick one', members: ['cli', 'core'], advice: 'Open one of these folders.' })
+  })
+})
+
 describe('missingCargo', () => {
   it('reports either wording of the reader problem, and nothing for a crate that read fine', () => {
     expect(missingCargo(list(['Cargo.toml not found']))).toMatch(/No Cargo\.toml/)

@@ -17,9 +17,10 @@ describe('stripCommonRoot', () => {
 })
 
 describe('readCrateFiles', () => {
-  it('keeps Cargo.toml and .rs files only, skips build folders, and sorts', async () => {
+  // A nested Cargo.toml is kept: the reader uses it to name member crates and other packages' folders.
+  it('keeps Cargo.toml files and .rs files only, skips build folders, and sorts', async () => {
     const files = await readCrateFiles([f('c\\src\\b.rs'), f('c/target/debug/x.rs'), f('c/README.md'), f('c/Cargo.toml', 'toml'), f('c/src/a.rs'), f('c/sub/Cargo.toml')], true)
-    expect(Object.keys(files)).toEqual(['Cargo.toml', 'src/a.rs', 'src/b.rs'])
+    expect(Object.keys(files).sort()).toEqual(['Cargo.toml', 'src/a.rs', 'src/b.rs', 'sub/Cargo.toml'])
     expect(files['Cargo.toml']).toBe('toml')
   })
   it('leaves paths alone when the root is not included', async () => {

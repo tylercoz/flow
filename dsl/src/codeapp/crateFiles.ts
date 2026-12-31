@@ -23,13 +23,13 @@ export function stripCommonRoot(paths: readonly string[]): string[] {
   return paths.map((p) => p.slice(first.length + 1))
 }
 
-/** Keeps Cargo.toml and every .rs file outside build and VCS folders; returns text by path, sorted. */
+/** Keeps every Cargo.toml and .rs file outside build and VCS folders; returns text by path, sorted. */
 export async function readCrateFiles(picked: readonly PickedFile[], rootIsIncluded = false): Promise<Record<string, string>> {
   const normal = picked.map((f) => ({ path: normalisePath(f.path), read: f.read }))
   const rels = rootIsIncluded ? stripCommonRoot(normal.map((f) => f.path)) : normal.map((f) => f.path)
   const kept = normal
     .map((f, i) => ({ path: rels[i], read: f.read }))
-    .filter((f) => !f.path.split('/').some((s) => SKIPPED_DIRS.has(s)) && (f.path === 'Cargo.toml' || f.path.endsWith('.rs')))
+    .filter((f) => !f.path.split('/').some((s) => SKIPPED_DIRS.has(s)) && (f.path.split('/').pop() === 'Cargo.toml' || f.path.endsWith('.rs')))
   const out: Record<string, string> = {}
   const byPath = new Map(kept.map((f) => [f.path, f]))
   for (const p of sortPaths([...byPath.keys()])) out[p] = await byPath.get(p)!.read()
