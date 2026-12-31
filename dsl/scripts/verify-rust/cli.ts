@@ -1,7 +1,7 @@
 // Bundled by build-cli.mjs and run in node: compares one crate with rustdoc JSON and a SCIP index.
 // Usage: node cli.mjs <crate folder> <work folder> [sub]   (writes <work folder>/result.json and report.md)
 //        node cli.mjs --summary <work folder>...          (prints the tables over several results)
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import type { FactList } from '../../src/facts/types'
@@ -10,22 +10,9 @@ import { parseCrate } from '../../src/parsers/rust/parseCrate'
 import { ITEM_KINDS, REASONS, classifyOursOnly, classifyRustdocOnly, itemsOfFactList, matchItems, visibilityDisagrees, type Context, type Item, type Reason } from './items'
 import { enclosingFn, judgeLinks, recallOf, scipCalls } from './links'
 import { formatCrate, formatSummary, type CrateResult } from './report'
+import { readCrateDir } from './readCrateDir'
 import { flattenRustdoc, type RdDoc } from './rustdoc'
 import { decodeScip } from './scip'
-
-const SKIP = new Set(['target', '.git', 'node_modules'])
-function readDir(root: string): Map<string, string> {
-  const files = new Map<string, string>()
-  const walk = (dir: string, prefix: string): void => {
-    for (const name of readdirSync(dir)) {
-      const full = join(dir, name)
-      if (statSync(full).isDirectory()) { if (!SKIP.has(name)) walk(full, `${prefix}${name}/`) }
-      else if (prefix + name === 'Cargo.toml' || name.endsWith('.rs')) files.set(prefix + name, readFileSync(full, 'utf8'))
-    }
-  }
-  walk(root, '')
-  return files
-}
 
 const SAMPLE = 15
 if (process.argv[2] === '--summary') {
@@ -35,7 +22,7 @@ if (process.argv[2] === '--summary') {
 const [dir, work, sub = '.'] = process.argv.slice(2)
 const require = createRequire(join(process.cwd(), 'package.json'))
 const parser = await createRustParser(require.resolve('web-tree-sitter/web-tree-sitter.wasm'), require.resolve('tree-sitter-rust/tree-sitter-rust.wasm'))
-const files = readDir(dir)
+const files = readCrateDir(dir)
 const list: FactList = parseCrate(files, parser)
 const split = new Map<string, string[]>()
 const source = (file: string): string[] | undefined => {

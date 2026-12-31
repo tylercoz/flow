@@ -54,6 +54,7 @@ export interface FactLink {
   readonly file: string
   readonly line: number
   readonly count?: number // set when hiding merges links onto one pair; absent means 1
+  readonly source?: 'scip' // set when a compiler fact (rust-analyzer SCIP) proved or added the link
 }
 
 /** A note about input the parser could not read. Never a crash. */

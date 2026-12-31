@@ -1,5 +1,5 @@
 // Runs the real Rust tools on a copy of a crate: rustdoc JSON (nightly) and a SCIP index (rust-analyzer).
-// Usage: node gen.mjs <crate folder> <work folder> [--bin NAME] [--sub path/in/crate] [--features a,b]
+// Usage: node gen.mjs <crate folder> <work folder> [--bin NAME] [--sub path/in/crate] [--features a,b] [--no-rustdoc]
 // The crate is copied first, because cargo writes into the folder it builds (never build inside real-crates).
 import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
@@ -43,9 +43,9 @@ function enableFeatures() {
 if (features) enableFeatures()
 // Rustdoc JSON. --document-private-items and --document-hidden-items so every item is in the file (the parser reads #[doc(hidden)] items too); default features.
 const doc = ['+nightly', 'rustdoc', bin ? '--bin' : '--lib', ...(bin ? [bin] : []), '--', '-Z', 'unstable-options', '--output-format', 'json', '--document-private-items', '--document-hidden-items']
-const docOk = run('cargo', doc, TEN_MIN)
+const docOk = args.includes('--no-rustdoc') || run('cargo', doc, TEN_MIN)
 const json = existsSync(join(target, 'doc')) ? readdirSync(join(target, 'doc')).filter((f) => f.endsWith('.json')) : []
-console.log('rustdoc json:', docOk ? json.map((f) => `${f} ${Math.round(statSync(join(target, 'doc', f)).size / 1024)} KB`).join(', ') : 'FAILED')
+if (!args.includes('--no-rustdoc')) console.log('rustdoc json:', docOk ? json.map((f) => `${f} ${Math.round(statSync(join(target, 'doc', f)).size / 1024)} KB`).join(', ') : 'FAILED')
 
 // SCIP. rust-analyzer runs build scripts, so it needs the linker config too.
 const scip = join(work, 'index.scip')
