@@ -1572,6 +1572,15 @@ diagram "a 300-node level says how many nodes are outside the view, and Fit all 
   Developer -> OutsideNote "presses Fit all"
   use Asserts52
 }
+
+text Asserts53 "Asserts: compiler facts make a link proven, survive a reload, and can be removed"
+diagram "compiler facts make a link proven, survive a reload, and can be removed" e2e file "e2e/codeapp.spec.ts" {
+  Developer -> ReadOnlyCanvas "loads a .flowfacts.json file"
+  box ProvenLink "Link: calls proven"
+  ReadOnlyCanvas -> ProvenLink "the chart merges the compiler calls"
+  Developer -> ProvenLink "removes the facts and the link is approximate again"
+  use Asserts53
+}
 `
 
 // The files of a new project: the starter text, its unit tests and its end-to-end views.

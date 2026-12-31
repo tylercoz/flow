@@ -1,0 +1,1 @@
+{"format":1,"tool":{"rustAnalyzer":"rust-analyzer 1.101.0","rustc":"rustc 1.101.0"},"crate":{"name":"cf","version":"0.1.0"},"ids":["cf::other","cf::<B>::go","cf::gone"],"files":["src/lib.rs"],"calls":[[0,1,0,9],[0,2,0,9]],"opaque":[]}

@@ -134,3 +134,38 @@ test('a 300-node level says how many nodes are outside the view, and Fit all cle
   await note.getByRole('button', { name: 'Fit all' }).click()
   await expect(note).toHaveCount(0)
 })
+
+// A crate with one name-only call that the compiler contradicts (`other` calls B::go, not A::go).
+const CF_SRC = 'pub struct A;\nimpl A { pub fn go(&self) {} }\npub struct B;\nimpl B { pub fn go(&self) {} }\npub fn run(a: &A) {\n    a.go();\n}\npub fn other(x: &Missing) {\n    x.go();\n}\n'
+const cfCrate = () => crate({ 'Cargo.toml': '[package]\nname = "cf"\nversion = "0.1.0"\n', 'src/lib.rs': CF_SRC })
+
+test('compiler facts make a link proven, survive a reload, and can be removed', async ({ page }) => {
+  const errors: Error[] = []
+  page.on('pageerror', (e) => errors.push(e))
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Load compiler facts' })).toHaveCount(0)
+  await page.getByLabel('Rust folder', { exact: true }).setInputFiles(cfCrate())
+  const text = page.getByLabel('Generated DSL text')
+  await expect(text).toContainText('approximate', { timeout: 30_000 })
+  await expect(page.getByRole('button', { name: 'Remove compiler facts' })).toHaveCount(0)
+
+  // A file for another crate is refused and changes nothing.
+  await page.getByLabel('Compiler facts file').setInputFiles('src/compilerfacts/testdata/wrong-crate.flowfacts.json')
+  await expect(page.getByRole('alert')).toContainText('not cf')
+  await expect(text).toContainText('approximate')
+
+  await page.getByLabel('Compiler facts file').setInputFiles('src/compilerfacts/testdata/cf.flowfacts.json')
+  const status = page.getByRole('status', { name: 'Compiler facts' })
+  await expect(status).toHaveText('Compiler facts: 1 proven added, 1 approximate dropped, 1 unknown')
+  await expect(text).not.toContainText('approximate')
+  await expect(text).toContainText('calls proven')
+
+  await page.reload()
+  await expect(page.getByRole('status', { name: 'Compiler facts' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByLabel('Generated DSL text')).not.toContainText('approximate')
+
+  await page.getByRole('button', { name: 'Remove compiler facts' }).click()
+  await expect(page.getByRole('status', { name: 'Compiler facts' })).toHaveCount(0)
+  await expect(page.getByLabel('Generated DSL text')).toContainText('approximate')
+  expect(errors).toEqual([])
+})

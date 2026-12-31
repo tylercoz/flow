@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CodeChart } from '../codechart/CodeChart'
+import { mergeCompilerFacts } from '../compilerfacts/mergeCompilerFacts'
+import { cargoVersion, parseSidecar, sidecarMismatch, type Sidecar } from '../compilerfacts/sidecar'
 import type { FactList } from '../facts/types'
 import { DEFAULT_HIDE_SETTINGS, type HideSettings } from '../hiding/applyHiding'
 import { printFactList } from '../printer/printFactList'
@@ -30,7 +32,9 @@ export default function CodeApp({ store: given, parse = parseInWorker }: CodeApp
   const [error, setError] = useState<string | null>(null)
   const [stage, setStage] = useState<string | null>(null)
   const [cargoToml, setCargoToml] = useState<string | undefined>()
+  const [sidecar, setSidecar] = useState<Sidecar | null>(null)
   const input = useRef<HTMLInputElement>(null)
+  const factsInput = useRef<HTMLInputElement>(null)
 
   // `restore`: a reload brings back the saved settings (opened level included); a newly picked folder starts fresh.
   const show = useCallback(async (files: Record<string, string>, restore: boolean) => {
@@ -40,6 +44,7 @@ export default function CodeApp({ store: given, parse = parseInWorker }: CodeApp
       const list = await parse(files)
       setSettings(restore ? restoreSettings(list, await store.loadSettings()) : DEFAULT_HIDE_SETTINGS)
       setFacts(list)
+      setSidecar(restore ? await store.loadFacts() : null)
       setCargoToml(files['Cargo.toml'])
       setError(null)
     } catch (e) {
@@ -81,20 +86,39 @@ export default function CodeApp({ store: given, parse = parseInWorker }: CodeApp
     }
   }
 
+  const loadSidecar = async (file: File) => {
+    const parsed = parseSidecar(await file.text())
+    const why = typeof parsed === 'string' ? parsed : facts ? sidecarMismatch(parsed, facts.root, cargoVersion(cargoToml)) : 'Open a Rust folder first'
+    if (why || typeof parsed === 'string') { setError(why); return }
+    setError(null)
+    setSidecar(parsed)
+    store.saveFacts(parsed).catch((e) => setError(`Compiler facts not saved: ${String(e)}`))
+  }
+
+  const removeSidecar = () => {
+    setSidecar(null)
+    store.saveFacts(null).catch((e) => setError(String(e)))
+  }
+
   const clear = async () => {
     await store.clear()
+    setSidecar(null)
     setFacts(null)
     setSettings(DEFAULT_HIDE_SETTINGS)
     setError(null)
   }
 
+  // The parsed list stays as read; compiler facts are applied on top, so removing them restores it.
+  const merged = useMemo(() => (facts && sidecar ? mergeCompilerFacts(facts, sidecar) : null), [facts, sidecar])
+  const shown = merged?.list ?? facts
+
   // Printing thousands of nodes blocks the page, so the chart gets its turn first.
   const [text, setText] = useState('')
   useEffect(() => {
-    if (!facts) return
-    const id = setTimeout(() => setText(printFactList(facts)), 50)
+    if (!shown) return
+    const id = setTimeout(() => setText(printFactList(shown)), 50)
     return () => clearTimeout(id)
-  }, [facts])
+  }, [shown])
   const notice = useMemo(() => (facts ? workspaceNotice(facts, cargoToml) : null), [facts, cargoToml])
   const noCargo = useMemo(() => (facts ? missingCargo(facts) : null), [facts])
 
@@ -106,7 +130,12 @@ export default function CodeApp({ store: given, parse = parseInWorker }: CodeApp
         {/* Also the entry the browser tests use: a picker dialog cannot be driven. */}
         <input ref={input} type="file" aria-label="Rust folder" className="ca-input" multiple {...{ webkitdirectory: '' }}
           onChange={(e) => { if (e.target.files?.length) void open(fromInput(e.target.files), true); e.target.value = '' }} />
+        {facts && !notice && <button type="button" onClick={() => factsInput.current?.click()}>Load compiler facts</button>}
+        {sidecar && <button type="button" onClick={removeSidecar}>Remove compiler facts</button>}
+        <input ref={factsInput} type="file" aria-label="Compiler facts file" className="ca-input" accept=".flowfacts.json,.json"
+          onChange={(e) => { const f = e.target.files?.[0]; if (f) void loadSidecar(f); e.target.value = '' }} />
         {stage && <span role="status">{stage}</span>}
+        {merged && <span role="status" aria-label="Compiler facts">Compiler facts: {merged.stats.added + merged.stats.upgraded} proven added, {merged.stats.dropped} approximate dropped, {merged.stats.unknown} unknown</span>}
         {facts && <strong>{facts.root}</strong>}
       </header>
       {error && <div role="alert" className="ca-error">{error}</div>}
@@ -119,7 +148,7 @@ export default function CodeApp({ store: given, parse = parseInWorker }: CodeApp
               {notice.members.length > 0 && <><p>Member crate folders:</p><ul>{notice.members.map((m) => <li key={m}><code>{m}</code></li>)}</ul></>}
               <p>{notice.advice}</p>
             </div>
-          ) : facts ? <CodeChart factList={facts} settings={settings} onSettingsChange={changeSettings} /> : <p className="ca-empty">{stage ?? 'Open a Rust folder (the one with Cargo.toml).'}</p>}
+          ) : facts ? <CodeChart factList={shown ?? facts} settings={settings} onSettingsChange={changeSettings} /> : <p className="ca-empty">{stage ?? 'Open a Rust folder (the one with Cargo.toml).'}</p>}
         </section>
         {facts && (
           <aside className="ca-side">
