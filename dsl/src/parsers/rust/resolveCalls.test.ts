@@ -64,3 +64,19 @@ describe('receiver helpers', () => {
     expect(COMMON_METHODS.has('lonely')).toBe(false)
   })
 })
+
+describe('calls that stay outside the crate (R5)', () => {
+  const crate = async (lib: string) => parseCrate(new Map([['Cargo.toml', '[package]\nname = "c"\n'], ['src/lib.rs', lib]]), await nodeParser)
+  const calls = (l: Awaited<ReturnType<typeof crate>>) => l.links.filter((k) => k.kind === 'calls').map((k) => `${k.from}>${k.to}`)
+
+  it('drops a builder chain on an outside type, keeps the chain after a std accessor', async () => {
+    const list = await crate('use ext::Builder;\nstruct B;\nimpl B { fn width(&self) {} fn go(&self) {} }\nfn a() { Builder::new().width(1); }\nfn b(b: Builder) { b.get().go(); }\n')
+    expect(calls(list)).toEqual(['c::b>c::<B>::go'])
+  })
+
+  it('counts calls with an unknown receiver and a name on three types, and links none', async () => {
+    const list = await crate('struct A; struct B; struct C;\nimpl A { fn zap(&self) {} }\nimpl B { fn zap(&self) {} }\nimpl C { fn zap(&self) {} }\nfn f(x: Q) { x.zap(); }\n')
+    expect(calls(list)).toEqual([])
+    expect(list.nodes.find((n) => n.id === 'c::f')?.data.unresolvedCalls).toBe(1)
+  })
+})

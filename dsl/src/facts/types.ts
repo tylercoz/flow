@@ -28,6 +28,7 @@ export interface NodeData {
   readonly selfForm?: SelfForm // method
   readonly mayPanic?: boolean
   readonly nestedItems?: number // function, method: fns, structs, enums, traits and impls written inside the body; not nodes
+  readonly unresolvedCalls?: number // function: calls with an unknown receiver and a name on several types, left unlinked
   readonly macroRules?: number // module: `macro_rules!` definitions it holds; not nodes
 }
 

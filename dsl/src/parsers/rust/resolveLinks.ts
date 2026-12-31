@@ -56,11 +56,12 @@ function externalNode(name: string): FactNode {
   return { id: name, kind: 'external', name, parent: null, file: '', lines: [0, 0], visibility: 'pub', attrs: [], isTest: false, doc: null, data: {} }
 }
 
-export function resolveLinks(nodes: readonly FactNode[], refs: RawRefs, edition?: string): { links: FactLink[]; externals: FactNode[]; problems: Problem[]; notes: Problem[] } {
+export function resolveLinks(nodes: readonly FactNode[], refs: RawRefs, edition?: string): { links: FactLink[]; externals: FactNode[]; problems: Problem[]; notes: Problem[]; unresolved: Map<string, number> } {
   const resolver = new NameResolver(nodes, refs.uses, refs.impls, edition)
   const taken = new Set(nodes.map((n) => n.id))
   const externals = new Map<string, FactNode>()
   const problems: Problem[] = []
+  const unresolved = new Map<string, number>() // calls per function dropped because the receiver is unknown and the name is too common
   const notes: Problem[] = [] // informational: kept out of the problem list
   const links = new Map<string, FactLink>()
 
@@ -178,7 +179,10 @@ export function resolveLinks(nodes: readonly FactNode[], refs: RawRefs, edition?
     }
     if (r.k === 'call') {
       const base = typeOf(c, r.base, depth + 1)
-      return base && base !== 'foreign' && base !== 'dyn' ? returnTypeOf(resolver.methodsOf(base.id, r.name), depth, r.tried) : null // a std receiver's result is unknown
+      // shortcut: a builder-style call on an outside type (`h2::Builder::new().window(1)`) stays outside; std accessors (`get`, `unwrap`, `iter`) may hand back a crate type, so they end the chain as unknown. Upgrade by reading return types of outside items.
+      // A test or example target names its own crate as an outside one, so the rule would drop right links there.
+      if (base === 'foreign') return COMMON_METHODS.has(r.name) || c.from.includes('#target') ? null : 'foreign'
+      return base && base !== 'dyn' ? returnTypeOf(resolver.methodsOf(base.id, r.name), depth, r.tried) : null
     }
     if (r.k === 'fcall') return functionReturn(c, r.path, depth, r.tried)
     if (r.path[0] === 'Self' && r.path.length !== 1) return null
@@ -244,7 +248,11 @@ export function resolveLinks(nodes: readonly FactNode[], refs: RawRefs, edition?
         const home = targetOf(c.from)
         const reachable = resolver.methodsNamed(c.method).filter((m) => { const t = targetOf(m); return t === null || t === home })
         targets = settle(reachable, true).targets
-        if (targets.length > MAX_GUESSED_TARGETS) targets = [] // shortcut: a name on three or more types says nothing; upgrade with receiver inference.
+        // shortcut: a name on three or more types says nothing; upgrade with receiver inference.
+        if (targets.length > MAX_GUESSED_TARGETS) {
+          targets = []
+          unresolved.set(c.from, (unresolved.get(c.from) ?? 0) + 1)
+        }
         if (reachable.length > 1) notes.push({ file: c.file, line: c.line, message: `.${c.method}() could be any of ${reachable.length} methods; linked ${targets.length}` })
       }
     } else if (c.path && c.path[0] === 'Self') {
@@ -266,5 +274,5 @@ export function resolveLinks(nodes: readonly FactNode[], refs: RawRefs, edition?
     }
     for (const to of targets) add(c.from, to, 'calls', certain(proven), c.file, c.line)
   }
-  return { links: [...links.values()], externals: [...externals.values()], problems, notes }
+  return { links: [...links.values()], externals: [...externals.values()], problems, notes, unresolved }
 }

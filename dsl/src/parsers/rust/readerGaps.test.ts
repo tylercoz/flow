@@ -79,3 +79,24 @@ describe('files of other packages', () => {
     expect(by('Cargo.toml')).toBe('other packages, not read: crates/a, crates/b, vendor/z')
   })
 })
+
+describe('items written by a macro_rules transcriber', () => {
+  it('takes pub and unsafe from the macro that writes the fn, wherever it is defined', async () => {
+    const list = await read({
+      'src/lib.rs': '#[macro_use]\nmod macros;\nffi_fn! {\n    /// Frees.\n    fn free(x: u8) {}\n}\nffi_fn! { pub(crate) fn kept() {} }\n',
+      'src/macros.rs': 'macro_rules! ffi_fn {\n    ($(#[$d:meta])* fn $name:ident($($a:ident: $t:ty),*) $body:block) => {\n        #[no_mangle]\n        pub unsafe extern "C" fn $name($($a: $t),*) $body\n    };\n}\n',
+    })
+    const free = list.nodes.find((n) => n.id === 'c::free')
+    expect(free?.visibility).toBe('pub')
+    expect(free?.data.isUnsafe).toBe(true)
+    expect(list.nodes.find((n) => n.id === 'c::kept')?.visibility).toBe('pub(crate)')
+  })
+})
+
+describe('a folder of crates', () => {
+  it('lists the crate folders inside a folder with no Cargo.toml', async () => {
+    const files = new Map([['grep/Cargo.toml', '[package]\nname = "grep"\n'], ['grep/src/lib.rs', ''], ['ignore/Cargo.toml', '[package]\nname = "ignore"\n'], ['ignore/src/lib.rs', ''], ['ignore/tests/Cargo.toml', '']])
+    const list = parseCrate(files, await nodeParser)
+    expect(list.problems).toEqual([{ file: '', line: null, message: 'not a crate: contains 2 crates. Open one: grep, ignore', members: ['grep', 'ignore'] }])
+  })
+})

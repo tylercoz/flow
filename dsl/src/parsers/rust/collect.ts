@@ -212,6 +212,7 @@ export class Collector {
   readonly read = new Set<string>() // files whose text was parsed
   readonly skippedMacros: Problem[] = [] // module-level macro calls that hold items but were not read
 
+  private readonly macroFns = new Map<string, { visibility: Visibility; isUnsafe: boolean }>() // fn-writing macro_rules by name
   private macroRules = 0 // `macro_rules!` seen by the current gather
   private readonly files: ReadonlyMap<string, string>
   private readonly active: string[] = [] // module files being read, to stop #[path] loops
@@ -242,7 +243,26 @@ export class Collector {
     this.active.pop()
     if (doc) this.nodes[0] = { ...this.nodes[0], doc }
     this.withForeign(0, foreign)
+    this.applyMacroFns()
     this.readTargets(name)
+  }
+
+  /** In `ffi_fn! { fn f() {} }` the tokens hold no `pub`: the macro writes `pub extern fn`, so remember what it writes. */
+  private noteMacroFn(def: Node): void {
+    const name = def.childForFieldName('name')?.text
+    const m = name ? /\b(pub(?:\s*\([^)]*\))?)\s+((?:(?:extern(?:\s+"[^"]*")?|unsafe|async|const)\s+)*)fn\s+\$/.exec(def.text) : null
+    if (!name || !m) return
+    const visibility = m[1].replace(/\s+/g, '') as Visibility // pub, pub(crate), pub(super); pub(in x) keeps its text
+    this.macroFns.set(name, { visibility: visibility.startsWith('pub(in') ? 'pub(in path)' : visibility, isUnsafe: /\bunsafe\b/.test(m[2]) })
+  }
+
+  /** Gives macro-written fns that show no visibility of their own the one their macro writes. Runs last: the macro may live in a later file. */
+  private applyMacroFns(): void {
+    this.nodes.forEach((n, i) => {
+      if (n.kind !== 'function' || n.visibility !== 'private') return
+      const w = this.macroFns.get((n.attrs.find((a) => a.startsWith('macro:')) ?? '').slice(6))
+      if (w) this.nodes[i] = { ...n, visibility: w.visibility, data: { ...n.data, ...(w.isUnsafe ? { isUnsafe: true } : {}) } }
+    })
   }
 
   /** Keeps the fns of `extern { }` blocks on the module node; no key when there are none. */
@@ -336,7 +356,10 @@ export class Collector {
     kids.forEach((child, idx) => {
       if (child.type in ITEM_KINDS && !isBroken(child, scope.errors)) items.push({ kids, idx, seg: child.type === 'impl_item' ? implSegment(child) : (child.childForFieldName('name')?.text ?? ''), scope })
       else if (child.type in CONST_FORMS) scope.consts.push({ name: child.childForFieldName('name')?.text ?? '', form: CONST_FORMS[child.type], type: squash(child.childForFieldName('type') ?? child), line: line(child) })
-      else if (child.type === 'macro_definition') this.macroRules++
+      else if (child.type === 'macro_definition') {
+        this.macroRules++
+        this.noteMacroFn(child)
+      }
       else if (child.type === 'use_declaration') this.readUse(child, scope)
       else if (child.type === 'foreign_mod_item') this.readForeign(child, scope)
       else if (child.type === 'macro_invocation') this.wrapper(child, scope, items, trees, depth)

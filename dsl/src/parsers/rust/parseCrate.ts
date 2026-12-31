@@ -44,6 +44,16 @@ export function parseCrate(files: ReadonlyMap<string, string>, parser: RustParse
     root.readCrate('crate', undefined, null)
     return { language: 'rust', root: 'crate', nodes: root.nodes, links: [], problems: [{ file: 'Cargo.toml', line: null, message: `Cargo workspace, not a crate. ${open}` }] }
   }
+  // A folder of crates (ripgrep's `crates/`): no Cargo.toml here, so no crate. The app lists the members.
+  if (!byPath.has('Cargo.toml')) {
+    const dirs = sorted.filter((p) => p.endsWith('/Cargo.toml')).map((p) => p.slice(0, -'/Cargo.toml'.length))
+    const crates = dirs.filter((d) => !dirs.some((o) => d.startsWith(`${o}/`)))
+    if (crates.length > 0) {
+      const root = new Collector(new Map(), parser)
+      root.readCrate('crate', undefined, null)
+      return { language: 'rust', root: 'crate', nodes: root.nodes, links: [], problems: [{ file: '', line: null, message: `not a crate: contains ${crates.length} crates. Open one: ${crates.join(', ')}`, members: crates }] }
+    }
+  }
   // A [lib] path wins, then src/lib.rs, then the binaries.
   const rootFile = [cargo.libPath ?? 'src/lib.rs', 'src/main.rs', ...cargo.bins.map((b) => b.path)].find((p) => byPath.has(p)) ?? null
   const name = cargo.name?.replace(/-/g, '_') ?? 'crate' // Rust turns `-` in a package name into `_` in paths
@@ -70,7 +80,7 @@ export function parseCrate(files: ReadonlyMap<string, string>, parser: RustParse
   return {
     language: 'rust',
     root: name,
-    nodes: [...collector.nodes, ...linked.externals],
+    nodes: [...collector.nodes.map((n) => (linked.unresolved.has(n.id) ? { ...n, data: { ...n.data, unresolvedCalls: linked.unresolved.get(n.id) } } : n)), ...linked.externals],
     links: linked.links,
     problems: capProblems([...summary, ...collector.problems, ...skipped, ...linked.problems]),
   }
