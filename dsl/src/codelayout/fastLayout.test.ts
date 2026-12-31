@@ -1,7 +1,7 @@
 import ELK from 'elkjs/lib/elk.bundled.js'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { FactLink, FactNode } from '../facts/types'
-import { assignLayers } from './fastLayout'
+import { assignLayers, fastLayout } from './fastLayout'
 import { linksThroughOtherNodes, routeCrosses } from './linkCrossings'
 import { layoutLevel, setLayoutElk } from './layoutLevel'
 import { nodeSize } from './nodeSize'
@@ -55,5 +55,27 @@ describe('layoutLevel on big levels', () => {
     const routed = linksThroughOtherNodes(out)
     console.log(`links through other nodes: straight ${straight} of ${out.edges.length}, routed ${routed}`)
     expect(routed).toBeLessThan(straight / 4)
+  })
+
+  // Real case (anyhow `error`, 36 nodes): mostly impl blocks of a few types with few links between them was a flat strip
+  // fitted at 0.29 on a 1280x800 canvas. Packed, it fits at 0.5 or more, and each impl shares its type's column.
+  it('packs a level of types and their impls near 1.6:1 with impls in their type column', async () => {
+    const nodes: FactNode[] = []
+    for (let t = 0; t < 6; t++) {
+      nodes.push({ ...node(`T${t}`), kind: 'struct' })
+      for (let i = 0; i < 5; i++) nodes.push({ ...node(`impl${t}_${i}`), kind: 'impl', name: `T${t} as Trait${i}`, data: { target: `T${t}`, trait: `Trait${i}` } })
+    }
+    const links = Array.from({ length: 6 }, (_, t) => link(`impl${t}_0`, `T${(t + 1) % 6}`))
+    const chosen = await layoutLevel({ nodes, links }, nodeSize)
+    expect(Math.min(1, 1280 / chosen.width, 800 / chosen.height)).toBeGreaterThanOrEqual(0.5)
+    const out = fastLayout(nodes.map((n) => ({ id: n.id, ...nodeSize(n), group: (n.data as { target?: string }).target })), links.map((l, i) => ({ id: String(i), from: l.from, to: l.to })))
+    expect(out.width / out.height).toBeGreaterThan(1)
+    expect(out.width / out.height).toBeLessThan(2.4)
+    const box = new Map(out.nodes.map((n) => [n.id, n]))
+    const sameColumn = nodes.filter((n) => n.kind === 'impl').filter((n) => {
+      const [a, b] = [box.get(n.id)!, box.get((n.data as { target: string }).target)!]
+      return a.x < b.x + b.width && b.x < a.x + a.width
+    }).length
+    expect(sameColumn).toBeGreaterThanOrEqual(20) // of 30; a group may wrap to the next column
   })
 })

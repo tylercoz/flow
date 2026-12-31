@@ -7,12 +7,11 @@ import type { ChartNodeBox } from './types'
 // the free gutters between columns and channels between bands (or round the outside). shortcut: routes may overlap each
 // other and a link with no clean route stays straight.
 
-const COL_GAP = 70
+const COL_GAP = 50
 const ROW_GAP = 20
-const BAND_GAP = 60
+const BAND_GAP = 50
 const SWEEPS = 4
 const ASPECT = 1.6
-const MAX_COLUMN_HEIGHT_NODES = 12 // a layer taller than this splits into side-by-side columns
 
 export interface FastEdge { id: string; from: string; to: string }
 export interface FastLayout { nodes: ChartNodeBox[]; points: Map<string, { x: number; y: number }[]>; width: number; height: number }
@@ -48,7 +47,8 @@ export function assignLayers(ids: string[], edges: FastEdge[]): Map<string, numb
   return layer
 }
 
-export function fastLayout(nodes: { id: string; width: number; height: number }[], edges: FastEdge[]): FastLayout {
+/** `group`: a node to keep next to (an impl names its type), so it shares that node's column. */
+export function fastLayout(nodes: { id: string; width: number; height: number; group?: string }[], edges: FastEdge[]): FastLayout {
   const layer = assignLayers(nodes.map((n) => n.id), edges)
   const depth = Math.max(0, ...layer.values()) + 1
   const layers: string[][] = Array.from({ length: depth }, () => [])
@@ -70,17 +70,27 @@ export function fastLayout(nodes: { id: string; width: number; height: number }[
     }
   }
 
-  // Columns: a tall layer splits so no column holds more than MAX_COLUMN_HEIGHT_NODES nodes.
+  // Layers stay in order (sorted within a layer) but share columns of equal height, so a short layer leaves no half
+  // empty column and a few deep layers do not make a thin tall strip. The column height is the one whose drawing fits
+  // a 1.6:1 canvas at the largest scale; then it is one band, so the band wrap below only acts on a single wide column.
   const size = new Map(nodes.map((n) => [n.id, n]))
-  const columns: string[][] = layers.flatMap((l) => {
-    const cols = Math.max(1, Math.ceil(l.length / MAX_COLUMN_HEIGHT_NODES))
-    const per = Math.ceil(l.length / cols)
-    return Array.from({ length: cols }, (_, c) => l.slice(c * per, (c + 1) * per)).filter((c) => c.length)
+  const sequence = grouped(layers.flat(), new Map(nodes.flatMap((n) => (n.group && n.group !== n.id ? [[n.id, n.group] as const] : []))))
+  const split = (rows: number) => Array.from({ length: Math.ceil(sequence.length / rows) }, (_, c) => sequence.slice(c * rows, (c + 1) * rows))
+  const extent = (cols: string[][]) => ({
+    w: cols.reduce((s, c) => s + Math.max(...c.map((id) => size.get(id)!.width)) + COL_GAP, -COL_GAP),
+    h: Math.max(...cols.map((c) => c.reduce((s, id) => s + size.get(id)!.height + ROW_GAP, -ROW_GAP))),
   })
+  const fitScale = (rows: number) => { const e = extent(split(rows)); return Math.min(ASPECT / e.w, 1 / e.h) }
+  // Nodes are about 3 to 5 times wider than tall, so the best column height is near sqrt(n); 3 sqrt(n) bounds the search.
+  let [best, bestScale] = [1, fitScale(1)]
+  for (let rows = 2; rows <= Math.min(sequence.length, Math.ceil(3 * Math.sqrt(sequence.length))); rows++) {
+    const s = fitScale(rows)
+    if (s > bestScale) [best, bestScale] = [rows, s]
+  }
+  const columns = sequence.length ? split(best) : []
   const colW = columns.map((c) => Math.max(...c.map((id) => size.get(id)!.width)))
   const colH = columns.map((c) => c.reduce((s, id) => s + size.get(id)!.height + ROW_GAP, -ROW_GAP))
-  const area = colW.reduce((s, w, i) => s + (w + COL_GAP) * (colH[i] + BAND_GAP), 0)
-  const target = Math.max(Math.max(...colW), Math.sqrt(area * ASPECT))
+  const target = Infinity
 
   const boxes: ChartNodeBox[] = []
   const grid = new Map<string, Cell>()
@@ -110,6 +120,15 @@ export function fastLayout(nodes: { id: string; width: number; height: number }[
     points.set(e.id, routeCrosses(straight, others) ? route(a, b, grid.get(e.from)!, grid.get(e.to)!, bands, width, others) ?? straight : straight)
   }
   return { nodes: boxes, points, width, height: y + bandH }
+}
+
+// Members of a group move to just after its first member (the type itself first, when it is in the level).
+function grouped(ids: string[], group: Map<string, string>): string[] {
+  const key = (id: string) => group.get(id) ?? id
+  const first = new Map<string, number>()
+  ids.forEach((id, i) => { if (!first.has(key(id))) first.set(key(id), i) })
+  const index = new Map(ids.map((id, i) => [id, i]))
+  return [...ids].sort((a, b) => first.get(key(a))! - first.get(key(b))! || Number(group.has(a)) - Number(group.has(b)) || index.get(a)! - index.get(b)!)
 }
 
 type Point = { x: number; y: number }

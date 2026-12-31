@@ -13,6 +13,9 @@ const LANE_STEP = LABEL_HEIGHT + 16
 // ELK needs seconds beyond this (measured, no labels: 60 nodes/160 links 0.4 s, 150/430 7.6 s); bigger levels use fastLayout.
 export const ELK_MAX_NODES = 60
 export const ELK_MAX_LINKS = 180
+// About the canvas at a common window size (1.6 wide : 1). Only used to pick between two layouts of one level.
+const TARGET_CANVAS = { width: 1280, height: 800 }
+const READABLE_SCALE = 0.6 // node names are about 8 px here; ELK's routes and labels are better, so it wins above this
 
 // Left to right. Text order breaks ties, so equal input gives equal output. Walking in text order reverses the
 // link that closes a cycle (greedy reverses the wrong one and scrambles the row).
@@ -68,7 +71,33 @@ export async function layoutLevel(level: LevelInput, sizes: NodeSizeFn): Promise
     return { id: `${group[0].from}>${group[0].to}>${kinds.join('+')}`, from: group[0].from, to: group[0].to, label, size: labelSize(label), certainty, count } as const
   })
 
-  if (level.nodes.length > ELK_MAX_NODES || edges.length > ELK_MAX_LINKS) return layoutFast(level, edges, sizes)
+  const fast = layoutFast(level, edges, sizes)
+  if (level.nodes.length > ELK_MAX_NODES || edges.length > ELK_MAX_LINKS) return fast
+  const elkLaid = await layoutElk(elk, level, edges, sizes)
+  // ELK puts each layer in one column, so a level of many unlinked or parallel nodes becomes a wide strip that fits
+  // the canvas at an unreadable scale; the packed fast layout wins unless ELK fits at least as large.
+  return fitScale(elkLaid) >= Math.min(READABLE_SCALE, fitScale(fast)) ? elkLaid : fast
+}
+
+/** The zoom a layout is drawn at when fitted into the target canvas; never above 1, as the chart never zooms in to fit. */
+export function fitScale(l: ChartLayout): number {
+  return Math.min(1, TARGET_CANVAS.width / l.width, TARGET_CANVAS.height / l.height)
+}
+
+type LaidEdge = { id: string; from: string; to: string; label: string; size: { width: number; height: number }; certainty: 'proven' | 'approximate'; count: number }
+
+// An impl names its type in data.target; the impl joins that type's group so the two share a column.
+function implGroups(level: LevelInput): Map<string, string> {
+  const typeByName = new Map(level.nodes.filter((n) => n.kind !== 'impl').map((n) => [n.name, n.id]))
+  const groups = new Map<string, string>()
+  for (const n of level.nodes) {
+    const target = n.kind === 'impl' ? (n.data as { target?: unknown }).target : undefined
+    if (typeof target === 'string') groups.set(n.id, typeByName.get(target.replace(/<.*$/, '')) ?? `impl:${target}`)
+  }
+  return groups
+}
+
+async function layoutElk(elk: Pick<ELK, 'layout'>, level: LevelInput, edges: LaidEdge[], sizes: NodeSizeFn): Promise<ChartLayout> {
 
   const root: ElkNode = {
     id: 'root',
@@ -132,8 +161,9 @@ export async function layoutLevel(level: LevelInput, sizes: NodeSizeFn): Promise
   return normalise([...boxes.values()], spreadLabels(out, [...boxes.values()]))
 }
 
-function layoutFast(level: LevelInput, edges: { id: string; from: string; to: string; label: string; size: { width: number; height: number }; certainty: 'proven' | 'approximate'; count: number }[], sizes: NodeSizeFn): ChartLayout {
-  const laid = fastLayout(level.nodes.map((n) => ({ id: n.id, ...sizes(n) })), edges)
+function layoutFast(level: LevelInput, edges: LaidEdge[], sizes: NodeSizeFn): ChartLayout {
+  const groups = implGroups(level)
+  const laid = fastLayout(level.nodes.map((n) => ({ id: n.id, ...sizes(n), group: groups.get(n.id) })), edges)
   const out: ChartEdge[] = edges.map((e) => {
     const points = laid.points.get(e.id)!
     // Square routes have short stubs at the ends: the label rides the longest horizontal run.
@@ -164,6 +194,13 @@ function spreadLabels(edges: ChartEdge[], nodes: ChartNodeBox[], cheap = false):
       const top = topOfLine(e.points, x, x + box.width)
       if (top === null) continue
       spots.push({ x, y: top - LABEL_LIFT - box.height - up * (box.height + LABEL_GAP), width: box.width, height: box.height })
+    }
+    // A vertical run (two nodes stacked in one column) has no room above it: the label sits beside its middle.
+    for (let i = 1; i < e.points.length; i++) {
+      const [a, b] = [e.points[i - 1], e.points[i]]
+      if (a.x !== b.x || Math.abs(b.y - a.y) < 4) continue
+      const y = (a.y + b.y) / 2 - box.height / 2
+      spots.push({ x: a.x + LABEL_LIFT, y, width: box.width, height: box.height }, { x: a.x - LABEL_LIFT - box.width, y, width: box.width, height: box.height })
     }
     const blocked = (s: Rect) => placed.some((p) => touches(s, p, LABEL_GAP)) || nodes.some((n) => touches(s, n, LABEL_GAP))
     const onLine = (s: Rect) => foreign.some((pts) => routeCrosses(pts, [s], 0))
